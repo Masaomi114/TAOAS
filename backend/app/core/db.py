@@ -14,6 +14,7 @@ from app.destination import models as destination_models  # noqa: F401
 from app.itinerary import models as itinerary_models  # noqa: F401
 from app.journal import models as journal_models  # noqa: F401
 from app.trips import models as trip_models  # noqa: F401
+from app.users import models as user_models  # noqa: F401
 
 # SQLite needs this because FastAPI may handle a request across multiple threads.
 # PostgreSQL does not accept this SQLite-specific connection option.

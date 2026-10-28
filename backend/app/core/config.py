@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     """Environment variables override values in the local .env file."""
 
     database_url: str = "sqlite:///./taoas.db"
+    FAKE_AUTH: bool = True
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

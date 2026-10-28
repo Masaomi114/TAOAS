@@ -1,4 +1,4 @@
-"""Smoke tests for the public health and module endpoints (no database needed)."""
+"""Smoke tests for public availability endpoints, with isolated startup data."""
 
 from collections.abc import Generator
 
