@@ -12,3 +12,11 @@ These rules apply to all contributors and coding agents across this repository.
 8. API keys only come from environment variables. Never commit `.env`.
 9. Every new feature needs pytest tests in `backend/tests/<module>/`.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
+
+## Git workflow (all contributors and coding agents)
+
+- Never commit or push directly to `main` or `dev`.
+- Never open a pull request into `main`.
+- Always start work by running `git fetch origin` and creating a new branch from `origin/dev`, named `feature/<short-description>` (or `fix/<short-description>` for bug fixes).
+- When finished and all tests pass, open a pull request from your branch into `dev`.
+- Only the integration lead merges `dev` into `main`, and only for demo-ready milestones.
