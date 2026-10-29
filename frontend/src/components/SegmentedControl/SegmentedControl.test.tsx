@@ -69,4 +69,31 @@ describe('SegmentedControl', () => {
     await userEvent.keyboard('{Home}')
     expect(screen.getByRole('radio', { name: 'Alpha' })).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('shows disabled options that cannot be chosen by click or keyboard', async () => {
+    const onChange = vi.fn()
+    render(
+      <SegmentedControl
+        ariaLabel="Provider"
+        options={[
+          { value: 'a', label: 'Alpha' },
+          { value: 'b', label: 'Beta', disabled: true, description: 'Coming soon' },
+          { value: 'c', label: 'Gamma' },
+        ]}
+        value="a"
+        onChange={onChange}
+      />,
+    )
+    const beta = screen.getByRole('radio', { name: 'Beta, Coming soon' })
+    expect(beta).toBeDisabled()
+    expect(beta).toHaveAttribute('title', 'Coming soon')
+
+    await userEvent.click(beta)
+    expect(onChange).not.toHaveBeenCalled()
+
+    // The arrow key skips the disabled option.
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onChange).toHaveBeenCalledWith('c')
+  })
 })

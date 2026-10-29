@@ -11,7 +11,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_trip_migration_upgrade_downgrade_upgrade(test_engine: Engine) -> None:
-    """upgrade head, downgrade -1, then upgrade head again all succeed.
+    """upgrade head, downgrade to before trips, then upgrade head again all succeed.
 
     The shared test_engine fixture points Alembic at a temporary SQLite file.
     """
@@ -22,7 +22,8 @@ def test_trip_migration_upgrade_downgrade_upgrade(test_engine: Engine) -> None:
     assert "user_account" in tables
     assert "trip_plan" in tables
 
-    command.downgrade(config, "-1")
+    # Go back to just before the trip migration (later migrations are undone too).
+    command.downgrade(config, "0001_user_account")
     tables = inspect(test_engine).get_table_names()
     assert "user_account" in tables
     assert "trip_plan" not in tables

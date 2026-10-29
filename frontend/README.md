@@ -91,7 +91,16 @@ themes. (It is not linked from the menu; type the address.)
 You can also switch the theme for the whole app from the account menu (your
 initials, top right).
 
-## 7. Where things are
+## 7. The Data Sources page: `/settings/data-sources`
+
+Open it from the account menu (your initials, top right) → **Data Sources**.
+The integration lead uses it to choose where outside data comes from (mock data
+or a real service such as Open-Meteo), to add API keys and to test each
+connection. Changes apply to the backend's next request; no restart needed.
+API keys are typed once and never shown again (only the last four
+characters). See "Setting up data sources" in [the backend guide](../backend/README.md).
+
+## 8. Where things are
 
 ```
 src/
@@ -103,7 +112,7 @@ src/
   theme/               light / dark mode
   components/          shared components (Button, GroupedList, ...)
   lib/format.ts        date, time, money and number formatting
-  pages/               shared pages (My Trips, New Trip, trip page, /design)
+  pages/               shared pages (My Trips, New Trip, trip page, Data Sources, /design)
   modules/destination/ M1 — Destination page
   modules/budget/      M2 — Budget page
   modules/itinerary/   M3 — Itinerary page
@@ -114,7 +123,7 @@ src/
 `src/pages` and `App.tsx` belong to the integration lead. Your folder in
 `src/modules/` belongs to you.
 
-## 8. How to build your module page
+## 9. How to build your module page
 
 Your page is `src/modules/<module>/<Module>Page.tsx`. It already loads data
 from your module's stub endpoints and shows it with the shared components —

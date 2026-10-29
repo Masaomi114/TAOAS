@@ -12,6 +12,17 @@ class Settings(BaseSettings):
     # Off unless FAKE_AUTH=true is set, so a missing setting never skips login.
     fake_auth: bool = False
 
+    # Data sources. A provider saved on the Data Sources page wins over these;
+    # when neither is set, the provider is "mock". See app/datasources/.
+    weather_provider: str | None = None
+    geocoding_provider: str | None = None
+    news_provider: str | None = None
+    routes_provider: str | None = None
+    news_api_key: str | None = None
+    routes_api_key: str | None = None
+    # Fernet key that encrypts API keys saved on the Data Sources page.
+    settings_encryption_key: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",
         env_file_encoding="utf-8",

@@ -976,6 +976,128 @@
         }
       }
     },
+    "/api/datasources": {
+      "get": {
+        "tags": [
+          "datasources"
+        ],
+        "summary": "List Data Sources",
+        "description": "List every service with its providers, current choice and last test.",
+        "operationId": "list_data_sources_api_datasources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataSourceRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Data Sources Api Datasources Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasources/{service_name}": {
+      "patch": {
+        "tags": [
+          "datasources"
+        ],
+        "summary": "Update Data Source",
+        "description": "Choose a provider, save an API key, or remove the saved key.\n\nThe change applies to the next request at once; the service's cache is cleared.",
+        "operationId": "update_data_source_api_datasources__service_name__patch",
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Service Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSourceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasources/{service_name}/test": {
+      "post": {
+        "tags": [
+          "datasources"
+        ],
+        "summary": "Test Data Source",
+        "description": "Send one small real request through the current provider and store the result.\n\nA failing provider gives ok=false with a readable message, never a 500.",
+        "operationId": "test_data_source_api_datasources__service_name__test_post",
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Service Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionTestResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1678,6 +1800,241 @@
         ],
         "title": "Conflict",
         "description": "A problem in the schedule that the user should fix."
+      },
+      "ConnectionTestResult": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "weather",
+              "geocoding",
+              "news",
+              "routes"
+            ],
+            "title": "Service"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "tested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Tested At"
+          },
+          "sample_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "provider",
+          "ok",
+          "message",
+          "latency_ms",
+          "tested_at",
+          "sample_summary"
+        ],
+        "title": "ConnectionTestResult",
+        "description": "Result of POST /api/datasources/{service}/test."
+      },
+      "DataSourceRead": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "weather",
+              "geocoding",
+              "news",
+              "routes"
+            ],
+            "title": "Service"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOption"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "value_source": {
+            "type": "string",
+            "enum": [
+              "settings",
+              "environment",
+              "default"
+            ],
+            "title": "Value Source"
+          },
+          "uses_api_key": {
+            "type": "boolean",
+            "title": "Uses Api Key"
+          },
+          "api_key_set": {
+            "type": "boolean",
+            "title": "Api Key Set"
+          },
+          "api_key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key Hint",
+            "examples": [
+              "••••3f9a"
+            ]
+          },
+          "api_key_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "settings",
+                  "environment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key Source"
+          },
+          "can_save_api_key": {
+            "type": "boolean",
+            "title": "Can Save Api Key"
+          },
+          "last_test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastTestResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "display_name",
+          "description",
+          "providers",
+          "provider",
+          "value_source",
+          "uses_api_key",
+          "api_key_set",
+          "can_save_api_key"
+        ],
+        "title": "DataSourceRead",
+        "description": "One service as shown on the Data Sources page."
+      },
+      "DataSourceUpdate": {
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "examples": [
+              "open-meteo"
+            ]
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "Write-only. Stored encrypted and never returned by any endpoint."
+          },
+          "clear_api_key": {
+            "type": "boolean",
+            "title": "Clear Api Key",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "DataSourceUpdate",
+        "description": "Body of PATCH /api/datasources/{service}. Every field is optional."
       },
       "DestinationSummary": {
         "properties": {
@@ -2774,6 +3131,31 @@
         "title": "JournalRead",
         "description": "A trip journal and its entries."
       },
+      "LastTestResult": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "tested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Tested At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "tested_at"
+        ],
+        "title": "LastTestResult",
+        "description": "The latest \"Test connection\" result for a service."
+      },
       "Location": {
         "properties": {
           "name": {
@@ -2899,6 +3281,35 @@
         ],
         "title": "OpeningHours",
         "description": "Daily opening hours of an attraction."
+      },
+      "ProviderOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "requires_api_key": {
+            "type": "boolean",
+            "title": "Requires Api Key"
+          },
+          "implemented": {
+            "type": "boolean",
+            "title": "Implemented"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "requires_api_key",
+          "implemented"
+        ],
+        "title": "ProviderOption",
+        "description": "One provider a service can use."
       },
       "ShareRead": {
         "properties": {

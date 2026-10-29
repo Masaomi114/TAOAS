@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ChevronRight, Database } from 'lucide-react'
+import { Link } from 'react-router'
 import { apiGet, type UserRead } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher'
@@ -15,7 +16,8 @@ function initialsOf(name: string): string {
 /**
  * The account button on the right of the navigation bar. It shows the
  * current user (from GET /api/users/me) and opens a small panel with the
- * user's details and the System / Light / Dark switch.
+ * user's details, a link to the Data Sources settings and the
+ * System / Light / Dark switch.
  */
 export function AccountMenu() {
   const [isOpen, setIsOpen] = useState(false)
@@ -80,6 +82,13 @@ export function AccountMenu() {
               {user && <p className={styles.userEmail}>{user.email}</p>}
               {error && <p className={styles.userEmail}>{error.message}</p>}
             </div>
+          </div>
+          <div className={styles.linkSection}>
+            <Link to="/settings/data-sources" className={styles.menuLink} onClick={() => setIsOpen(false)}>
+              <Database size={17} strokeWidth={1.75} aria-hidden="true" />
+              <span>Data Sources</span>
+              <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" className={styles.menuLinkChevron} />
+            </Link>
           </div>
           <div className={styles.section}>
             <p className={styles.sectionLabel}>Appearance</p>

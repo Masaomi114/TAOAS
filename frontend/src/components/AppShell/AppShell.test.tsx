@@ -42,6 +42,7 @@ describe('AppShell', () => {
     await userEvent.click(trigger)
     expect(screen.getByRole('dialog', { name: 'Account and appearance' })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Appearance' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Data Sources' })).toHaveAttribute('href', '/settings/data-sources')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()

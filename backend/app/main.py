@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlmodel import Session
@@ -12,6 +13,8 @@ from sqlmodel import Session
 from app.budget.router import router as budget_router
 from app.core import db
 from app.core.config import settings
+from app.datasources.router import router as datasources_router
+from app.datasources.router import validation_error_handler
 from app.destination.router import router as destination_router
 from app.itinerary.router import router as itinerary_router
 from app.journal.router import router as journal_router
@@ -46,6 +49,10 @@ app.include_router(budget_router)
 app.include_router(itinerary_router)
 app.include_router(journal_router)
 app.include_router(users_router)
+app.include_router(datasources_router)
+
+# Keeps API keys out of 422 error messages on /api/datasources (see the handler).
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 
 class HealthResponse(BaseModel):

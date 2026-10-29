@@ -26,6 +26,7 @@ export type ApiPath = `/api/${string}`
 export type ApiErrorKind =
   | 'network' // the backend could not be reached
   | 'unauthorized' // 401: not logged in
+  | 'forbidden' // 403: logged in, but not allowed to do this
   | 'not_found' // 404
   | 'validation' // 422: the request had invalid fields
   | 'server' // anything else (500, 503, ...)
@@ -95,6 +96,9 @@ function errorFromResponse(status: number, body: unknown): ApiError {
       status,
       'unauthorized',
     )
+  }
+  if (status === 403) {
+    return new ApiError(detailText(body) ?? 'You are not allowed to do this.', status, 'forbidden')
   }
   if (status === 404) {
     return new ApiError(detailText(body) ?? 'This item could not be found.', status, 'not_found')
@@ -199,3 +203,8 @@ export type Conflict = Schemas['Conflict']
 
 export type JournalRead = Schemas['JournalRead']
 export type EntryRead = Schemas['EntryRead']
+
+export type DataSourceRead = Schemas['DataSourceRead']
+export type DataSourceUpdate = Schemas['DataSourceUpdate']
+export type ProviderOption = Schemas['ProviderOption']
+export type ConnectionTestResult = Schemas['ConnectionTestResult']
