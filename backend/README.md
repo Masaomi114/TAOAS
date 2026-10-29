@@ -62,9 +62,13 @@ The available endpoints are:
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
+| `/api/destination/...` | Destination scoring (stub); see [destination contract](contracts/destination.md) |
 | `GET /api/budget/ping` | `{"module":"budget","status":"ok"}` |
+| `/api/budget/...` | Cost estimates (stub); see [budget contract](contracts/budget.md) |
 | `GET /api/itinerary/ping` | `{"module":"itinerary","status":"ok"}` |
+| `/api/itinerary/...` | Day-by-day plans (stub); see [itinerary contract](contracts/itinerary.md) |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
+| `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 
 Health and ping routes are public availability checks. `/api/users/me` uses
@@ -103,16 +107,18 @@ test database (GitHub Actions sets it); otherwise they are skipped.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
 - `app/integrations/`: future wrappers for weather, news, and routes APIs.
 - `alembic/`: database migration environment and revision files.
-- `tests/`: automated tests.
-- `contracts/`: exported OpenAPI contracts.
+- `tests/`: automated tests, with one folder per module.
+- `contracts/`: API contract documents and the exported `openapi.json`.
+- `scripts/`: helper scripts, such as `export_openapi.py`.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).
-The availability-only modules need no tables; users owns `user_account` and
-trips owns `trip_plan`.
+The destination, budget, itinerary, and journal modules currently have stub
+endpoints and no tables; users owns `user_account` and trips owns `trip_plan`.
 Read [the repository contributor rules](../AGENTS.md) before adding features.
-The [users contract](contracts/users.md) and [trips contract](contracts/trips.md)
-list their public service functions.
+Each module's contract in `contracts/` (for example the
+[trips contract](contracts/trips.md)) lists its endpoints and public service
+functions.
 Document future public functions in the API contract before other modules call them.
 
 ## Database migrations
@@ -149,12 +155,91 @@ that existing schema before applying future migrations.
 
 ## Export the API contract
 
-With the server running, open a second terminal in `backend/` and run:
+From `backend/`, run (no server needed):
 
 ```powershell
-python -c "import urllib.request; urllib.request.urlretrieve('http://127.0.0.1:8000/openapi.json', 'contracts/openapi.json')"
+python scripts/export_openapi.py
 ```
 
-Share the exported contract when coordinating with the frontend. Request and
-response fields belong in each module's `schemas.py`. Changing or removing an
-existing field needs team approval; adding optional fields is allowed.
+This writes `contracts/openapi.json`. Run it again and commit the file whenever
+you change an endpoint or a schema, and share it when coordinating with the
+frontend. Request and response fields belong in each module's `schemas.py`.
+Changing or removing an existing field needs team approval; adding optional
+fields is allowed.
+
+## How to replace your module's stub
+
+The destination, budget, itinerary, and journal endpoints already work, but
+they return example data (a "stub"). This lets the frontend and other modules
+start now. Your job as module owner is to replace the example data with real
+logic **without changing what the API looks like**.
+
+### 1. Read your contract first
+
+Open `contracts/<your module>.md`. It lists every endpoint, every field, the
+rules the API must follow, which parts are still fake ("Stub status"), and
+questions for you to decide ("Open questions for review").
+
+### 2. Know which files to edit
+
+| File | What to do |
+| --- | --- |
+| `app/<module>/service.py` | **Edit this.** Replace the body of each function marked `# STUB: replace with real implementation`. |
+| `app/<module>/models.py` | Add your tables here when you need to save data. Table names must start with your module prefix (`dest_`, `budget_`, `itin_`, `journal_`). |
+| `alembic/versions/` | Add a migration for your new tables (see "Database migrations" above). |
+| `tests/<module>/` | Add tests for your new logic in new files. |
+| `app/<module>/schemas.py` | **Do not change existing fields.** You may add new optional fields. |
+| `app/<module>/router.py` | Normally no changes. It already checks the login and the trip, then calls `service.py`. |
+
+To find the stubs, search the project for `STUB:` (in VS Code, press
+Ctrl+Shift+F and type `STUB:`).
+
+### 3. What must not change
+
+- Function names, parameters, and return types in `service.py`. The router
+  and other modules call them. Every function already receives `session`, so
+  you can use the database without touching the router.
+- Existing fields in `schemas.py`, including their names, types, and whether
+  they can be `null`. Changing or removing a field needs team approval
+  (AGENTS.md rule 4).
+- Endpoint paths, HTTP methods, and status codes listed in the contract.
+- The rules in AGENTS.md: never import another module's `models.py`; get trips
+  only through `app.trips.service.get_trip_for_user()`; missing external data
+  is `null` with status `"unavailable"`; estimates have `is_estimate` and
+  `source`; external data has `source` and `retrieved_at` or `published_at`;
+  API keys only come from environment variables (`.env`, never committed).
+
+When you are done, update the "Stub status" section of your contract and
+remove the `# STUB` comments from functions that are now real.
+
+### 4. Run the contract tests
+
+The contract tests in `tests/<module>/test_<module>_contract.py` call every
+endpoint and check that the responses still match the schemas. They do not
+check the example values, so they must keep passing after your change. If
+one fails, your code changed the contract; fix the code, not the test (ask the
+team if you really think the contract must change).
+
+Open PowerShell in the `backend` folder and activate the virtual environment
+(see step 1 at the top of this README):
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Run only your module's tests (replace `budget` with your module):
+
+```powershell
+python -m pytest tests/budget
+```
+
+Then run all tests before you open a pull request:
+
+```powershell
+python -m pytest
+```
+
+If the last line says `passed` and does not mention `failed`, everything works. If you
+changed a schema (only by adding optional fields), also run
+`python scripts/export_openapi.py` and commit the updated
+`contracts/openapi.json`.

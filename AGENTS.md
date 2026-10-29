@@ -6,7 +6,7 @@ These rules apply to all contributors and coding agents across this repository.
 2. A module must NEVER import another module's `models.py` or query another module's tables. Cross-module data is only obtained through that module's HTTP API or its public functions in `service.py` listed in the API contract.
 3. The only shared entry point for trip data is `/api/trips`.
 4. Every API request and response uses Pydantic/SQLModel schemas defined in that module's `schemas.py`. Changing or removing an existing field is a breaking change and needs team approval; adding optional fields is allowed.
-5. Missing external data must be returned as score/value `null` with status `"unavailable"`, never silently treated as good or bad.
+5. Missing external data must be returned as score/value `null` with status `"unavailable"`, never silently treated as good or bad. When a value may be unavailable, add a sibling field named `<field>_status` (`"available"` | `"unavailable"`) on the same object, without unit suffixes such as `_min`; the value itself is `null` when unavailable.
 6. Estimated values must be marked with `is_estimate: true` and include their source.
 7. External information (weather, news, prices) must include `source` and `retrieved_at`/`published_at`.
 8. API keys only come from environment variables. Never commit `.env`.

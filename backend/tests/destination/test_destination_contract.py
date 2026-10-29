@@ -1,0 +1,219 @@
+"""Contract tests for /api/destination.
+
+These tests check the API contract, not the example values, so they must keep
+passing after the stub logic in app/destination/service.py is replaced.
+"""
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.destination.schemas import (
+    AlternativeDestination,
+    AlternativesResponse,
+    AnalyzeResponse,
+    DestinationSummary,
+    SuggestWeightsResponse,
+)
+from app.destination.service import (
+    NO_BETTER_ALTERNATIVE_MESSAGE,
+    build_alternatives_response,
+)
+from tests.contract_helpers import assert_matches_schema
+
+VALID_FACTORS = [
+    {"name": "natural_attractions", "weight": 0.4},
+    {"name": "cultural_sites", "weight": 0.3},
+    {"name": "weather", "weight": 0.2},
+    {"name": "safety_news", "weight": 0.1},
+]
+
+
+def check_weather(result: AnalyzeResponse | DestinationSummary) -> None:
+    """weather_summary is null exactly when weather_summary_status is unavailable."""
+    if result.weather_summary_status == "unavailable":
+        assert result.weather_summary is None
+    else:
+        assert result.weather_summary is not None
+        assert result.weather_summary.source
+
+
+# ----- POST /suggest-weights -----
+
+
+def test_suggest_weights(client: TestClient) -> None:
+    """Suggested weights are between 0 and 1 and sum to 1."""
+    response = client.post(
+        "/api/destination/suggest-weights",
+        json={"request_text": "I love nature and hiking, and I want to avoid rain."},
+    )
+
+    assert response.status_code == 200
+    result = assert_matches_schema(response.json(), SuggestWeightsResponse)
+    assert result.factors
+    assert abs(sum(f.suggested_weight for f in result.factors) - 1) <= 0.01
+    names = [factor.name for factor in result.factors]
+    assert len(names) == len(set(names))
+
+
+def test_suggest_weights_rejects_empty_text(client: TestClient) -> None:
+    """request_text is required and cannot be empty."""
+    response = client.post("/api/destination/suggest-weights", json={"request_text": ""})
+    assert response.status_code == 422
+
+
+# ----- POST /analyze -----
+
+
+def test_analyze(client: TestClient, trip: dict[str, Any]) -> None:
+    """Every requested factor is returned, with null scores only when unavailable."""
+    response = client.post(
+        "/api/destination/analyze", json={"trip_id": trip["id"], "factors": VALID_FACTORS}
+    )
+
+    assert response.status_code == 200
+    result = assert_matches_schema(response.json(), AnalyzeResponse)
+    assert result.trip_id == trip["id"]
+    assert result.destination == trip["destination"]
+    assert [f.name for f in result.factors] == [f["name"] for f in VALID_FACTORS]
+    assert [f.weight for f in result.factors] == [f["weight"] for f in VALID_FACTORS]
+    for factor in result.factors:
+        if factor.status == "unavailable":
+            assert factor.normalized_score is None
+        else:
+            assert factor.normalized_score is not None
+            assert factor.source
+            assert factor.retrieved_at is not None
+    if all(factor.status == "unavailable" for factor in result.factors):
+        assert result.total_score is None
+    check_weather(result)
+
+
+def test_analyze_accepts_weights_within_tolerance(
+    client: TestClient, trip: dict[str, Any]
+) -> None:
+    """Weights summing to 1.005 are close enough to 1."""
+    factors = [{"name": "weather", "weight": 0.505}, {"name": "cultural_sites", "weight": 0.5}]
+    response = client.post(
+        "/api/destination/analyze", json={"trip_id": trip["id"], "factors": factors}
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "factors",
+    [
+        [{"name": "weather", "weight": 0.5}, {"name": "cultural_sites", "weight": 0.4}],
+        [{"name": "weather", "weight": 0.7}, {"name": "cultural_sites", "weight": 0.4}],
+        [{"name": "weather", "weight": 1.2}, {"name": "cultural_sites", "weight": -0.2}],
+        [],
+    ],
+    ids=["sum-too-low", "sum-too-high", "negative", "empty"],
+)
+def test_analyze_rejects_invalid_weights(
+    client: TestClient, trip: dict[str, Any], factors: list[dict[str, Any]]
+) -> None:
+    """Negative weights or weights not summing to 1 return 422."""
+    response = client.post(
+        "/api/destination/analyze", json={"trip_id": trip["id"], "factors": factors}
+    )
+    assert response.status_code == 422
+
+
+# ----- POST /alternatives -----
+
+
+def test_alternatives_are_better_and_sorted(
+    client: TestClient, trip: dict[str, Any]
+) -> None:
+    """Only higher-scoring destinations are listed, best first."""
+    response = client.post("/api/destination/alternatives", json={"trip_id": trip["id"]})
+
+    assert response.status_code == 200
+    result = assert_matches_schema(response.json(), AlternativesResponse)
+    scores = [alternative.total_score for alternative in result.better_alternatives]
+    assert scores == sorted(scores, reverse=True)
+    if result.better_alternatives:
+        assert result.original_score is not None
+        assert all(score > result.original_score for score in scores)
+    if result.original_score is not None and not result.better_alternatives:
+        assert result.message == NO_BETTER_ALTERNATIVE_MESSAGE
+
+
+def test_build_alternatives_filters_and_sorts() -> None:
+    """Lower or equal scores are dropped and the rest are sorted descending."""
+    candidates = [
+        AlternativeDestination(destination="A", total_score=0.70, reasons=[]),
+        AlternativeDestination(destination="B", total_score=0.90, reasons=[]),
+        AlternativeDestination(destination="C", total_score=0.60, reasons=[]),
+        AlternativeDestination(destination="D", total_score=0.65, reasons=[]),
+    ]
+
+    result = build_alternatives_response(0.65, candidates)
+
+    assert [a.destination for a in result.better_alternatives] == ["B", "A"]
+
+
+def test_build_alternatives_without_better_option() -> None:
+    """When nothing is higher, the list is empty with the documented message."""
+    candidates = [AlternativeDestination(destination="A", total_score=0.5, reasons=[])]
+
+    result = build_alternatives_response(0.8, candidates)
+
+    assert result.better_alternatives == []
+    assert result.message == "No better alternative found"
+
+
+# ----- GET /{trip_id}/summary -----
+
+
+def test_summary(client: TestClient, trip: dict[str, Any]) -> None:
+    """The summary repeats the trip's destination and interests."""
+    response = client.get(f"/api/destination/{trip['id']}/summary")
+
+    assert response.status_code == 200
+    result = assert_matches_schema(response.json(), DestinationSummary)
+    assert result.trip_id == trip["id"]
+    assert result.destination == trip["destination"]
+    assert result.interests == trip["interests"]
+    check_weather(result)
+
+
+# ----- 404 and 401 -----
+
+
+def trip_requests(trip_id: int) -> list[tuple[str, str, dict[str, Any] | None]]:
+    """Every endpoint that takes a trip_id, as (method, url, json body)."""
+    return [
+        ("POST", "/api/destination/analyze", {"trip_id": trip_id, "factors": VALID_FACTORS}),
+        ("POST", "/api/destination/alternatives", {"trip_id": trip_id}),
+        ("GET", f"/api/destination/{trip_id}/summary", None),
+    ]
+
+
+def test_missing_trip_returns_404(client: TestClient) -> None:
+    """An unknown trip returns 404 "Trip not found"."""
+    for method, url, body in trip_requests(999999):
+        response = client.request(method, url, json=body)
+        assert response.status_code == 404, url
+        assert response.json() == {"detail": "Trip not found"}
+
+
+def test_other_users_trip_returns_404(
+    client: TestClient, other_users_trip_id: int
+) -> None:
+    """Another user's trip behaves as if it does not exist."""
+    for method, url, body in trip_requests(other_users_trip_id):
+        response = client.request(method, url, json=body)
+        assert response.status_code == 404, url
+
+
+def test_endpoints_require_login(client: TestClient, logged_out: None) -> None:
+    """Without login every endpoint except ping returns 401."""
+    requests = trip_requests(1) + [
+        ("POST", "/api/destination/suggest-weights", {"request_text": "nature"})
+    ]
+    for method, url, body in requests:
+        assert client.request(method, url, json=body).status_code == 401, url
+    assert client.get("/api/destination/ping").status_code == 200

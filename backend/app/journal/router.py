@@ -1,15 +1,115 @@
 """HTTP endpoints for the journal module."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlmodel import Session
 
-from app.journal.schemas import PingResponse
-from app.journal.service import get_ping
+from app.core.auth import get_current_user
+from app.core.db import get_session
+from app.journal import service
+from app.journal.schemas import (
+    EntryCreate,
+    EntryRead,
+    EntryUpdate,
+    JournalCreate,
+    JournalRead,
+    PingResponse,
+    ShareRead,
+    ShareRequest,
+)
+from app.trips.schemas import TripRead
+from app.trips.service import get_trip_for_user
+from app.users.schemas import UserRead
 
 router = APIRouter(prefix="/api/journal", tags=["journal"])
+
+TRIP_NOT_FOUND = "Trip not found"
+JOURNAL_NOT_FOUND = "Journal not found"
+ENTRY_NOT_FOUND = "Entry not found"
+
+
+def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
+    """Return the user's trip, or stop the request with 404."""
+    trip = get_trip_for_user(session, trip_id, user.id)
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    return trip
 
 
 @router.get("/ping", response_model=PingResponse)
 def ping() -> PingResponse:
     """Confirm that the journal router is available."""
-    return get_ping()
+    return service.get_ping()
 
+
+@router.post("", response_model=JournalRead, status_code=status.HTTP_201_CREATED)
+def create_journal(
+    data: JournalCreate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> JournalRead:
+    """Create a journal for one of the current user's trips."""
+    trip = get_trip_or_404(session, data.trip_id, current_user)
+    return service.create_journal(session, current_user.id, trip, data)
+
+
+@router.get("/trip/{trip_id}", response_model=JournalRead)
+def get_journal_for_trip(
+    trip_id: int,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> JournalRead:
+    """Return the trip's journal and its entries."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    journal = service.get_journal_for_trip(session, current_user.id, trip)
+    if journal is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=JOURNAL_NOT_FOUND)
+    return journal
+
+
+@router.post(
+    "/{journal_id}/entries", response_model=EntryRead, status_code=status.HTTP_201_CREATED
+)
+def add_entry(
+    journal_id: int,
+    data: EntryCreate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> EntryRead:
+    """Add an entry to the end of a journal."""
+    entry = service.add_entry(session, current_user.id, journal_id, data)
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=JOURNAL_NOT_FOUND)
+    return entry
+
+
+@router.patch("/entries/{entry_id}", response_model=EntryRead)
+def update_entry(
+    entry_id: int,
+    data: EntryUpdate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> EntryRead:
+    """Edit an entry, including is_shared and order."""
+    entry = service.update_entry(session, current_user.id, entry_id, data)
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ENTRY_NOT_FOUND)
+    return entry
+
+
+@router.post(
+    "/{journal_id}/share", response_model=ShareRead, status_code=status.HTTP_201_CREATED
+)
+def share_entries(
+    journal_id: int,
+    data: ShareRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ShareRead:
+    """Share only the selected entries."""
+    share = service.share_entries(session, current_user.id, journal_id, data.entry_ids)
+    if share is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"{JOURNAL_NOT_FOUND} or {ENTRY_NOT_FOUND.lower()}",
+        )
+    return share
