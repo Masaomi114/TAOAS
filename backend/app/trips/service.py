@@ -1,13 +1,98 @@
 """Business logic for the trips module.
 
-No cross-module service functions are published yet. Document public functions
-in the API contract before other modules use them.
+Public function for other modules (documented in contracts/trips.md):
+get_trip_for_user(). The other functions are used by this module's router.
 """
 
-from app.trips.schemas import PingResponse
+from sqlmodel import Session, select
+
+from app.trips.models import Trip, utc_now
+from app.trips.schemas import (
+    END_BEFORE_START_MESSAGE,
+    PingResponse,
+    TripCreate,
+    TripRead,
+    TripUpdate,
+)
+
+
+class InvalidTripDatesError(ValueError):
+    """Raised when an update would make end_date earlier than start_date."""
 
 
 def get_ping() -> PingResponse:
     """Return this module's availability response."""
     return PingResponse()
 
+
+def _get_owned_trip(session: Session, trip_id: int, user_id: int) -> Trip | None:
+    """Return the trip row only if it exists and belongs to user_id."""
+    trip = session.get(Trip, trip_id)
+    if trip is None or trip.user_id != user_id:
+        return None
+    return trip
+
+
+def get_trip_for_user(session: Session, trip_id: int, user_id: int) -> TripRead | None:
+    """Look up one trip owned by user_id.
+
+    Returns None when the trip does not exist or belongs to another user.
+    Other modules may call this function.
+    """
+    trip = _get_owned_trip(session, trip_id, user_id)
+    if trip is None:
+        return None
+    return TripRead.model_validate(trip)
+
+
+def create_trip(session: Session, user_id: int, data: TripCreate) -> TripRead:
+    """Save a new trip owned by user_id."""
+    trip = Trip(user_id=user_id, **data.model_dump())
+    session.add(trip)
+    session.commit()
+    session.refresh(trip)
+    return TripRead.model_validate(trip)
+
+
+def list_trips(session: Session, user_id: int) -> list[TripRead]:
+    """Return every trip owned by user_id, oldest first."""
+    statement = select(Trip).where(Trip.user_id == user_id).order_by(Trip.id)
+    trips = session.exec(statement).all()
+    return [TripRead.model_validate(trip) for trip in trips]
+
+
+def update_trip(
+    session: Session, trip_id: int, user_id: int, data: TripUpdate
+) -> TripRead | None:
+    """Change only the fields sent in data.
+
+    Returns None when the trip is not found or not owned by user_id.
+    Raises InvalidTripDatesError when the resulting end_date is before start_date.
+    """
+    trip = _get_owned_trip(session, trip_id, user_id)
+    if trip is None:
+        return None
+
+    changes = data.model_dump(exclude_unset=True)
+    new_start_date = changes.get("start_date", trip.start_date)
+    new_end_date = changes.get("end_date", trip.end_date)
+    if new_end_date < new_start_date:
+        raise InvalidTripDatesError(END_BEFORE_START_MESSAGE)
+
+    for field_name, value in changes.items():
+        setattr(trip, field_name, value)
+    trip.updated_at = utc_now()
+    session.add(trip)
+    session.commit()
+    session.refresh(trip)
+    return TripRead.model_validate(trip)
+
+
+def delete_trip(session: Session, trip_id: int, user_id: int) -> bool:
+    """Delete a trip owned by user_id; return False if it was not found."""
+    trip = _get_owned_trip(session, trip_id, user_id)
+    if trip is None:
+        return False
+    session.delete(trip)
+    session.commit()
+    return True
