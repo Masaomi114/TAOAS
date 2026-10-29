@@ -68,9 +68,10 @@ The available endpoints are:
 
 Health and ping routes are public availability checks. `/api/users/me` uses
 `Depends(get_current_user)` from `app.core.auth` and never returns a password
-hash. `FAKE_AUTH=true` is the default in `.env.example`: startup creates tables
-if needed and seeds ID `1`, `Test User`, `test@taoas.local`. Existing test account
-data is preserved on restart; a different account at ID 1 causes startup to fail.
+hash. `.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
+creates tables if needed and seeds ID `1`, `Test User`, `test@taoas.local`.
+Existing test account data is preserved on restart; a different account at ID 1
+causes startup to fail.
 
 `FAKE_AUTH` bypasses login for development. Set it to `false` and restart in any
 environment that must require authentication. Protected routes then return 401
@@ -89,6 +90,8 @@ not need to start a server. GitHub Actions runs these tests on every push and
 pull request. Add feature tests in `tests/<module>/` as the project grows.
 The shared test fixture replaces the database engine with a temporary SQLite
 database for each test, including startup seeding; local `taoas.db` is never used.
+Tests that need PostgreSQL run only when `TEST_POSTGRES_URL` points to an empty
+test database (GitHub Actions sets it); otherwise they are skipped.
 
 ## Project layout and team boundaries
 

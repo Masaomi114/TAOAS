@@ -37,7 +37,7 @@ def test_me_rejects_requests_without_fake_auth(
     test_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Disabling fake authentication returns 401 and seeds no database tables."""
-    monkeypatch.setattr(settings, "FAKE_AUTH", False)
+    monkeypatch.setattr(settings, "fake_auth", False)
 
     with TestClient(app) as client:
         response = client.get("/api/users/me")
@@ -55,7 +55,7 @@ def test_disabled_fake_auth_rejects_existing_test_user(
     with TestClient(app) as client:
         assert client.get("/api/users/me").status_code == 200
 
-    monkeypatch.setattr(settings, "FAKE_AUTH", False)
+    monkeypatch.setattr(settings, "fake_auth", False)
     with TestClient(app) as client:
         assert client.get("/api/users/me").status_code == 401
 

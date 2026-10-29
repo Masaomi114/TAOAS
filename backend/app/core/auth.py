@@ -15,7 +15,7 @@ def get_current_user(session: Session = Depends(get_session)) -> UserRead:
     Keep this dependency and its UserRead contract when adding real login so
     endpoints using Depends(get_current_user) do not need to change.
     """
-    if not settings.FAKE_AUTH:
+    if not settings.fake_auth:
         # TODO: Add real JWT authentication here later.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
