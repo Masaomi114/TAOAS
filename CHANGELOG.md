@@ -13,8 +13,8 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 
 The "foundation" milestone. **EA (Early Access) means the foundation is
 ready, but the module features are still stubs**: the destination, budget,
-itinerary and journal endpoints return realistic example data in their final
-format, while their real logic is being built by the module owners.
+itinerary and journal endpoints return realistic example data in the format of
+the draft contracts, while their real logic is being built by the module owners.
 
 ### Added
 
@@ -36,8 +36,8 @@ format, while their real logic is being built by the module owners.
   Windows. The new "Windows app" workflow builds the zip, smoke-tests
   `TAOAS.exe` and attaches the zip to published GitHub releases.
 - Foundation already on `dev` before this release: temporary fake
-  authentication, users, the shared trips API, API contracts and stub
-  endpoints for the four modules, SQLite foreign-key enforcement and
+  authentication, users, the shared trips API, API contracts v1 (draft,
+  under team review) and stub endpoints for the four modules, SQLite foreign-key enforcement and
   migration-chain tests, the frontend skeleton with its design system and
   light/dark mode, the integrations layer (Open-Meteo weather and geocoding,
   mock news and routes), the Data Sources settings page and the

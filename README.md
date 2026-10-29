@@ -40,7 +40,8 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 - [Backend README](backend/README.md): set up, run and test the API.
 - [Frontend README](frontend/README.md): run the web app and build your module page.
-- [API contracts](backend/contracts/): each module's endpoints and public functions.
+- [API contracts](backend/contracts/): each module's endpoints and public functions
+  (v1 is a draft under team review and may still change).
 - [Database design draft](backend/docs/database-design.md): proposed tables for each module.
 - [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
 - [Packaging](packaging/README.md): how the Windows app is built and released.
