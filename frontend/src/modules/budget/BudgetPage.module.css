@@ -1,0 +1,81 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.totalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.totalLabel {
+  color: var(--color-secondary-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+}
+
+.totalAmount {
+  font-size: var(--text-title1-size);
+  line-height: var(--text-title1-line);
+  letter-spacing: var(--text-title1-tracking);
+  font-weight: var(--font-weight-semibold);
+}
+
+.budgetOf {
+  color: var(--color-secondary-label);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-accent);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+.meterOver {
+  background-color: var(--color-danger);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+  font-weight: var(--font-weight-medium);
+}
+
+.over {
+  color: var(--color-danger-text);
+}
+
+.under {
+  color: var(--color-success-text);
+}
+
+.lineTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -1,0 +1,71 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.score {
+  font-size: var(--text-large-title-size);
+  line-height: var(--text-large-title-line);
+  letter-spacing: var(--text-large-title-tracking);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Unavailable" inside the score should stay the size of normal text. */
+.score > span {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  letter-spacing: 0;
+}
+
+.weather {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.temperature {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--text-large-title-size);
+  line-height: var(--text-large-title-line);
+  letter-spacing: var(--text-large-title-tracking);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.condition {
+  color: var(--color-secondary-label);
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0;
+}
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-warning-text);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.warnings li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

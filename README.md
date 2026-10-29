@@ -3,7 +3,9 @@
 A university group project with a FastAPI backend.
 
 See [the backend setup guide](backend/README.md) to install dependencies, start
-the API, and run tests. Read [AGENTS.md](AGENTS.md) before contributing.
+the API, and run tests. See [the frontend guide](frontend/README.md) to run the
+web app (React + TypeScript) and build your module page. Read
+[AGENTS.md](AGENTS.md) before contributing.
 
 ## Temporary authentication
 

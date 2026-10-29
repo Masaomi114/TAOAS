@@ -13,6 +13,18 @@ These rules apply to all contributors and coding agents across this repository.
 9. Every new feature needs pytest tests in `backend/tests/<module>/`.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
 
+## Frontend rules
+
+These rules apply to everything in `frontend/`. See [frontend/README.md](frontend/README.md) for how to follow them.
+
+1. Shared code (`src/api`, `src/styles`, `src/theme`, `src/components`, `src/lib`, `src/pages`, `App.tsx`) is owned by the integration lead; change it only through a pull request reviewed by the integration lead.
+2. Each folder in `src/modules/` is owned by that module's teammate. A module must never import from another module's folder.
+3. Call the backend only through `src/api/client.ts` with the generated types. Never call `fetch` directly in a page or component.
+4. After the backend contract changes, run `npm run gen:api` and commit the updated `src/api/schema.d.ts`.
+5. Never hard-code colours, font sizes or spacing; use the tokens in `src/styles/tokens.css`. Every screen must work in both light and dark mode; check it on `/design` and on your own page.
+6. Always use `UnavailableValue`, `EstimatedBadge` and `SourceInfo` for missing data, estimates and external information.
+7. Every new component needs a test next to it (`<Name>.test.tsx`).
+
 ## Git workflow (all contributors and coding agents)
 
 - Never commit or push directly to `main` or `dev`.
@@ -26,6 +38,6 @@ These rules apply to all contributors and coding agents across this repository.
 
 - Never force-push to `main`, delete it, or rewrite its history (no rebase, reset, or amend of commits already on `main`).
 - `main` changes only through a pull request from `dev`, opened and merged by the integration lead.
-- That pull request needs at least one approving review from another team member and a green "Backend tests" CI run before it is merged.
+- That pull request needs at least one approving review from another team member and green "Backend tests" and "Frontend checks" CI runs before it is merged.
 - Never bypass, disable, or change the branch protection settings without team approval, and never ask a coding agent to do so.
 - If something on `main` is broken, fix it on a `fix/<short-description>` branch from `origin/dev`, merge it into `dev`, and let the integration lead bring it to `main`.

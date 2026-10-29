@@ -1,0 +1,102 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--hit-target);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+/* Subtle press feedback. */
+.button:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* aria-busy buttons are disabled but should not look faded. */
+.button[aria-busy="true"] {
+  opacity: 0.8;
+}
+
+/* ---------- Variants ---------- */
+
+.primary {
+  background-color: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--color-accent-fill-pressed);
+}
+
+.secondary {
+  background-color: var(--color-accent-tint);
+  color: var(--color-accent-on-tint);
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--color-fill-pressed);
+}
+
+.plain {
+  background-color: transparent;
+  color: var(--color-accent-text);
+  padding: 0 var(--space-3);
+}
+
+.plain:hover:not(:disabled) {
+  background-color: var(--color-fill);
+}
+
+/* ---------- Sizes ---------- */
+
+/* Small looks 34 px tall but its hit area is still 44 px (see ::after). */
+.small {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+  border-radius: var(--radius-pill);
+}
+
+.small::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+
+.medium {
+  min-height: var(--hit-target);
+}
+
+.large {
+  min-height: 50px;
+  padding: 0 var(--space-6);
+  font-size: var(--text-headline-size);
+  border-radius: var(--radius-row);
+}
+
+.fullWidth {
+  width: 100%;
+}
