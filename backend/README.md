@@ -1,8 +1,9 @@
 # TAOAS backend
 
 Travel All-in-One Assistant System is a university group project. This starter
-uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. Authentication,
-database tables, and external integrations will be implemented later.
+uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. A temporary
+development login and user accounts are available; real authentication and
+external integrations will be implemented later.
 
 ## 1. Create and activate a virtual environment
 
@@ -63,9 +64,20 @@ The available endpoints are:
 | `GET /api/budget/ping` | `{"module":"budget","status":"ok"}` |
 | `GET /api/itinerary/ping` | `{"module":"itinerary","status":"ok"}` |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
+| `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 
-These are public availability checks and do not contact the database or external
-services. `core/auth.py` is a placeholder for future authentication.
+Health and ping routes are public availability checks. `/api/users/me` uses
+`Depends(get_current_user)` from `app.core.auth` and never returns a password
+hash. `.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
+creates tables if needed and seeds ID `1`, `Test User`, `test@taoas.local`.
+Existing test account data is preserved on restart; a different account at ID 1
+causes startup to fail.
+
+`FAKE_AUTH` bypasses login for development. Set it to `false` and restart in any
+environment that must require authentication. Protected routes then return 401
+until real JWT authentication is implemented. See the [root README's dependency
+example](../README.md#temporary-authentication) and [users contract](contracts/users.md)
+for how feature modules should use the dependency without depending on user tables.
 
 ## 4. Run the tests
 
@@ -76,11 +88,16 @@ python -m pytest
 FastAPI's `TestClient` uses httpx to test the application in-process, so you do
 not need to start a server. GitHub Actions runs these tests on every push and
 pull request. Add feature tests in `tests/<module>/` as the project grows.
+The shared test fixture replaces the database engine with a temporary SQLite
+database for each test, including startup seeding; local `taoas.db` is never used.
+Tests that need PostgreSQL run only when `TEST_POSTGRES_URL` points to an empty
+test database (GitHub Actions sets it); otherwise they are skipped.
 
 ## Project layout and team boundaries
 
 - `app/main.py`: application, CORS, health check, and router registration.
-- `app/core/`: settings, database session dependency, and future authentication.
+- `app/core/`: settings, database session dependency, and authentication dependency.
+- `app/users/`: user accounts, public user schema, and `/api/users/me`.
 - `app/trips/`: the shared trip API, available only through `/api/trips`.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
 - `app/integrations/`: future wrappers for weather, news, and routes APIs.
@@ -90,10 +107,10 @@ pull request. Add feature tests in `tests/<module>/` as the project grows.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).
-The model files intentionally contain no tables yet because ping needs none.
+The availability-only modules need no tables; users owns `user_account`.
 Read [the repository contributor rules](../AGENTS.md) before adding features.
-There are no published cross-module service functions yet; document any future
-public service functions in the API contract before other modules call them.
+The [users contract](contracts/users.md) lists its public service functions.
+Document future public functions in the API contract before other modules call them.
 
 ## Database migrations
 
@@ -103,7 +120,14 @@ discover `SQLModel.metadata`. For a new module, register its models there too.
 For database endpoints, inject a session with FastAPI's `Depends(get_session)`;
 the dependency closes the session after each request.
 
-After adding or changing tables:
+For a fresh database with `FAKE_AUTH=false`, apply the included user migration
+before starting the server:
+
+```powershell
+python -m alembic upgrade head
+```
+
+After adding or changing tables, create and review a new migration:
 
 ```powershell
 python -m alembic revision --autogenerate -m "Describe the schema change"
@@ -112,9 +136,12 @@ python -m alembic upgrade head
 
 Review the generated revision before applying or committing it. Alembic uses
 the same `DATABASE_URL` as the app and supports SQLite and PostgreSQL. There is
-no initial revision because no application tables exist yet. The server does
-not automatically create tables. `create_db_and_tables()` is available for
-small local experiments; use migrations for shared schema changes.
+an initial revision for `user_account`. With `FAKE_AUTH=false`, startup does not
+create tables or seed users; use migrations for shared schema changes. With
+`FAKE_AUTH=true`, startup calls `create_db_and_tables()` for local development.
+If that has already created `user_account` in a local database, confirm it matches
+the initial migration and run `python -m alembic stamp 0001_user_account` to mark
+that existing schema before applying future migrations.
 
 ## Export the API contract
 

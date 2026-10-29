@@ -2,7 +2,7 @@
 
 These rules apply to all contributors and coding agents across this repository.
 
-1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, respectively.
+1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`, `users`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, `user_`, respectively.
 2. A module must NEVER import another module's `models.py` or query another module's tables. Cross-module data is only obtained through that module's HTTP API or its public functions in `service.py` listed in the API contract.
 3. The only shared entry point for trip data is `/api/trips`.
 4. Every API request and response uses Pydantic/SQLModel schemas defined in that module's `schemas.py`. Changing or removing an existing field is a breaking change and needs team approval; adding optional fields is allowed.
