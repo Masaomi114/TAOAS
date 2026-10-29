@@ -4,6 +4,7 @@ from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
@@ -12,6 +13,8 @@ from sqlmodel import Session, create_engine
 from app.core import db
 from app.core.auth import get_current_user
 from app.core.config import settings
+from app.integrations import base
+from app.integrations.cache import shared_cache
 from app.main import app
 from app.users.models import User
 from app.users.schemas import UserRead
@@ -33,6 +36,41 @@ def test_engine(
         yield engine
     finally:
         engine.dispose()
+
+
+def refuse_real_network(request: httpx.Request) -> httpx.Response:
+    """Fail loudly if a test tries to reach the internet."""
+    raise AssertionError(
+        f"Tests must not make real network requests ({request.url.host}). "
+        "Pass an httpx.Client with httpx.MockTransport instead."
+    )
+
+
+@pytest.fixture(autouse=True)
+def isolated_data_sources(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """Ignore data-source settings from a developer's .env and block real HTTP calls.
+
+    Every test starts with an empty integrations cache and providers set to
+    the default ("mock"). Tests that need other values set them themselves.
+    """
+    for name in (
+        "weather_provider",
+        "geocoding_provider",
+        "news_provider",
+        "routes_provider",
+        "news_api_key",
+        "routes_api_key",
+        "settings_encryption_key",
+    ):
+        monkeypatch.setattr(settings, name, None)
+    # Retries happen without the real 0.5 second wait.
+    monkeypatch.setattr(base, "pause", lambda seconds: None)
+    monkeypatch.setattr(
+        base, "make_client", lambda: httpx.Client(transport=httpx.MockTransport(refuse_real_network))
+    )
+    shared_cache.clear()
+    yield
+    shared_cache.clear()
 
 
 # ----- Shared fixtures for the module contract tests -----

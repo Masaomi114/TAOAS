@@ -1,0 +1,227 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: var(--content-narrow-width);
+}
+
+/* The footnote under the large title. */
+.intro {
+  max-width: 60ch;
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-6);
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* One part of a service group (provider, API key, test), separated by hairlines. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.blockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 24px;
+}
+
+.blockTitle {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-label);
+}
+
+.note {
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+}
+
+/* ---------- Provider select (only when there are more than three providers) ---------- */
+
+.select {
+  width: 100%;
+  min-height: var(--hit-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background-color: var(--color-fill);
+  color: var(--color-label);
+  font-size: var(--text-body-size);
+}
+
+.select:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Status texts ---------- */
+
+.successText,
+.dangerText,
+.errorText,
+.warningText {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+  overflow-wrap: anywhere;
+}
+
+.successText svg,
+.dangerText svg,
+.errorText svg,
+.warningText svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.successText {
+  color: var(--color-success-text);
+}
+
+.dangerText,
+.errorText {
+  color: var(--color-danger-text);
+}
+
+.warningText {
+  color: var(--color-warning-text);
+}
+
+/* ---------- API key ---------- */
+
+.keyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.keyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background-color: var(--color-fill);
+  color: var(--color-secondary-label);
+}
+
+.keyText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.keyValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-secondary-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+}
+
+/* The last four characters of the key, e.g. "••••3f9a". */
+.hint {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.keyActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.dangerButton {
+  color: var(--color-danger-text);
+}
+
+/* The inline key field: drawn as an inset well inside the row. */
+.keyForm,
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-radius: var(--radius-control);
+  background-color: var(--color-fill);
+}
+
+/* Give the password input its own visible surface inside the grey well. */
+.keyForm input {
+  width: calc(100% - 2 * var(--space-3));
+  margin: var(--space-1) var(--space-3) 0;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--color-secondary-grouped-background);
+}
+
+.confirm {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.confirm .formActions {
+  padding: 0;
+}
+
+/* ---------- Test connection ---------- */
+
+.testRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.testStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sample {
+  color: var(--color-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the test button goes under the result, full width. */
+@media (max-width: 480px) {
+  .testRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+}

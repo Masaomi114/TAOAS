@@ -66,6 +66,14 @@ describe('api client: errors', () => {
     expect(error.message).toMatch(/not signed in/i)
   })
 
+  it('marks a 403 as forbidden and keeps the backend detail', async () => {
+    mockFetchResponse(403, { detail: 'Only the integration lead can change data sources.' })
+    const error = await catchApiError(apiGet('/api/datasources'))
+    expect(error.status).toBe(403)
+    expect(error.kind).toBe('forbidden')
+    expect(error.message).toBe('Only the integration lead can change data sources.')
+  })
+
   it('uses the backend detail for a 404', async () => {
     mockFetchResponse(404, { detail: 'Trip not found' })
     const error = await catchApiError(apiGet('/api/trips/99'))

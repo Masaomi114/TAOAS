@@ -456,6 +456,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Data Sources
+         * @description List every service with its providers, current choice and last test.
+         */
+        get: operations["list_data_sources_api_datasources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasources/{service_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Data Source
+         * @description Choose a provider, save an API key, or remove the saved key.
+         *
+         *     The change applies to the next request at once; the service's cache is cleared.
+         */
+        patch: operations["update_data_source_api_datasources__service_name__patch"];
+        trace?: never;
+    };
+    "/api/datasources/{service_name}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Data Source
+         * @description Send one small real request through the current provider and store the result.
+         *
+         *     A failing provider gives ok=false with a readable message, never a 500.
+         */
+        post: operations["test_data_source_api_datasources__service_name__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -896,6 +960,95 @@ export interface components {
              * @example Not enough time to travel from Penang Hill to Kek Lok Si Temple.
              */
             message: string;
+        };
+        /**
+         * ConnectionTestResult
+         * @description Result of POST /api/datasources/{service}/test.
+         */
+        ConnectionTestResult: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "weather" | "geocoding" | "news" | "routes";
+            /** Provider */
+            provider: string;
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
+            /** Sample Summary */
+            sample_summary: string | null;
+        };
+        /**
+         * DataSourceRead
+         * @description One service as shown on the Data Sources page.
+         */
+        DataSourceRead: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "weather" | "geocoding" | "news" | "routes";
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string;
+            /** Providers */
+            providers: components["schemas"]["ProviderOption"][];
+            /** Provider */
+            provider: string;
+            /**
+             * Value Source
+             * @enum {string}
+             */
+            value_source: "settings" | "environment" | "default";
+            /** Uses Api Key */
+            uses_api_key: boolean;
+            /** Api Key Set */
+            api_key_set: boolean;
+            /**
+             * Api Key Hint
+             * @example ••••3f9a
+             */
+            api_key_hint?: string | null;
+            /** Api Key Source */
+            api_key_source?: ("settings" | "environment") | null;
+            /** Can Save Api Key */
+            can_save_api_key: boolean;
+            last_test?: components["schemas"]["LastTestResult"] | null;
+            /** Warning */
+            warning?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * DataSourceUpdate
+         * @description Body of PATCH /api/datasources/{service}. Every field is optional.
+         */
+        DataSourceUpdate: {
+            /**
+             * Provider
+             * @example open-meteo
+             */
+            provider?: string | null;
+            /**
+             * Api Key
+             * @description Write-only. Stored encrypted and never returned by any endpoint.
+             */
+            api_key?: string | null;
+            /**
+             * Clear Api Key
+             * @default false
+             */
+            clear_api_key: boolean;
         };
         /**
          * DestinationSummary
@@ -1540,6 +1693,21 @@ export interface components {
             created_at: string;
         };
         /**
+         * LastTestResult
+         * @description The latest "Test connection" result for a service.
+         */
+        LastTestResult: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
+        };
+        /**
          * Location
          * @description Map position of the accommodation.
          */
@@ -1619,6 +1787,20 @@ export interface components {
              * @example 17:00:00
              */
             close_time: string;
+        };
+        /**
+         * ProviderOption
+         * @description One provider a service can use.
+         */
+        ProviderOption: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Requires Api Key */
+            requires_api_key: boolean;
+            /** Implemented */
+            implemented: boolean;
         };
         /**
          * ShareRead
@@ -2777,6 +2959,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRead"];
+                };
+            };
+        };
+    };
+    list_data_sources_api_datasources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSourceRead"][];
+                };
+            };
+        };
+    };
+    update_data_source_api_datasources__service_name__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataSourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSourceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_data_source_api_datasources__service_name__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

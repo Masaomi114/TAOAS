@@ -2,17 +2,18 @@
 
 These rules apply to all contributors and coding agents across this repository.
 
-1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`, `users`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, `user_`, respectively.
+1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`, `users`, `datasources`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, `user_`, `datasource_`, respectively.
 2. A module must NEVER import another module's `models.py` or query another module's tables. Cross-module data is only obtained through that module's HTTP API or its public functions in `service.py` listed in the API contract.
 3. The only shared entry point for trip data is `/api/trips`.
 4. Every API request and response uses Pydantic/SQLModel schemas defined in that module's `schemas.py`. Changing or removing an existing field is a breaking change and needs team approval; adding optional fields is allowed.
 5. Missing external data must be returned as score/value `null` with status `"unavailable"`, never silently treated as good or bad. When a value may be unavailable, add a sibling field named `<field>_status` (`"available"` | `"unavailable"`) on the same object, without unit suffixes such as `_min`; the value itself is `null` when unavailable.
 6. Estimated values must be marked with `is_estimate: true` and include their source.
 7. External information (weather, news, prices) must include `source` and `retrieved_at`/`published_at`.
-8. API keys only come from environment variables. Never commit `.env`.
+8. API keys come only from environment variables or from the encrypted data-source settings saved by the integration lead. Never put keys in code, the frontend, logs or Git, and never commit .env.
 9. Every new feature needs pytest tests in `backend/tests/<module>/`.
    Every schema change needs exactly one Alembic migration named NNNN_<module>_<description>.py, and the migration chain must keep a single head.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
+11. Modules reach outside services only through app.integrations (get_weather_provider etc.). Never call an external API directly from a module.
 
 ## Frontend rules
 

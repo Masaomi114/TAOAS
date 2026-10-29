@@ -4,6 +4,7 @@ import { BudgetPage } from './modules/budget/BudgetPage'
 import { DestinationPage } from './modules/destination/DestinationPage'
 import { ItineraryPage } from './modules/itinerary/ItineraryPage'
 import { JournalPage } from './modules/journal/JournalPage'
+import { DataSourcesPage } from './pages/DataSourcesPage'
 import { DesignGalleryPage } from './pages/DesignGalleryPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { TripCreatePage } from './pages/TripCreatePage'
@@ -28,6 +29,7 @@ export function App() {
           <Route path="itinerary" element={<ItineraryPage />} />
           <Route path="journal" element={<JournalPage />} />
         </Route>
+        <Route path="settings/data-sources" element={<DataSourcesPage />} />
         <Route path="design" element={<DesignGalleryPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

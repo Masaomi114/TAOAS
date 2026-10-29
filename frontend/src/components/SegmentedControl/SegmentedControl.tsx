@@ -7,6 +7,10 @@ export interface SegmentedOption<T extends string> {
   label: string
   /** Optional lucide-react icon shown before the label. */
   icon?: LucideIcon
+  /** Shown but cannot be selected, e.g. a feature that is "Coming soon". */
+  disabled?: boolean
+  /** Extra words for screen readers and the tooltip, e.g. "Coming soon". */
+  description?: string
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -53,20 +57,39 @@ export function SegmentedControl<T extends string>({
     buttonRefs.current[index]?.focus()
   }
 
+  /**
+   * The next option that is not disabled, moving `step` (+1 or -1) from
+   * `fromIndex` and wrapping around. Returns null when every other option is disabled.
+   */
+  function nextEnabledIndex(fromIndex: number, step: number): number | null {
+    for (let count = 1; count <= options.length; count += 1) {
+      const index = (fromIndex + step * count + options.length) % options.length
+      if (!options[index].disabled) {
+        return index === selectedIndex ? null : index
+      }
+    }
+    return null
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const lastIndex = options.length - 1
     let nextIndex: number | null = null
+    let isNavigationKey = true
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = selectedIndex === lastIndex ? 0 : selectedIndex + 1
+      nextIndex = nextEnabledIndex(selectedIndex, 1)
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = selectedIndex === 0 ? lastIndex : selectedIndex - 1
+      nextIndex = nextEnabledIndex(selectedIndex, -1)
     } else if (event.key === 'Home') {
-      nextIndex = 0
+      // The first enabled option: search forward from "just before" the start.
+      nextIndex = nextEnabledIndex(-1, 1)
     } else if (event.key === 'End') {
-      nextIndex = lastIndex
+      nextIndex = nextEnabledIndex(options.length, -1)
+    } else {
+      isNavigationKey = false
+    }
+    if (isNavigationKey) {
+      event.preventDefault()
     }
     if (nextIndex !== null) {
-      event.preventDefault()
       selectIndex(nextIndex)
     }
   }
@@ -101,10 +124,13 @@ export function SegmentedControl<T extends string>({
             // Only the selected segment is in the Tab order ("roving tabindex").
             tabIndex={isSelected ? 0 : -1}
             className={`${styles.segment} ${isSelected ? styles.selected : ''}`}
+            disabled={option.disabled}
+            title={option.description}
             onClick={() => onChange(option.value)}
           >
             {Icon && <Icon size={15} strokeWidth={1.75} aria-hidden="true" />}
             <span>{option.label}</span>
+            {option.description && <span className="visually-hidden">, {option.description}</span>}
           </button>
         )
       })}

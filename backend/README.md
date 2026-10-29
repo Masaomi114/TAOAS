@@ -2,8 +2,9 @@
 
 Travel All-in-One Assistant System is a university group project. This starter
 uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. A temporary
-development login and user accounts are available; real authentication and
-external integrations will be implemented later.
+development login and user accounts are available; real authentication will be
+implemented later. Outside data (weather, places, news, routes) goes through
+`app/integrations/`; see "Using outside data in your module" below.
 
 ## 1. Create and activate a virtual environment
 
@@ -70,6 +71,7 @@ The available endpoints are:
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
 | `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
+| `/api/datasources/...` | Data source settings for the integration lead; see [datasources contract](contracts/datasources.md) |
 
 Health and ping routes are public availability checks. `/api/users/me` uses
 `Depends(get_current_user)` from `app.core.auth` and never returns a password
@@ -105,7 +107,10 @@ test database (GitHub Actions sets it); otherwise they are skipped.
 - `app/users/`: user accounts, public user schema, and `/api/users/me`.
 - `app/trips/`: the shared trip API, available only through `/api/trips`.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
-- `app/integrations/`: future wrappers for weather, news, and routes APIs.
+- `app/integrations/`: the only way to reach outside services (weather, places,
+  news, routes); see [integrations.md](contracts/integrations.md).
+- `app/datasources/`: which provider each outside service uses, and its API key
+  (the Data Sources page in the app).
 - `alembic/`: database migration environment and revision files.
 - `tests/`: automated tests, with one folder per module.
 - `contracts/`: API contract documents and the exported `openapi.json`.
@@ -338,7 +343,8 @@ Ctrl+Shift+F and type `STUB:`).
   only through `app.trips.service.get_trip_for_user()`; missing external data
   is `null` with status `"unavailable"`; estimates have `is_estimate` and
   `source`; external data has `source` and `retrieved_at` or `published_at`;
-  API keys only come from environment variables (`.env`, never committed).
+  API keys come only from `.env` or the encrypted Data Sources settings;
+  outside services are reached only through `app.integrations`.
 
 When you are done, update the "Stub status" section of your contract and
 remove the `# STUB` comments from functions that are now real.
@@ -374,3 +380,75 @@ If the last line says `passed` and does not mention `failed`, everything works. 
 changed a schema (only by adding optional fields), also run
 `python scripts/export_openapi.py` and commit the updated
 `contracts/openapi.json`.
+
+## Using outside data in your module
+
+Never call an outside API (with httpx, requests, ...) from your module. Ask
+`app.integrations` instead. It picks the provider the integration lead chose on
+the Data Sources page (mock data until then), adds timeouts, retries and a
+30-minute cache, and turns every failure into one error type.
+
+Trips only store the destination's **name**, so first turn the name into
+coordinates, then ask for the forecast:
+
+```python
+from app.integrations.base import ExternalServiceError
+from app.integrations.registry import get_geocoding_provider, get_weather_provider
+
+
+def forecast_for_trip(session, trip):
+    """Return one DailyWeather per trip day, or None if weather is unavailable."""
+    try:
+        place = get_geocoding_provider(session).geocode(trip.destination)
+        if place is None:
+            return None  # The place name was not found.
+        return get_weather_provider(session).get_forecast(
+            place.lat, place.lng, trip.start_date, trip.end_date
+        )
+    except ExternalServiceError:
+        return None  # The weather service is down: report "unavailable".
+```
+
+Each day has `weather_status`: when it is `"unavailable"` (for example more than
+14 days ahead), its values are `None`. Show it as unavailable; never guess
+(AGENTS.md rule 5). Every result has `source` and `retrieved_at`; pass them on
+to your API response (rule 7).
+
+Call `get_weather_provider(session)` inside your function each time, so a change
+on the Data Sources page applies straight away. All functions, return shapes
+and more examples are in [contracts/integrations.md](contracts/integrations.md).
+In tests, everything uses mock data and real internet requests are blocked.
+
+## Setting up data sources
+
+Out of the box every service uses **mock data**, which needs no setup. To use
+real data, open the app, click your initials (top right) and choose
+**Data Sources**. Pick a provider (for example Open-Meteo for weather; it needs
+no API key), then press **Test connection**. Changes apply immediately; you do
+not need to restart the backend.
+
+Providers that need an API key also need an encryption key, so the API key is
+stored encrypted in the database. Create it once, in PowerShell from the
+`backend` folder with the virtual environment activated:
+
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Copy the printed text into `backend/.env`:
+
+```dotenv
+SETTINGS_ENCRYPTION_KEY=the-printed-text
+```
+
+Restart the backend once, then add API keys on the Data Sources page. Keep the
+encryption key secret, never commit it, and do not change it later: keys saved
+with an old encryption key can no longer be read (the page then asks you to
+save them again).
+
+You can also choose providers in `backend/.env` (`WEATHER_PROVIDER=open-meteo`,
+see `.env.example`). A choice saved on the Data Sources page wins over `.env`;
+the page shows where each value comes from ("Saved here", "From .env",
+"Default"). Only the integration lead may change data sources: while
+`FAKE_AUTH=true` the development user counts as the integration lead; with
+`FAKE_AUTH=false` the page shows that you have no access.

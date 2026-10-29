@@ -14,6 +14,7 @@ from app.core.config import settings
 # Infrastructure loads all table definitions so Alembic can see their metadata.
 # Feature modules must never import each other's models.
 from app.budget import models as budget_models  # noqa: F401
+from app.datasources import models as datasource_models  # noqa: F401
 from app.destination import models as destination_models  # noqa: F401
 from app.itinerary import models as itinerary_models  # noqa: F401
 from app.journal import models as journal_models  # noqa: F401
