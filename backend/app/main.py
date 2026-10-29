@@ -23,7 +23,7 @@ from app.users.service import ensure_test_user
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Prepare the development account before accepting requests."""
-    if settings.FAKE_AUTH:
+    if settings.fake_auth:
         db.create_db_and_tables()
         with Session(db.engine) as session:
             ensure_test_user(session)

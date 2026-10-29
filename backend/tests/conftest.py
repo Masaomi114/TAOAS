@@ -19,7 +19,7 @@ def test_engine(
     database_url = f"sqlite:///{tmp_path / 'test.sqlite3'}"
     engine = create_engine(database_url, connect_args={"check_same_thread": False})
     monkeypatch.setattr(settings, "database_url", database_url)
-    monkeypatch.setattr(settings, "FAKE_AUTH", True)
+    monkeypatch.setattr(settings, "fake_auth", True)
     monkeypatch.setattr(db, "engine", engine)
     try:
         yield engine

@@ -7,9 +7,10 @@ the API, and run tests. Read [AGENTS.md](AGENTS.md) before contributing.
 
 ## Temporary authentication
 
-`backend/.env.example` defaults to `FAKE_AUTH=true`. On startup, the backend
-creates the development tables if needed and seeds a fixed account: ID `1`,
-name `Test User`, email `test@taoas.local`. Repeated startups reuse that account.
+`backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
+fake authentication is off. With it on, at startup the backend creates the
+development tables if needed and seeds a fixed account: ID `1`, name
+`Test User`, email `test@taoas.local`. Repeated startups reuse that account.
 `GET /api/users/me` returns its public details, including `created_at`, without
 `password_hash`. This flag bypasses login for local development; disable it in
 any environment that must require real authentication.
