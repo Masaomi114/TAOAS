@@ -24,6 +24,8 @@ def test_engine(
     """Use a fresh temporary SQLite file for each test and close it afterward."""
     database_url = f"sqlite:///{tmp_path / 'test.sqlite3'}"
     engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    # Enforce foreign keys like the app does, so missing references fail here too.
+    db.enable_sqlite_foreign_keys(engine)
     monkeypatch.setattr(settings, "database_url", database_url)
     monkeypatch.setattr(settings, "fake_auth", True)
     monkeypatch.setattr(db, "engine", engine)

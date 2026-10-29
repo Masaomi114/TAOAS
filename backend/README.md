@@ -153,6 +153,137 @@ If that has already created `user_account` in a local database, confirm it match
 the initial migration and run `python -m alembic stamp 0001_user_account` to mark
 that existing schema before applying future migrations.
 
+## Adding a migration when several people work at the same time
+
+A migration is a small Python file in `alembic/versions/` that changes the
+database (for example, adds your module's table). Alembic keeps migrations in
+one straight line: each file names the one before it in `down_revision`.
+
+```text
+0001_user_account  <-  0002_trip_plan  <-  0003_budget_estimate  <-  ...
+```
+
+The newest migration is called the **head**. If two people both create a
+migration on top of `0002`, Alembic gets two heads and does not know which one
+comes first. The steps below avoid that. Run every command in PowerShell from
+the `backend` folder with the virtual environment activated.
+
+### 1. Sync with `origin/dev` first
+
+Start from the newest `dev`, so you can see everyone's migrations:
+
+```powershell
+git fetch origin
+git switch -c feature/budget-estimate origin/dev
+```
+
+If you already have a branch, bring in the latest `dev` instead:
+
+```powershell
+git fetch origin
+git merge origin/dev
+```
+
+Then list the migrations that already exist:
+
+```powershell
+Get-ChildItem alembic\versions
+python -m alembic heads
+```
+
+`alembic heads` should print exactly one revision, for example
+`0002_trip_plan (head)`. Your migration goes after that one.
+
+### 2. Create one migration per change
+
+Add or change your tables in your module's `models.py` first. Then create one
+migration for that change. Name it with the **next number** and your **module**:
+`NNNN_<module>_<description>`. If the newest file is `0002_...`, yours is
+`0003_budget_estimate`.
+
+Alembic compares your models with a database that is already up to date, so
+use a throwaway database for this. Your own `taoas.db` is not touched:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///./migration_check.db"
+python -m alembic upgrade head
+python -m alembic revision --autogenerate -m "budget estimate" --rev-id 0003_budget_estimate
+```
+
+`--rev-id` sets the revision id, and the new file gets the same name:
+`alembic\versions\0003_budget_estimate.py`.
+
+### 3. Review the file before committing
+
+Autogenerate is a helper, not a guarantee. Open the new file and check:
+
+- `revision = "0003_budget_estimate"` and `down_revision` is the head you saw in
+  step 1 (for example `"0002_trip_plan"`).
+- `upgrade()` only creates or changes **your module's** tables (with your prefix,
+  such as `budget_`). Delete anything that touches other modules' tables.
+- `downgrade()` undoes exactly what `upgrade()` does.
+
+Then try it on the same throwaway database, and delete it afterwards:
+
+```powershell
+python -m alembic upgrade head
+python -m alembic downgrade base
+python -m alembic upgrade head
+Remove-Item Env:DATABASE_URL
+Remove-Item migration_check.db
+```
+
+SQLite checks foreign keys in this project (like PostgreSQL does), so a
+migration that leaves a row pointing to a missing row fails here, not later.
+On SQLite, foreign keys are checked at the end of each migration rather than
+statement by statement; the app and the tests always run with foreign keys on.
+Never commit `migration_check.db`.
+
+### 4. Run the tests
+
+```powershell
+python -m pytest
+```
+
+`tests/core/test_migration_chain.py` checks that there is exactly one head,
+that every revision id is unique, that every `down_revision` exists, and that
+file numbers are not repeated. GitHub runs the same tests ("Backend tests") on
+your pull request.
+
+### 5. If the tests say there are "multiple heads"
+
+You will see a message like:
+
+```text
+AssertionError: Alembic has 2 head revisions: 0003_budget_estimate, 0003_itin_day_plan.
+```
+
+This means someone else merged a migration into `dev` after you started. Fix
+it like this:
+
+1. Get their migration: `git fetch origin` and then `git merge origin/dev`.
+2. Run `python -m alembic heads`. One head is yours; the other is theirs.
+3. Open **your** migration file and change `down_revision` to **their**
+   revision id (for example `down_revision = "0003_itin_day_plan"`). Also update
+   the `Revises:` line in the docstring.
+4. Give your file and revision the next free number: rename the file to
+   `0004_budget_estimate.py` and set `revision = "0004_budget_estimate"`.
+5. Run `python -m alembic heads` again (it must show one head), then
+   `python -m pytest`, then commit and push.
+
+Only ever edit **your own** migration. Never change a migration that is already
+on `dev`.
+
+### When to ask the integration lead
+
+Ask before you continue if:
+
+- you are not sure which revision is the latest on `dev`;
+- your change must alter another module's table or a migration already on `dev`;
+- the migration tests still fail after you followed the steps above;
+- you need to change a table that already holds real data and are unsure how
+  `downgrade()` should work.
+
 ## Export the API contract
 
 From `backend/`, run (no server needed):

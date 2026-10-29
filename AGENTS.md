@@ -11,6 +11,7 @@ These rules apply to all contributors and coding agents across this repository.
 7. External information (weather, news, prices) must include `source` and `retrieved_at`/`published_at`.
 8. API keys only come from environment variables. Never commit `.env`.
 9. Every new feature needs pytest tests in `backend/tests/<module>/`.
+   Every schema change needs exactly one Alembic migration named NNNN_<module>_<description>.py, and the migration chain must keep a single head.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
 
 ## Frontend rules
