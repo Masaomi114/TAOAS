@@ -20,3 +20,12 @@ These rules apply to all contributors and coding agents across this repository.
 - Always start work by running `git fetch origin` and creating a new branch from `origin/dev`, named `feature/<short-description>` (or `fix/<short-description>` for bug fixes).
 - When finished and all tests pass, open a pull request from your branch into `dev`.
 - Only the integration lead merges `dev` into `main`, and only for demo-ready milestones.
+## `main` branch protection
+
+`main` holds only demo-ready code. It is protected on GitHub, and everyone must follow these rules even where GitHub would technically allow otherwise:
+
+- Never force-push to `main`, delete it, or rewrite its history (no rebase, reset, or amend of commits already on `main`).
+- `main` changes only through a pull request from `dev`, opened and merged by the integration lead.
+- That pull request needs at least one approving review from another team member and a green "Backend tests" CI run before it is merged.
+- Never bypass, disable, or change the branch protection settings without team approval, and never ask a coding agent to do so.
+- If something on `main` is broken, fix it on a `fix/<short-description>` branch from `origin/dev`, merge it into `dev`, and let the integration lead bring it to `main`.
