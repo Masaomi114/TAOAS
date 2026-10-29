@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatDisplayVersion } from '../../lib/version'
 import { ThemeProvider } from '../../theme/ThemeProvider'
 import { AppShell } from './AppShell'
 
@@ -43,6 +44,7 @@ describe('AppShell', () => {
     expect(screen.getByRole('dialog', { name: 'Account and appearance' })).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', { name: 'Appearance' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Data Sources' })).toHaveAttribute('href', '/settings/data-sources')
+    expect(screen.getByText(`TAOAS ${formatDisplayVersion(__APP_VERSION__)}`)).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()

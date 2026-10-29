@@ -15,6 +15,10 @@ Public functions in `app.users.service`:
   if absent. Existing account data is preserved. A conflicting account at ID 1
   causes startup to fail instead of authenticating as a different user.
 
+Integration-lead scripts in `backend/scripts/` (currently `seed_demo.py`) may
+also call `ensure_test_user()` to make sure the test account exists before
+adding data for it.
+
 The users module owns the `user_account` table. Other modules use this contract
 and the authentication dependency; they must not import `users.models` or query
 its table directly. `get_current_user()` will keep returning `UserRead` when JWT

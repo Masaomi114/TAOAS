@@ -68,7 +68,15 @@ npm run build         # type check and production build
 ```
 
 All three must pass before you open a pull request; GitHub runs them too
-("Frontend checks").
+("Frontend checks", on Ubuntu and Windows).
+
+The app version shown in the account menu ("TAOAS v0.1.0 EA") comes from
+`version` in `package.json` (`0.1.0-ea`), read by `vite.config.ts` at build
+time and formatted by `src/lib/version.ts`. It must match the backend's
+version in `backend/app/__init__.py`; a backend test checks this.
+
+For the Windows app, `npm run build` output (`dist/`) is served by the
+backend itself; see [packaging/README.md](../packaging/README.md).
 
 ## 5. Regenerate the API types after the backend contract changes
 

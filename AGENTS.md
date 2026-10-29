@@ -32,7 +32,7 @@ These rules apply to everything in `frontend/`. See [frontend/README.md](fronten
 - Never commit or push directly to `main` or `dev`.
 - Never open a pull request into `main`.
 - Always start work by running `git fetch origin` and creating a new branch from `origin/dev`, named `feature/<short-description>` (or `fix/<short-description>` for bug fixes).
-- When finished and all tests pass, open a pull request from your branch into `dev`.
+- When finished and all tests pass, open a pull request from your branch into `dev`. Before merging, every matrix job (Ubuntu and Windows) of "Backend tests" and "Frontend checks" must be green.
 - Only the integration lead merges `dev` into `main`, and only for demo-ready milestones.
 ## `main` branch protection
 
@@ -40,6 +40,6 @@ These rules apply to everything in `frontend/`. See [frontend/README.md](fronten
 
 - Never force-push to `main`, delete it, or rewrite its history (no rebase, reset, or amend of commits already on `main`).
 - `main` changes only through a pull request from `dev`, opened and merged by the integration lead.
-- That pull request needs at least one approving review from another team member and green "Backend tests" and "Frontend checks" CI runs before it is merged.
+- That pull request needs at least one approving review from another team member and green "Backend tests" and "Frontend checks" CI runs before it is merged. Both workflows run as a matrix on Ubuntu and Windows; every matrix job of both workflows must be green.
 - Never bypass, disable, or change the branch protection settings without team approval, and never ask a coding agent to do so.
 - If something on `main` is broken, fix it on a `fix/<short-description>` branch from `origin/dev`, merge it into `dev`, and let the integration lead bring it to `main`.

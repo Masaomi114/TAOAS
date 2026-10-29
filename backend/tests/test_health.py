@@ -5,6 +5,7 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 
+from app import __version__
 from app.main import app
 
 
@@ -16,10 +17,10 @@ def client() -> Generator[TestClient, None, None]:
 
 
 def test_health(client: TestClient) -> None:
-    """The application health check returns its documented response."""
+    """The application health check returns its documented response and the version."""
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "version": __version__}
 
 
 @pytest.mark.parametrize(

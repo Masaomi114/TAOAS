@@ -10,9 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlmodel import Session
 
+from app import __version__
 from app.budget.router import router as budget_router
 from app.core import db
 from app.core.config import settings
+from app.core.frontend import mount_frontend
 from app.datasources.router import router as datasources_router
 from app.datasources.router import validation_error_handler
 from app.destination.router import router as destination_router
@@ -33,7 +35,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="TAOAS API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="TAOAS API", version=__version__, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -59,9 +61,18 @@ class HealthResponse(BaseModel):
     """Response contract for the application-level health check."""
 
     status: Literal["ok"] = "ok"
+    # The backend release version, e.g. "0.1.0-ea" (see app/__init__.py).
+    version: str = __version__
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> HealthResponse:
     """Confirm the server is running; this does not check external services."""
     return HealthResponse()
+
+
+# Production mode only (the Windows app): serve the built frontend at "/".
+# Registered last so /api, /docs and /health always win. In development
+# FRONTEND_DIST_DIR is not set and nothing changes.
+if settings.frontend_dist_dir:
+    mount_frontend(app, settings.frontend_dist_dir)

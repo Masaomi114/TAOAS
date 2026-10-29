@@ -162,6 +162,15 @@
   color: var(--color-tertiary-label);
 }
 
+/* "TAOAS v0.1.0 EA": a small footnote at the bottom of the panel. */
+.versionNote {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+  text-align: center;
+}
+
 /* Phones: show only the avatar in the bar. */
 @media (max-width: 600px) {
   .name {
