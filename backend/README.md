@@ -60,6 +60,7 @@ The available endpoints are:
 | --- | --- |
 | `GET /health` | `{"status":"ok"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
+| `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
 | `GET /api/budget/ping` | `{"module":"budget","status":"ok"}` |
 | `GET /api/itinerary/ping` | `{"module":"itinerary","status":"ok"}` |
@@ -107,9 +108,11 @@ test database (GitHub Actions sets it); otherwise they are skipped.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).
-The availability-only modules need no tables; users owns `user_account`.
+The availability-only modules need no tables; users owns `user_account` and
+trips owns `trip_plan`.
 Read [the repository contributor rules](../AGENTS.md) before adding features.
-The [users contract](contracts/users.md) lists its public service functions.
+The [users contract](contracts/users.md) and [trips contract](contracts/trips.md)
+list their public service functions.
 Document future public functions in the API contract before other modules call them.
 
 ## Database migrations
@@ -136,7 +139,8 @@ python -m alembic upgrade head
 
 Review the generated revision before applying or committing it. Alembic uses
 the same `DATABASE_URL` as the app and supports SQLite and PostgreSQL. There is
-an initial revision for `user_account`. With `FAKE_AUTH=false`, startup does not
+an initial revision for `user_account`, followed by one for `trip_plan`.
+With `FAKE_AUTH=false`, startup does not
 create tables or seed users; use migrations for shared schema changes. With
 `FAKE_AUTH=true`, startup calls `create_db_and_tables()` for local development.
 If that has already created `user_account` in a local database, confirm it matches
