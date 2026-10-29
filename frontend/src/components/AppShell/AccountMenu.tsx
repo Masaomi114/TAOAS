@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Database } from 'lucide-react'
 import { Link } from 'react-router'
 import { apiGet, type UserRead } from '../../api/client'
 import { useApi } from '../../api/useApi'
+import { APP_DISPLAY_NAME } from '../../lib/version'
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher'
 import styles from './AccountMenu.module.css'
 
@@ -16,8 +17,8 @@ function initialsOf(name: string): string {
 /**
  * The account button on the right of the navigation bar. It shows the
  * current user (from GET /api/users/me) and opens a small panel with the
- * user's details, a link to the Data Sources settings and the
- * System / Light / Dark switch.
+ * user's details, a link to the Data Sources settings, the
+ * System / Light / Dark switch and the app version ("TAOAS v0.1.0 EA").
  */
 export function AccountMenu() {
   const [isOpen, setIsOpen] = useState(false)
@@ -94,6 +95,7 @@ export function AccountMenu() {
             <p className={styles.sectionLabel}>Appearance</p>
             <ThemeSwitcher fullWidth />
           </div>
+          <p className={styles.versionNote}>{APP_DISPLAY_NAME}</p>
         </div>
       )}
     </div>

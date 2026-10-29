@@ -59,7 +59,7 @@ The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok"}` |
+| `GET /health` | `{"status":"ok","version":"0.1.0-ea"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
@@ -94,16 +94,64 @@ python -m pytest
 
 FastAPI's `TestClient` uses httpx to test the application in-process, so you do
 not need to start a server. GitHub Actions runs these tests on every push and
-pull request. Add feature tests in `tests/<module>/` as the project grows.
+pull request, on Ubuntu (Python 3.11, plus PostgreSQL) and Windows (Python 3.13);
+every job must pass. Add feature tests in `tests/<module>/` as the project grows.
 The shared test fixture replaces the database engine with a temporary SQLite
 database for each test, including startup seeding; local `taoas.db` is never used.
 Tests that need PostgreSQL run only when `TEST_POSTGRES_URL` points to an empty
 test database (GitHub Actions sets it); otherwise they are skipped.
 
+## 5. Demo data
+
+Create the shared demo trips for the fake-auth test user (ID 1):
+
+```powershell
+python -m scripts.seed_demo
+python -m scripts.seed_demo --reset
+```
+
+It adds George Town (Penang) to Langkawi, starting in 3 days for 3 days,
+2 travellers, MYR 1,500, interests nature / local food / culture, plus an
+Ipoh day trip and two days in Melaka. Dates are counted from today, so the
+weather stays inside the 14-day forecast window. Running it again creates no
+duplicates: the existing demo trips get today's dates. `--reset` first deletes
+all of the test user's trips. It uses `DATABASE_URL` like the server and saves
+trips through `app.trips.service`, never by writing to the table directly.
+
+## 6. Version and production mode (the Windows app)
+
+The release version is `__version__` in `app/__init__.py` (`0.1.0-ea`, shown
+to people as "v0.1.0 EA"). It must equal `version` in `frontend/package.json`;
+`tests/core/test_version.py` checks this. `/health` and `/docs` show it.
+
+In production mode the backend also serves the built frontend. Set
+`FRONTEND_DIST_DIR` to the output of `npm run build` (for example
+`FRONTEND_DIST_DIR=../frontend/dist`) and FastAPI serves it at `/`: page
+paths such as `/trips/3/budget` return `index.html` (no-cache), files in
+`assets/` get a one-year cache, and `/api`, `/docs` and `/health` work as
+before. Leave it unset in development; nothing changes then.
+
+`app/launcher.py` starts everything as one program, which is what the
+Windows app `TAOAS.exe` runs. From source:
+
+```powershell
+cd ..\frontend
+npm run build
+cd ..\backend
+python -m app.launcher
+```
+
+It keeps its data in `%LOCALAPPDATA%\TAOAS` (not `backend/taoas.db`), creates a
+`.env` there with its own `SETTINGS_ENCRYPTION_KEY` on the first run, runs the
+migrations, and opens the browser. See [packaging/README.md](../packaging/README.md)
+for the options and how the app is built.
+
 ## Project layout and team boundaries
 
 - `app/main.py`: application, CORS, health check, and router registration.
-- `app/core/`: settings, database session dependency, and authentication dependency.
+- `app/launcher.py`: starts the backend and built frontend as one desktop program.
+- `app/core/`: settings, database session dependency, authentication dependency,
+  and serving the built frontend in production mode (`frontend.py`).
 - `app/users/`: user accounts, public user schema, and `/api/users/me`.
 - `app/trips/`: the shared trip API, available only through `/api/trips`.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
@@ -114,7 +162,8 @@ test database (GitHub Actions sets it); otherwise they are skipped.
 - `alembic/`: database migration environment and revision files.
 - `tests/`: automated tests, with one folder per module.
 - `contracts/`: API contract documents and the exported `openapi.json`.
-- `scripts/`: helper scripts, such as `export_openapi.py`.
+- `docs/`: design documents, such as the [database design draft](docs/database-design.md).
+- `scripts/`: helper scripts, such as `export_openapi.py` and `seed_demo.py`.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).

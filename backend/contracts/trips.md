@@ -35,5 +35,10 @@ Public functions in `app.trips.service`:
 - `get_trip_for_user(session: Session, trip_id: int, user_id: int) -> TripRead | None`:
   return the trip if it exists and belongs to `user_id`, otherwise `None`.
 
+Integration-lead scripts in `backend/scripts/` (currently `seed_demo.py`) are
+infrastructure, not feature modules: they may also use this module's other
+service functions (`create_trip`, `list_trips`, `update_trip`, `delete_trip`).
+Feature modules use only the public function above.
+
 The trips module owns the `trip_plan` table. Other modules use this contract;
 they must not import `trips.models` or query its table directly.

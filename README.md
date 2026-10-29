@@ -1,11 +1,59 @@
 # TAOAS — Travel All-in-One Assistant System
 
-A university group project with a FastAPI backend.
+TAOAS helps you plan a trip in one place: choose and score a destination,
+estimate the budget, build a day-by-day itinerary and keep a travel journal.
+It is a university group project (CAT304W Group 3) with a FastAPI backend and
+a React + TypeScript frontend.
+
+**Current version: v0.1.0 EA (Early Access)**, the "foundation" release. The
+app, the shared trips API, the data-source layer and the Windows app are
+ready; the four module features still return example (stub) data. See the
+[changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.1.0-ea.md).
+
+## Download the Windows app
+
+1. Open the project's **Releases** page on GitHub and download
+   `TAOAS-v0.1.0-ea-windows-x64.zip` from the latest release.
+2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
+   Your browser opens TAOAS. No Python, Node.js or Git needed.
+3. If Windows says "Windows protected your PC", click **More info**, then
+   **Run anyway** (the app is not code-signed yet).
+
+Data is stored in `%LOCALAPPDATA%\TAOAS`. Run `TAOAS.exe --seed-demo` for demo
+trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
+[docs/demo-setup.md](docs/demo-setup.md).
+
+## Modules and owners
+
+| Module | What it does | Status in v0.1.0 EA | Owner |
+| --- | --- | --- | --- |
+| Destination (`/api/destination`) | Scores the destination, suggests alternatives | Stub | M1–M4 teammates |
+| Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | M1–M4 teammates |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | M1–M4 teammates |
+| Journal (`/api/journal`) | Travel journal entries and sharing | Stub | M1–M4 teammates |
+| Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
+| Users and login (`/api/users`) | Current user (fake login for now) | Real, fake auth | integration lead |
+| Data sources and integrations | Weather, places, news, routes through one layer | Real (news and routes mock) | integration lead |
+| Frontend shell, design system, Windows app | App layout, shared components, packaging | Real | integration lead |
+
+## Documentation
+
+- [Backend README](backend/README.md): set up, run and test the API.
+- [Frontend README](frontend/README.md): run the web app and build your module page.
+- [API contracts](backend/contracts/): each module's endpoints and public functions.
+- [Database design draft](backend/docs/database-design.md): proposed tables for each module.
+- [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
+- [Packaging](packaging/README.md): how the Windows app is built and released.
+- [Changelog](CHANGELOG.md) and [release notes](docs/releases/).
+- [AGENTS.md](AGENTS.md): rules for every contributor; read it before contributing.
+
+## Development
 
 See [the backend setup guide](backend/README.md) to install dependencies, start
 the API, and run tests. See [the frontend guide](frontend/README.md) to run the
-web app (React + TypeScript) and build your module page. Read
-[AGENTS.md](AGENTS.md) before contributing.
+web app (React + TypeScript) and build your module page. GitHub Actions runs
+"Backend tests" and "Frontend checks" on Ubuntu and Windows for every push and
+pull request, and "Windows app" builds and checks `TAOAS.exe`.
 
 ## Temporary authentication
 

@@ -24,7 +24,8 @@ def test_fake_auth_reads_environment_variable(monkeypatch: pytest.MonkeyPatch) -
     assert Settings(_env_file=None).fake_auth is True
 
 
-POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
+# Empty means "not set": CI passes an empty value on Windows, which has no PostgreSQL.
+POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL") or None
 
 
 @pytest.mark.skipif(POSTGRES_URL is None, reason="TEST_POSTGRES_URL is not set")

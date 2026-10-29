@@ -1388,6 +1388,11 @@ export interface components {
              * @constant
              */
             status: "ok";
+            /**
+             * Version
+             * @default 0.1.0-ea
+             */
+            version: string;
         };
         /**
          * ItemUpdate

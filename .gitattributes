@@ -1,0 +1,10 @@
+# Normalise line endings: text files are stored with LF in Git and checked out
+# with the line endings of your system (CRLF on Windows if Git is set up that way).
+* text=auto
+
+# Binary files: never change their bytes.
+*.ico binary
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.zip binary

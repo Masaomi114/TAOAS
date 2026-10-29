@@ -1,0 +1,101 @@
+# Demo setup on a fresh Windows computer
+
+How to prepare a Windows computer (for example the demo laptop) to show
+TAOAS v0.1.0 EA. Path A needs nothing installed and is the one to use for a
+demo. Path B is for developers who want to run the code itself.
+
+## A. Windows app from the release (recommended)
+
+1. Open the GitHub release **v0.1.0 EA (Early Access)** and download
+   **`TAOAS-v0.1.0-ea-windows-x64.zip`** from its Assets.
+2. Right-click the zip, choose **Extract All...**, and extract it somewhere
+   permanent, for example `C:\TAOAS`. Do not run it from inside the zip.
+3. Open the extracted `TAOAS` folder and double-click **`TAOAS.exe`**.
+   - If Windows shows **"Windows protected your PC"**: click **More info**,
+     then **Run anyway**. (The app is not code-signed yet.)
+   - A console window opens with the TAOAS banner, and the browser opens
+     the app at `http://127.0.0.1:8000`. If port 8000 is busy, the next
+     free port is used; the banner shows the address.
+   - Closing the console window stops TAOAS.
+4. **Optional, demo trips:** close TAOAS, then in File Explorer click the
+   address bar of the `TAOAS` folder, type `cmd` and press Enter. In the
+   Command Prompt run:
+
+   ```bat
+   TAOAS.exe --seed-demo
+   ```
+
+   This adds George Town (Penang) to Langkawi in 3 days (3 days, 2
+   travellers, MYR 1,500, nature / local food / culture), an Ipoh day trip
+   and two days in Melaka, then starts TAOAS. Dates are counted from today,
+   so run it again on the demo day to move them (it does not create
+   duplicates).
+5. **Switch to real weather and places:** in the app, open the account menu
+   (top right), choose **Data Sources**, and set **Weather** and **Places**
+   (geocoding) to **Open-Meteo**. Press **Test connection** on each; both
+   should report success. Open-Meteo is free and needs no API key.
+6. Open the Langkawi trip and check that its pages load.
+
+Data is stored in `%LOCALAPPDATA%\TAOAS` (`taoas.db`, `.env`, `logs\`). To
+start over, close TAOAS and run `TAOAS.exe --reset-data`, then type `YES`.
+
+## B. From source (developers)
+
+Needs Git, Python 3.11 or newer and Node.js LTS. In PowerShell:
+
+```powershell
+git clone https://github.com/Masaomi114/TAOAS.git
+cd TAOAS\backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m scripts.seed_demo
+python -m uvicorn app.main:app --reload
+```
+
+In a second PowerShell window:
+
+```powershell
+cd TAOAS\frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5173>. The seed script and the Data Sources steps
+(A.4 and A.5) work the same way; use `python -m scripts.seed_demo --reset`
+to delete the test user's trips and add the demo trips again.
+
+To run the same single program as the Windows app from source, build the
+frontend once (`npm run build` in `frontend/`), then in `backend/` run
+`python -m app.launcher`. It uses the data folder in `%LOCALAPPDATA%\TAOAS`,
+not `backend/taoas.db`.
+
+## If the network blocks outside services
+
+Some campus or venue networks block Open-Meteo. Signs: **Test connection**
+fails, or weather shows as "unavailable".
+
+1. Open **Data Sources** and switch **Weather** and **Places** back to
+   **Mock data**. The change applies at once, without restarting.
+2. Everything else keeps working; mock data is clearly labelled with its
+   source, so the demo stays honest.
+3. If possible, try a phone hotspot and switch back to Open-Meteo.
+
+## Pre-demo checklist (one day before)
+
+- [ ] The demo computer has the latest release zip extracted (check the
+      version in the account menu: "TAOAS v0.1.0 EA").
+- [ ] `TAOAS.exe` starts with a double-click; SmartScreen was already
+      accepted once ("More info", "Run anyway").
+- [ ] Run `TAOAS.exe --seed-demo` on the demo day, or the day before, so
+      the trip dates are inside the 14-day weather window.
+- [ ] Data Sources: Weather and Places set to Open-Meteo, **Test connection**
+      succeeds on the demo network (or both switched to Mock data).
+- [ ] The Langkawi trip opens and each tab (Destination, Budget, Itinerary,
+      Journal) loads.
+- [ ] Light and dark mode both look right (account menu, Appearance).
+- [ ] The browser's zoom and the screen resolution suit the projector.
+- [ ] Power settings: the laptop does not sleep during the demo.
+- [ ] Backup: the zip on a USB stick, and a few screenshots in case the
+      computer fails.
