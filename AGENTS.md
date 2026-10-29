@@ -22,7 +22,7 @@ These rules apply to all contributors and coding agents across this repository.
 - Only the integration lead merges `dev` into `main`, and only for demo-ready milestones.
 ## `main` branch protection
 
-`main` holds only demo-ready code. It is protected on GitHub, and everyone must follow these rules even where GitHub would technically allow otherwise:
+`main` holds only demo-ready code. GitHub does not enforce branch protection on this repository yet (private repositories on the free plan cannot use it), so these rules are enforced by the team, not by GitHub. Treat `main` as protected and follow these rules even though GitHub would technically allow otherwise:
 
 - Never force-push to `main`, delete it, or rewrite its history (no rebase, reset, or amend of commits already on `main`).
 - `main` changes only through a pull request from `dev`, opened and merged by the integration lead.
