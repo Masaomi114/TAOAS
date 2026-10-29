@@ -1,0 +1,113 @@
+/* Sticky translucent "material", with a hairline at the bottom. */
+.navBar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: var(--color-nav-solid);
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-separator);
+}
+
+/* Use the blurred, see-through material where the browser supports it. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .navBar {
+    background-color: var(--color-nav-material);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(var(--content-max-width) + 2 * var(--page-gutter));
+  height: var(--nav-height);
+  margin: 0 auto;
+  padding: 0 calc(var(--page-gutter) - var(--space-2));
+}
+
+.leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--hit-target);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-label);
+  font-size: var(--text-headline-size);
+  line-height: var(--text-headline-line);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brandIcon {
+  color: var(--color-accent);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-secondary-label);
+  font-size: var(--text-callout-size);
+  font-weight: var(--font-weight-medium);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.navLink:hover {
+  color: var(--color-label);
+  text-decoration: none;
+}
+
+.navLinkActive {
+  color: var(--color-label);
+}
+
+/* The small page title fades in when the large title scrolls away. */
+.title {
+  overflow: hidden;
+  color: var(--color-label);
+  font-size: var(--text-headline-size);
+  line-height: var(--text-headline-line);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.titleVisible {
+  opacity: 1;
+  transform: none;
+}
+
+.trailing {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* Phones: the brand already links to My Trips, so hide the extra link. */
+@media (max-width: 600px) {
+  .navLink {
+    display: none;
+  }
+}

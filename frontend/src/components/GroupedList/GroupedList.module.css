@@ -1,0 +1,141 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.header {
+  padding: 0 var(--space-4);
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.footer {
+  padding: 0 var(--space-4);
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+}
+
+/* The rounded group. No border and no shadow: the surface colour is enough. */
+.group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: var(--radius-row);
+  background-color: var(--color-secondary-grouped-background);
+}
+
+/* Every child of the group draws a hairline above itself, inset from the left. */
+.group > * {
+  position: relative;
+  --separator-inset: var(--space-4);
+}
+
+.group > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--separator-inset);
+  right: 0;
+  height: var(--hairline);
+  background-color: var(--color-separator);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.row.hasLeading {
+  /* 16 px padding + 28 px icon tile + 12 px gap. */
+  --separator-inset: 56px;
+}
+
+.rowInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--hit-target);
+  padding: 11px var(--space-4);
+  color: var(--color-label);
+}
+
+.link {
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link:hover {
+  text-decoration: none;
+  background-color: var(--color-fill);
+}
+
+.link:active {
+  background-color: var(--color-fill-pressed);
+}
+
+/* The group clips its corners, so draw the focus ring inside the row. */
+.link:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-row);
+}
+
+.leading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background-color: var(--color-fill);
+  color: var(--color-secondary-label);
+  align-self: flex-start;
+  margin-top: 1px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  color: var(--color-secondary-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+  overflow-wrap: anywhere;
+}
+
+.extra {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.value {
+  flex: none;
+  max-width: 55%;
+  color: var(--color-secondary-label);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  flex: none;
+  margin-right: -4px;
+  color: var(--color-tertiary-label);
+}

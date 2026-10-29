@@ -1,0 +1,75 @@
+.spinnerState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  color: var(--color-secondary-label);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.skeletonGroup {
+  overflow: hidden;
+  border-radius: var(--radius-row);
+  background-color: var(--color-secondary-grouped-background);
+}
+
+.skeletonRow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px var(--space-4);
+}
+
+.skeletonRow + .skeletonRow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: var(--hairline);
+  background-color: var(--color-separator);
+}
+
+.lineLong,
+.lineShort {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--color-skeleton) 0%,
+    var(--color-skeleton-highlight) 50%,
+    var(--color-skeleton) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.lineLong {
+  width: min(60%, 320px);
+}
+
+.lineShort {
+  width: min(35%, 180px);
+  height: 10px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineLong,
+  .lineShort {
+    animation: none;
+    background: var(--color-skeleton);
+  }
+}

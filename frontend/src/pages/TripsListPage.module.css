@@ -1,0 +1,15 @@
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.noWrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.travellers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

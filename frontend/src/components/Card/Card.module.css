@@ -1,0 +1,35 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  background-color: var(--color-secondary-grouped-background);
+}
+
+.regular {
+  padding: var(--space-4);
+  border-radius: var(--radius-row);
+}
+
+.large {
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+}
+
+/* A warning card keeps the normal surface (no large tinted area); only the title is coloured. */
+.warning .title {
+  color: var(--color-warning-text);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  font-size: var(--text-headline-size);
+  line-height: var(--text-headline-line);
+  font-weight: var(--font-weight-semibold);
+}
