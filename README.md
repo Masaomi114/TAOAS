@@ -60,7 +60,7 @@ pull request, and "Windows app" builds and checks `TAOAS.exe`.
 
 `backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
 fake authentication is off. With it on, at startup the backend creates the
-development tables if needed and seeds a fixed account: ID `1`, name
+development tables if needed (Oracle requires Alembic migrations first) and seeds a fixed account: ID `1`, name
 `Test User`, email `test@taoas.local`. Repeated startups reuse that account.
 `GET /api/users/me` returns its public details, including `created_at`, without
 `password_hash`. This flag bypasses login for local development; disable it in
