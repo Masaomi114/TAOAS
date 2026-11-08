@@ -179,7 +179,7 @@ def format_summary(summary: SeedSummary) -> str:
 
 def run(reset: bool = False) -> SeedSummary:
     """Seed the database the app is configured to use (DATABASE_URL)."""
-    # Same start-up step as the app with FAKE_AUTH=true: create missing tables.
+    # Same startup helper as the app: Oracle checks Alembic head without creating tables.
     db.create_db_and_tables()
     with Session(db.engine) as session:
         return seed_demo_trips(session, reset=reset)

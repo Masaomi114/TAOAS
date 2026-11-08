@@ -1,3 +1,333 @@
+# TAOAS 后端：Oracle 11g 使用说明
+
+Oracle 支持基于 `v0.1.0-ea`（`d2ece8376aa2bb016f64eede6fb3d8db5acdf54a`）。
+保留 FastAPI、同步 SQLModel/SQLAlchemy、Alembic 和原有 HTTP API；React/Vite
+前端与 Android 只访问 FastAPI，不能持有数据库密码或直接连接 Oracle。
+初始化适用于空 schema。已有 SQLite 数据需要单独规划迁移。
+
+## 平时查看开发效果：一个窗口启动
+
+初次安装依赖、创建账户和导入演示数据后，日常不需要重复这些步骤。
+先在原后端/前端终端按 Ctrl+C 停止旧服务，然后双击仓库根目录的
+`start-dev.cmd`（可创建它的桌面快捷方式）。也可在 PowerShell 执行：
+
+```powershell
+.\start-dev.cmd
+```
+
+第一次运行会让你确认 host、port、SID/service_name、服务名和 Client 目录；
+Client 默认从已安装 Oracle 的注册表中查找。确认无误可按回车，实际监听参数不同
+则修改。它只保存这些非秘密参数到 `backend/oracle-dev.local`，该文件被 Git 忽略，
+不能在里面放密码。以后每次仅隐藏输入一次 TAOAS_DEV 密码。
+
+脚本自动运行 Alembic upgrade head，再在同一窗口启动 FastAPI（支持 reload）和
+Vite（热更新），就绪后打开 `http://localhost:5173`。代码修改通常自动刷新；
+修改依赖或后端配置时重启。按 Ctrl+C 停止本次启动的两个服务。它不会结束旧进程，
+端口占用时会提示先关闭旧服务；不会创建账户、导入演示数据或重置旅行。
+数据库密码只在后端子进程环境中保留，不落盘、不出现在命令参数、不传给 Vite。
+
+下次修改连接参数可运行 `start-dev.cmd --configure`。OracleServiceXE 和监听器
+仍需正常运行；该入口不修改 Windows 服务，也不需要重新输入服务启动命令。
+
+## Windows 安装与兼容性
+
+在 PowerShell 执行。无需激活虚拟环境，也无需修改执行策略：
+
+```powershell
+# 从仓库根目录进入后端
+Set-Location .\backend
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# 仅在 .env 不存在时复制，不能覆盖已有配置：
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+```
+
+验证环境：Python 3.13.5 x64、python-oracledb 3.4.2、
+SQLAlchemy 2.1.6、SQLModel 0.0.48。requirements 保留现有 SQLAlchemy/SQLModel
+版本范围；驱动固定 3.4.2，避免升级后失去旧 Client 支持。
+
+Oracle 11g **必须使用 Thick 模式**。3.4.2 的官方文档支持 Python 3.13、
+11.2 Client 和 11.2 数据库；新版驱动对 Client 的要求不同，不能直接升级。
+验证使用 Oracle XE 11.2.0.2.0 x64，Client 实际版本由
+`oracledb.clientversion()` 确认为 `(11, 2, 0, 2, 0)`。检查版本时应同时查看
+数据库连接版本和实际加载的 Client，不能仅凭安装目录或 DLL 文件名判断。
+
+更换 Client 前，应核对精确补丁版本的互操作性。Oracle 的 Client/Server
+互操作矩阵为 MOS 207303.1，可能需要 Oracle 支持账号。不要仅凭“19c Client
+支持 11.2”的概述推断它支持所有 11.2 补丁组合。此配置使用已有 11.2 Client，
+无需升级或替换数据库。
+SQL Developer 的 JDBC 驱动不能代替 Python 应用的 Oracle Client。
+
+官方依据：
+
+- [python-oracledb 3.4.2 安装、Python/Client/数据库兼容性](https://python-oracledb.readthedocs.io/en/v3.4.2/user_guide/installation.html)
+- [Thick 模式初始化](https://python-oracledb.readthedocs.io/en/v3.4.2/user_guide/initialization.html)
+- [SQLAlchemy Oracle 方言、sequence、分页和 LOB](https://docs.sqlalchemy.org/en/21/dialects/oracle.html)
+
+## 启动数据库并核实真实连接参数
+
+连接前检查 Windows 数据库服务和监听器。数据库服务运行后，还需要确认监听器
+注册的 SID/service_name、监听端口及数据库字符集，不能只根据默认值填写。
+若数据库服务停止，在管理员 PowerShell 执行：
+
+```powershell
+Start-Service OracleServiceXE
+Get-Service OracleServiceXE, OracleXETNSListener
+# 完整 XE 安装的监听器路径可从注册表读取
+$oracleHome = (Get-ItemProperty 'HKLM:\SOFTWARE\ORACLE\KEY_XE').ORACLE_HOME
+& (Join-Path $oracleHome 'bin\lsnrctl.exe') status
+```
+
+然后在普通 PowerShell 配置本机 Client，路径只通过后端配置传入：
+
+```powershell
+# 从仓库根目录进入后端
+Set-Location .\backend
+$env:ORACLE_THICK_MODE = 'true'
+# 完整 XE 安装可从注册表读取路径；其他 Client 请填写实际目录
+$oracleHome = (Get-ItemProperty 'HKLM:\SOFTWARE\ORACLE\KEY_XE').ORACLE_HOME
+$env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
+# 按需设置 ORACLE_CLIENT_CONFIG_DIR，目录中可放 tnsnames.ora / sqlnet.ora。
+.\.venv\Scripts\python.exe -m scripts.oracle_setup inspect
+```
+
+按提示填写监听 host、port、SID 或 service_name、账户名。密码在本机隐藏输入，
+不要放入命令行参数、日志或 Git。检查脚本输出连接实际版本、
+数据库名、实例/SID、service 和两种字符集，不读取 SQL Developer 保存的密码。
+应用/迁移/测试共享 Client 初始化函数，在首次 DBAPI 连接之前初始化；离线生成
+SQL 与 SQLite 测试不会加载 Client。Client 模式/路径在进程内不能随意切换，
+修改后应重启 Python。
+
+## 独立用户/schema 初始化
+
+Oracle 的用户拥有同名 schema；不执行 MySQL 的 `CREATE DATABASE`。
+开发固定使用 `TAOAS_DEV`，集成测试固定使用 `TAOAS_TEST`，应用不能使用
+SYS、SYSTEM 或 SYSDBA。管理员仅用于检查和创建账户：
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.oracle_setup init
+```
+
+如果当前 Windows 账户具备 Oracle 本地 OS 管理权限，可用本地认证检查和初始化：
+
+```powershell
+$env:ORACLE_SID = 'XE'
+.\.venv\Scripts\python.exe -m scripts.oracle_setup inspect --local-admin
+.\.venv\Scripts\python.exe -m scripts.oracle_setup init --local-admin
+```
+
+此选项仅允许 inspect/init，不能用于启动应用、迁移或运行测试。
+初始化时隐藏输入两套新账户密码。若使用普通网络管理员登录，可输入有创建用户/
+授权能力的账户（例如 SYSTEM），不能把它配置为应用用户。
+脚本先查两个同名用户及对象；任何一个已存在就退出，不重置密码、不授予新权限、
+不接管已有 schema。先由负责人确认其用途，再决定后续工作。
+脚本要求选择**已有**永久和临时表空间，隐藏输入两套新密码并确认，最后显示操作范围。
+仅执行两个用户的创建以及：
+
+- `CREATE SESSION`、`CREATE TABLE`、`CREATE SEQUENCE`；不授予 DBA、RESOURCE 或无限表空间。
+- 所选永久表空间每个用户 `100M` 配额；应用表、索引、LOB 使用该默认表空间。
+
+不需要创建触发器、视图、过程或新表空间。Oracle DDL 隐式提交；失败可能已创建
+部分用户/对象，脚本只报告错误代码，不输出带密码的 SQL，也不自动回滚或重建。
+已有账户必须人工核对权限/配额及用途，本脚本不会覆盖它们。
+
+## DATABASE_URL 与 .env
+
+`.env.example` 保留 SQLite 默认值，并增加安全 Oracle 占位示例。配置 Oracle 时
+只启用一条 `DATABASE_URL`。用户名、密码中的特殊字符必须分别 URL 编码，
+例如 `@` → `%40`、`#` → `%23`、`/` → `%2F`、`%` → `%25`。
+不要对整个 URL 编码，不要添加 `charset=utf8mb4`。
+
+```dotenv
+# 使用服务名；服务可能映射到一个或多个实例：
+DATABASE_URL=oracle+oracledb://TAOAS_DEV:URL_ENCODED_PASSWORD@HOST:1521/?service_name=SERVICE
+# 或使用 SID；URL 路径在本方言中表示实例 SID：
+# DATABASE_URL=oracle+oracledb://TAOAS_DEV:URL_ENCODED_PASSWORD@HOST:1521/SID
+ORACLE_THICK_MODE=true
+ORACLE_CLIENT_LIB_DIR=C:/Oracle/your-compatible-client
+# 可选：
+# ORACLE_CLIENT_CONFIG_DIR=C:/Oracle/network/admin
+FAKE_AUTH=true
+```
+
+Windows 路径可在 dotenv 中用正斜线，或在 PowerShell 中使用单引号字符串。
+环境变量优先于 `backend/.env`。密码仅留在受保护的后端配置或进程环境；
+`.env` 不入 Git。也可以用下文隐藏输入命令，完全不把数据库密码写入文件。
+`SETTINGS_ENCRYPTION_KEY` 仍用于数据源 API 密钥的 Fernet 加密：保存后不要更换。
+
+## 迁移与每次启动的完整命令
+
+**推荐隐藏输入方式**（每次分别输入开发账户密码，不将 URL 打印到控制台）：
+
+```powershell
+# 从仓库根目录进入后端
+Set-Location .\backend
+$env:ORACLE_THICK_MODE = 'true'
+# 完整 XE 安装可从注册表读取路径；其他 Client 请填写实际目录
+$oracleHome = (Get-ItemProperty 'HKLM:\SOFTWARE\ORACLE\KEY_XE').ORACLE_HOME
+$env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
+# 首次初始化或有迁移更新时执行；必须是 TAOAS_DEV：
+.\.venv\Scripts\python.exe -m scripts.oracle_setup migrate
+# 每次启动；同样使用 TAOAS_DEV：
+.\.venv\Scripts\python.exe -m scripts.oracle_setup serve
+```
+
+隐藏输入脚本仅把 URL 放进子进程环境，仍由 `DATABASE_URL` 配置 FastAPI/Alembic。
+若已在 `.env` 正确配置，则可直接执行：
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic heads
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+# 停止服务：Ctrl+C；文档 http://127.0.0.1:8000/docs
+# 可选演示数据，只有明确需要时才执行：
+.\.venv\Scripts\python.exe -m scripts.seed_demo
+```
+
+Oracle 启动和 seed_demo **只检查 Alembic head，不执行 create_all 补表**；
+漏迁移会报错。FAKE_AUTH 仍创建固定开发用户 ID=1，不修改已有冲突账户。
+不要盲目 stamp，也不要执行 seed_demo --reset 清理已有旅行。
+
+桌面启动器 `python -m app.launcher` 仍优先读取进程环境，其次
+`%LOCALAPPDATA%\TAOAS\.env`，默认数据库为该目录下的 `taoas.db`；它不是
+默认读取 `backend/.env` 来选择桌面数据库。需要 Oracle 时应显式给启动器提供
+开发 `DATABASE_URL` 和 Client 配置；启动器会先运行迁移。已发布的旧 TAOAS.exe
+不包含这些源码改动和依赖，需要重新构建才能使用 Oracle 支持。
+
+## 在 Oracle 开发环境使用演示数据
+
+保留正在运行的后端/前端窗口，另外打开 PowerShell：
+
+```powershell
+# 从仓库根目录进入后端
+Set-Location .\backend
+$env:ORACLE_THICK_MODE = 'true'
+# 完整 XE 安装可从注册表读取路径；其他 Client 请填写实际目录
+$oracleHome = (Get-ItemProperty 'HKLM:\SOFTWARE\ORACLE\KEY_XE').ORACLE_HOME
+$env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
+.\.venv\Scripts\python.exe -m scripts.oracle_setup seed
+```
+
+按提示填写已核实的监听地址、端口、SID 或 service_name，以及账户 `TAOAS_DEV`，
+隐藏输入开发账户密码。seed 入口复用原 scripts.seed_demo，
+在子进程中明确传入 Oracle DATABASE_URL，避免在新终端误写默认 SQLite。
+只允许 TAOAS_DEV，拒绝 TAOAS_TEST 和本机管理员身份，不提供 --reset。
+
+演示内容为 George Town → Langkawi、Ipoh 和 Melaka 三个旅行，属于临时用户 ID=1。
+日期按运行当天向后安排。重复执行不会重复添加相同演示旅行，会更新它们的日期和
+演示字段；不删除其他旅行。完成后刷新前端旅行列表或访问 `/api/trips`。
+目的地、预算、行程、日记模块在 v0.1.0-ea 中仍有 stub，演示数据不会实现未完成的功能。
+
+## Oracle 11g 存储决策和迁移影响
+
+只保留已有三张表：`user_account`、`trip_plan`、`datasource_setting`；
+四个业务模块仍是 stub，不创建讨论中的业务表，不跨模块查询表。
+没有改变请求/响应 schemas 和 API 字段。
+
+- 主键使用 `user_account_seq`（从 2 开始，为临时用户 ID=1 留位）、
+  `trip_plan_seq`、`datasource_setting_seq`。SQLAlchemy INSERT 使用 NEXTVAL 和
+  RETURNING，可 refresh。sequence 不保证连续，也不跟随任意人工指定的 ID；
+  除规定的 ID=1 外不要直接写 ID。无 SELECT MAX(id)+1，也不使用 12c IDENTITY。
+- `interests` 在 Oracle 存为 ASCII 转义的 JSON 文本/NCLOB，读回仍为 list；
+  可复用的 JSON 类型也支持 dict，其他数据库保持原 JSON 类型。
+- 无长度限制的 payload 文本（包括旅行说明、城市、用户名称、加密密钥）在 Oracle
+  使用 NCLOB，内容为 JSON 字符串字面量。空字符串存为两个引号，NULL 仍为 NULL；
+  ASCII 转义避免旧数据库/国家字符集对中文、emoji 的破坏。不修改数据库全局字符集。
+  这些 LOB 不用于 SQL 比较/排序/索引；现有查询只按 ID、用户 ID、service 查询，
+  seed_demo 在 Python 中比较旅行内容。手写 SQL 看到的是编码文本，应经 ORM 类型读写。
+- 唯一键 `email` 为 NVARCHAR2(1000)，`service` 为 NVARCHAR2(64)，以支持索引，
+  不使用 LOB 比较。当前 API 没有用户注册字段，service 为固定四种已知服务；
+  将来新增用户注册 API 时应评估索引键长度与已核实的国家字符集。
+- 日期保持 DATE；时间使用 TIMESTAMP(6)，按现有约定保存无时区 UTC，保留微秒。
+  带时区输入先转换为 UTC。bool 显式使用整数存储并读回 Python bool，避免新版方言离线生成 11g 不支持的 BOOLEAN。
+  budget 保持原 API 的 float，Oracle 使用 BINARY_DOUBLE 保留 IEEE 双精度，
+  使用与原接口一致的浮点数语义。
+- 主外键、唯一约束和现有旅行用户索引保留；标识符最大长度设为 30，命名 sequence
+  和索引均小于限制。分页禁用 FETCH FIRST，使用 ROWNUM 兼容语法。
+  SQLite PRAGMA 和 check_same_thread 只应用于 SQLite。
+
+必要修改了原三条建表迁移的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
+无自增的 11g 上失败，追加迁移无法补救。保留原 revision/down_revision，恰好一个
+head：`0003_datasources_setting`；SQLite/PostgreSQL 分支保持原建表定义。
+Oracle 降级只删除相应迁移创建的表（PURGE 防止本测试回收站残留）和 sequence，
+不清空整个 schema 或全局回收站。已有 SQLite/PostgreSQL 部署不会重放已执行迁移，
+因此无需修改数据。**已有手工 Oracle schema 不在此方案范围内**，不得 stamp 接管；
+应先人工审查差异和数据，不能指望旧 revision 自动更新它。
+
+## 测试与 CI
+
+```powershell
+# 从仓库根目录进入后端
+Set-Location .\backend
+.\.venv\Scripts\python.exe -m pip check
+# 新建唯一临时目录，避免 Windows 旧 pytest 临时目录权限问题：
+$oracleTestTemp = Join-Path $env:TEMP ('taoas-oracle-pytest-' + [guid]::NewGuid().ToString('N'))
+if (Test-Path -LiteralPath $oracleTestTemp) { throw 'Unexpected existing test directory' }
+.\.venv\Scripts\python.exe -m pytest -q --basetemp $oracleTestTemp
+# 真实 Oracle 测试：服务可连接，且 TAOAS_TEST 完全为空后再执行：
+.\.venv\Scripts\python.exe -m scripts.oracle_setup test
+```
+
+已有 SQLite 测试仍用每测试独立临时库；不会用旧 taoas.db。Oracle 离线测试检查
+完整迁移 SQL、sequence/RETURNING、分页、文本/JSON 编码和 Client 初始化顺序。
+离线通过不表示 Oracle 11g 连接或执行通过。
+
+真实测试只接受 `oracle+oracledb` 和精确账户 `TAOAS_TEST`，连接后再次检查 USER
+及所有 USER_OBJECTS；任何已有对象都会拒绝，开发 schema 和管理账户都会拒绝。
+先 upgrade head、空库 downgrade base、再 upgrade，再测试 HTTP CRUD、用户隔离、
+外键/唯一约束、ID=1 后自增、重连持久性、JSON、精度、微秒、布尔值、长文本、
+中文、emoji、空字符串/NULL 和合成加密值。只在初始为空、成功完成迁移且对象清单
+未改变时降级清理该次测试创建的对象。迁移失败或出现未知新对象时保留现场，不能自行清空重跑。
+不要在测试期间向该 schema 写入其他数据或并发运行本测试。
+
+未配置 TEST_ORACLE_URL 时明确 skip；配置后连接/迁移失败会失败而不是 skip。
+可选择在后端环境配置此变量，但推荐隐藏输入脚本，避免密码出现在终端历史。
+验证记录：
+
+- Oracle XE/Client 11.2.0.2.0，Python Thick 模式，集成测试 6 passed。
+  覆盖迁移、降级再升级、旅行 CRUD、隔离及存储类型。
+- 开发 schema 迁移、FastAPI 启动及 `/docs`、`/health`、`/api/users/me` 检查通过。
+- 本地后端回归 279 passed、2 skipped、1 xfailed；该次进程未配置 Oracle/PostgreSQL
+  凭据，因此对应测试跳过。xfailed 来自原有 journal stub。
+- `pip check` 和单一 Alembic head 检查通过。Starlette/httpx 有一条上游弃用警告。
+
+现有 Ubuntu/Python 3.11/PostgreSQL 和 Windows/Python 3.13 检查完整保留，新增离线
+测试自然随原 CI 执行。目前未增加 Oracle 11g CI：尚无本项目核实可合法分发的
+11.2.0.2 镜像及精确 Client 组合。较新 Oracle Free 可另行评估许可和 CI 集成，
+即使通过也不能证明 11g 兼容。不添加自托管 runner、不暴露本机数据库。
+
+## Oracle 11g 参数绑定
+
+SQLAlchemy 2.1 默认将 NCLOB 作为可扩展 NVARCHAR 输入。在 11g 上，LOB 后续
+字符串的最大转换长度可能超过 4000 字节，即使实际字符串很短也可能触发 ORA-24816。
+统一引擎通过 `do_setinputsizes` 显式绑定 NCLOB，并为索引键 NVARCHAR2 按声明
+长度分配输入变量。单行和批量绑定使用相同规则，不需要改变表结构或缩短业务文本。
+
+## 常见连接错误
+
+| 错误 | 检查与处理 |
+| --- | --- |
+| DPY-3010 | Thin 不支持 11g。设置 ORACLE_THICK_MODE=true，重启进程并加载兼容 Client。 |
+| DPI-1047 | 找不到可用 OCI。先核实盘符和 oci.dll 实际位置。检查目录是否含 oci.dll、Python/Client 是否同为 64 位、对应 VC 运行库及依赖；不要复制零散 DLL。 |
+| DPI-1072 | Client 版本不受所用驱动支持；核对固定驱动版本和实际 Client，不仅检查安装目录名。 |
+| DPY-2019 / Client 模式冲突 | 此进程已启用另一模式或已连接；统一配置并重启 Python，不能在连接后切换。 |
+| ORA-12541 | 地址/端口错误或监听器未启动，先检查 lsnrctl status。 |
+| ORA-12514 / ORA-12505 | 服务名/SID 未注册或配置混淆；数据库服务可能已停止。核对真实实例和监听注册结果。 |
+| ORA-01017 / ORA-28000 | 用户密码或锁定状态问题；由账户负责人核实，不自动重置任何密码。 |
+| ORA-28040 / ORA-03134 | 精确 Client/Server 版本或认证协议不兼容；查官方矩阵，不擅自降低认证安全设置。 |
+| ORA-01031 / ORA-01950 | 缺少最小建表/sequence 权限或默认表空间配额，请管理员核对，不能直接授予 DBA。 |
+| ORA-00942 | 未运行迁移、连错 schema 或部分 DDL 失败；先检查 Alembic current 与对象，不用 create_all/stamp 遮掩。 |
+| ORA-24816 | 确认使用本分支最新的 NCLOB/NVARCHAR2 显式绑定逻辑；不通过删表、更改密码或缩短长文本绕过。 |
+| ORA-00972 / ORA-00910 | 超过 11g 标识符/类型长度限制；审查迁移生成 SQL 和版本配置。 |
+| ORA-01400 / ORA-02291 / ORA-00001 | 核对必填字段、外键或唯一约束。不要跳过约束或清空已有 schema。 |
+
+排查问题时仅记录错误代码、版本和脱敏配置，不记录密码、完整连接 URL 或真实密钥。
+
+---
+
+以下是通用开发、模块合同和贡献说明；Oracle 环境按上文配置。
+
 # TAOAS backend
 
 Travel All-in-One Assistant System is a university group project. This starter

@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     """Environment variables override values in the local .env file."""
 
     database_url: str = "sqlite:///./taoas.db"
+    # Oracle 11g requires Thick mode. Client paths stay in backend configuration.
+    oracle_thick_mode: bool = True
+    oracle_client_lib_dir: str | None = None
+    oracle_client_config_dir: str | None = None
+
     # Off unless FAKE_AUTH=true is set, so a missing setting never skips login.
     fake_auth: bool = False
 
