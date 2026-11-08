@@ -1,0 +1,102 @@
+/* The control is 44 px tall (the hit target); the grey track inside is 36 px. */
+.control {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  min-height: var(--hit-target);
+  max-width: 100%;
+  isolation: isolate;
+}
+
+/* The grey track behind the segments. */
+.control::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1) 0;
+  z-index: -2;
+  border-radius: calc(var(--radius-control) + 1px);
+  background-color: var(--color-fill);
+}
+
+.fullWidth {
+  display: grid;
+  width: 100%;
+}
+
+/* The raised "thumb" behind the selected segment. It slides between segments. */
+.thumb {
+  position: absolute;
+  z-index: -1;
+  top: 6px;
+  bottom: 6px;
+  left: 2px;
+  width: calc(100% / var(--segment-count) - 4px);
+  transform: translateX(calc((100% + 4px) * var(--segment-index)));
+  border-radius: calc(var(--radius-control) - 1px);
+  background-color: var(--color-segment-thumb);
+  box-shadow: var(--shadow-thumb);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--hit-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition: opacity var(--duration-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segment span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segment:not(.selected):not(:disabled):hover {
+  opacity: 0.7;
+}
+
+.segment:not(.selected):not(:disabled):active {
+  opacity: 0.5;
+}
+
+/* An option that exists but cannot be chosen yet ("Coming soon"). */
+.segment:disabled {
+  color: var(--color-tertiary-label);
+  cursor: default;
+}
+
+.selected {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Keep the focus ring inside the track so it is not clipped. */
+.segment:focus-visible {
+  outline-offset: -4px;
+}
+
+/* On very small screens drop the side padding so labels fit. */
+@media (max-width: 400px) {
+  .segment {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Phones: labels only, so four segments still fit. */
+@media (max-width: 480px) {
+  .segment svg {
+    display: none;
+  }
+}

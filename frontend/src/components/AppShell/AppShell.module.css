@@ -1,0 +1,28 @@
+.main {
+  width: 100%;
+  max-width: calc(var(--content-max-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) var(--space-16);
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Visible only when focused with the keyboard. */
+.skipLink {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background-color: var(--color-accent-fill);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-semibold);
+  transform: translateY(-200%);
+}
+
+.skipLink:focus {
+  transform: none;
+}

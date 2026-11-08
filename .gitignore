@@ -30,3 +30,10 @@ build/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Frontend (Node.js)
+node_modules/
+dist/
+.env.local
+*.local
+npm-debug.log*

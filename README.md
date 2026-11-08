@@ -1,6 +1,94 @@
 # TAOAS — Travel All-in-One Assistant System
 
-A university group project with a FastAPI backend.
+TAOAS helps you plan a trip in one place: choose and score a destination,
+estimate the budget, build a day-by-day itinerary and keep a travel journal.
+It is a university group project (CAT304W Group 3) with a FastAPI backend and
+a React + TypeScript frontend.
+
+**Current version: v0.1.0 EA (Early Access)**, the "foundation" release. The
+app, the shared trips API, the data-source layer and the Windows app are
+ready; the four module features still return example (stub) data. See the
+[changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.1.0-ea.md).
+
+## Download the Windows app
+
+1. Open the project's **Releases** page on GitHub and download
+   `TAOAS-v0.1.0-ea-windows-x64.zip` from the latest release.
+2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
+   Your browser opens TAOAS. No Python, Node.js or Git needed.
+3. If Windows says "Windows protected your PC", click **More info**, then
+   **Run anyway** (the app is not code-signed yet).
+
+Data is stored in `%LOCALAPPDATA%\TAOAS`. Run `TAOAS.exe --seed-demo` for demo
+trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
+[docs/demo-setup.md](docs/demo-setup.md).
+
+## Modules and owners
+
+| Module | What it does | Status in v0.1.0 EA | Owner |
+| --- | --- | --- | --- |
+| Destination (`/api/destination`) | Scores the destination, suggests alternatives | Stub | M1–M4 teammates |
+| Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | M1–M4 teammates |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | M1–M4 teammates |
+| Journal (`/api/journal`) | Travel journal entries and sharing | Stub | M1–M4 teammates |
+| Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
+| Users and login (`/api/users`) | Current user (fake login for now) | Real, fake auth | integration lead |
+| Data sources and integrations | Weather, places, news, routes through one layer | Real (news and routes mock) | integration lead |
+| Frontend shell, design system, Windows app | App layout, shared components, packaging | Real | integration lead |
+
+## Documentation
+
+- [Backend README](backend/README.md): set up, run and test the API.
+- [Frontend README](frontend/README.md): run the web app and build your module page.
+- [API contracts](backend/contracts/): each module's endpoints and public functions
+  (v1 is a draft under team review and may still change).
+- [Database design draft](backend/docs/database-design.md): proposed tables for each module.
+- [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
+- [Packaging](packaging/README.md): how the Windows app is built and released.
+- [Changelog](CHANGELOG.md) and [release notes](docs/releases/).
+- [AGENTS.md](AGENTS.md): rules for every contributor; read it before contributing.
+
+## Development
 
 See [the backend setup guide](backend/README.md) to install dependencies, start
-the API, and run tests. Read [AGENTS.md](AGENTS.md) before contributing.
+the API, and run tests. See [the frontend guide](frontend/README.md) to run the
+web app (React + TypeScript) and build your module page. GitHub Actions runs
+"Backend tests" and "Frontend checks" on Ubuntu and Windows for every push and
+pull request, and "Windows app" builds and checks `TAOAS.exe`.
+
+## Temporary authentication
+
+`backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
+fake authentication is off. With it on, at startup the backend creates the
+development tables if needed (Oracle requires Alembic migrations first) and seeds a fixed account: ID `1`, name
+`Test User`, email `test@taoas.local`. Repeated startups reuse that account.
+`GET /api/users/me` returns its public details, including `created_at`, without
+`password_hash`. This flag bypasses login for local development; disable it in
+any environment that must require real authentication.
+
+Set `FAKE_AUTH=false` in `backend/.env` (or the environment) and restart to make
+protected endpoints return `401 Unauthorized`. Real JWT login is still a TODO.
+Existing public health and ping endpoints remain available.
+
+Other modules should inject the current user through the shared dependency:
+
+```python
+from fastapi import Depends
+
+from app.core.auth import get_current_user
+from app.users.schemas import UserRead
+
+
+def protected_feature(current_user: UserRead = Depends(get_current_user)) -> str:
+    """Use the authenticated account in a feature's route handler."""
+    return current_user.name
+```
+
+Use this parameter in a FastAPI route handler, with that module's own response
+schema. Keep `Depends(get_current_user)` when real JWT authentication arrives;
+its implementation will change while callers keep receiving `UserRead`.
+Do not import `users.models` or query its table from other modules. See the
+[users API and service contract](backend/contracts/users.md) for public access.
+
+Run `python -m pytest` from `backend/`. Tests use a separate temporary SQLite
+database per test, including startup seeding, and never use local `taoas.db`.

@@ -2,21 +2,44 @@
 
 These rules apply to all contributors and coding agents across this repository.
 
-1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, respectively.
+1. Each module (`destination`, `budget`, `itinerary`, `journal`, `trips`, `users`, `datasources`) owns its own tables. Table names use the module prefix: `dest_`, `budget_`, `itin_`, `journal_`, `trip_`, `user_`, `datasource_`, respectively.
 2. A module must NEVER import another module's `models.py` or query another module's tables. Cross-module data is only obtained through that module's HTTP API or its public functions in `service.py` listed in the API contract.
 3. The only shared entry point for trip data is `/api/trips`.
 4. Every API request and response uses Pydantic/SQLModel schemas defined in that module's `schemas.py`. Changing or removing an existing field is a breaking change and needs team approval; adding optional fields is allowed.
-5. Missing external data must be returned as score/value `null` with status `"unavailable"`, never silently treated as good or bad.
+5. Missing external data must be returned as score/value `null` with status `"unavailable"`, never silently treated as good or bad. When a value may be unavailable, add a sibling field named `<field>_status` (`"available"` | `"unavailable"`) on the same object, without unit suffixes such as `_min`; the value itself is `null` when unavailable.
 6. Estimated values must be marked with `is_estimate: true` and include their source.
 7. External information (weather, news, prices) must include `source` and `retrieved_at`/`published_at`.
-8. API keys only come from environment variables. Never commit `.env`.
+8. API keys come only from environment variables or from the encrypted data-source settings saved by the integration lead. Never put keys in code, the frontend, logs or Git, and never commit .env.
 9. Every new feature needs pytest tests in `backend/tests/<module>/`.
+   Every schema change needs exactly one Alembic migration named NNNN_<module>_<description>.py, and the migration chain must keep a single head.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
+11. Modules reach outside services only through app.integrations (get_weather_provider etc.). Never call an external API directly from a module.
+
+## Frontend rules
+
+These rules apply to everything in `frontend/`. See [frontend/README.md](frontend/README.md) for how to follow them.
+
+1. Shared code (`src/api`, `src/styles`, `src/theme`, `src/components`, `src/lib`, `src/pages`, `App.tsx`) is owned by the integration lead; change it only through a pull request reviewed by the integration lead.
+2. Each folder in `src/modules/` is owned by that module's teammate. A module must never import from another module's folder.
+3. Call the backend only through `src/api/client.ts` with the generated types. Never call `fetch` directly in a page or component.
+4. After the backend contract changes, run `npm run gen:api` and commit the updated `src/api/schema.d.ts`.
+5. Never hard-code colours, font sizes or spacing; use the tokens in `src/styles/tokens.css`. Every screen must work in both light and dark mode; check it on `/design` and on your own page.
+6. Always use `UnavailableValue`, `EstimatedBadge` and `SourceInfo` for missing data, estimates and external information.
+7. Every new component needs a test next to it (`<Name>.test.tsx`).
 
 ## Git workflow (all contributors and coding agents)
 
 - Never commit or push directly to `main` or `dev`.
 - Never open a pull request into `main`.
 - Always start work by running `git fetch origin` and creating a new branch from `origin/dev`, named `feature/<short-description>` (or `fix/<short-description>` for bug fixes).
-- When finished and all tests pass, open a pull request from your branch into `dev`.
+- When finished and all tests pass, open a pull request from your branch into `dev`. Before merging, every matrix job (Ubuntu and Windows) of "Backend tests" and "Frontend checks" must be green.
 - Only the integration lead merges `dev` into `main`, and only for demo-ready milestones.
+## `main` branch protection
+
+`main` holds only demo-ready code. GitHub does not enforce branch protection on this repository yet (private repositories on the free plan cannot use it), so these rules are enforced by the team, not by GitHub. Treat `main` as protected and follow these rules even though GitHub would technically allow otherwise:
+
+- Never force-push to `main`, delete it, or rewrite its history (no rebase, reset, or amend of commits already on `main`).
+- `main` changes only through a pull request from `dev`, opened and merged by the integration lead.
+- That pull request needs at least one approving review from another team member and green "Backend tests" and "Frontend checks" CI runs before it is merged. Both workflows run as a matrix on Ubuntu and Windows; every matrix job of both workflows must be green.
+- Never bypass, disable, or change the branch protection settings without team approval, and never ask a coding agent to do so.
+- If something on `main` is broken, fix it on a `fix/<short-description>` branch from `origin/dev`, merge it into `dev`, and let the integration lead bring it to `main`.

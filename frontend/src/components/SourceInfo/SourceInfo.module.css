@@ -1,0 +1,7 @@
+.sourceInfo {
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

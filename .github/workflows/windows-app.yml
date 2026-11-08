@@ -1,0 +1,154 @@
+name: Windows app
+
+# Builds TAOAS.exe and the download zip (packaging/build_windows.ps1), starts
+# the unzipped app and checks that it really works, then uploads the zip.
+# When a GitHub release is published, the zip is also attached to it.
+on:
+  pull_request:
+  push:
+    branches: ["feature/release-*"]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and smoke-test TAOAS.exe
+    runs-on: windows-latest
+    outputs:
+      zip-name: ${{ steps.zip.outputs.name }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            packaging/requirements-build.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install build tools
+        run: python -m pip install -r backend/requirements.txt -r packaging/requirements-build.txt
+
+      - name: Build the app and the zip
+        run: ./packaging/build_windows.ps1
+
+      - name: Find the zip
+        id: zip
+        run: |
+          $zip = Get-ChildItem packaging/dist/TAOAS-v*-windows-x64.zip | Select-Object -First 1
+          if ($null -eq $zip) { throw "The build did not create a zip." }
+          $sizeMb = [math]::Round($zip.Length / 1MB, 1)
+          "path=$($zip.FullName)" >> $env:GITHUB_OUTPUT
+          "name=$($zip.Name)" >> $env:GITHUB_OUTPUT
+          "**$($zip.Name)**: $sizeMb MB" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "$($zip.Name): $sizeMb MB"
+
+      - name: Smoke-test the unzipped app
+        env:
+          ZIP_PATH: ${{ steps.zip.outputs.path }}
+        run: |
+          # Unzip like a user would, and keep all data in a temporary folder.
+          $root = Join-Path $env:RUNNER_TEMP "taoas-smoke"
+          Expand-Archive -Path $env:ZIP_PATH -DestinationPath (Join-Path $root "unzipped")
+          if (-not (Test-Path (Join-Path $root "unzipped\README-FIRST.txt"))) { throw "README-FIRST.txt is missing from the zip." }
+          $env:LOCALAPPDATA = Join-Path $root "localappdata"
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+
+          $exe = Join-Path $root "unzipped\TAOAS\TAOAS.exe"
+          $stdout = Join-Path $root "stdout.log"
+          $stderr = Join-Path $root "stderr.log"
+          $process = Start-Process -FilePath $exe -ArgumentList "--no-browser", "--port", "8765" `
+            -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $base = "http://127.0.0.1:8765"
+          try {
+            # Wait up to 90 seconds for /health.
+            $health = $null
+            for ($i = 0; $i -lt 90 -and $null -eq $health; $i++) {
+              if ($process.HasExited) { throw "TAOAS.exe stopped early (exit code $($process.ExitCode))." }
+              try { $health = Invoke-RestMethod "$base/health" -TimeoutSec 2 } catch { Start-Sleep -Seconds 1 }
+            }
+            if ($null -eq $health) { throw "/health did not answer within 90 seconds." }
+
+            $expected = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
+            if ($health.version -ne $expected) { throw "/health returned version '$($health.version)', expected '$expected'." }
+            Write-Host "OK  /health -> $($health.status), version $($health.version)"
+
+            foreach ($path in @("/", "/trips")) {
+              $page = Invoke-WebRequest "$base$path"
+              if ($page.StatusCode -ne 200 -or $page.Content -notmatch '<div id="root">') {
+                throw "$path did not return the frontend's index.html."
+              }
+              Write-Host "OK  $path -> index.html"
+            }
+
+            $me = Invoke-RestMethod "$base/api/users/me"
+            if ($me.email -ne "test@taoas.local") { throw "/api/users/me returned '$($me.email)'." }
+            Write-Host "OK  /api/users/me -> $($me.name)"
+
+            $services = @(Invoke-RestMethod "$base/api/datasources" | ForEach-Object { $_.service })
+            foreach ($name in @("weather", "geocoding", "news", "routes")) {
+              if ($services -notcontains $name) { throw "/api/datasources does not list '$name' (got: $($services -join ', '))." }
+            }
+            Write-Host "OK  /api/datasources -> $($services -join ', ')"
+
+            foreach ($file in @("taoas.db", ".env", "logs\taoas.log")) {
+              if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "TAOAS\$file"))) { throw "Data folder has no $file." }
+            }
+            Write-Host "OK  data folder %LOCALAPPDATA%\TAOAS has taoas.db, .env and logs"
+            Write-Host "Smoke test passed."
+          }
+          finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+            Write-Host "----- TAOAS.exe output -----"
+            Get-Content $stdout -ErrorAction SilentlyContinue
+            Get-Content $stderr -ErrorAction SilentlyContinue
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: ${{ steps.zip.outputs.path }}
+          if-no-files-found: error
+
+  attach-to-release:
+    name: Attach the zip to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.zip-name }}
+          path: release-files
+
+      - name: Upload the zip to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          ZIP_NAME: ${{ needs.build.outputs.zip-name }}
+        run: |
+          # The tag (e.g. v0.1.0-ea) must match the version inside the app.
+          if ($env:ZIP_NAME -ne "TAOAS-$($env:TAG_NAME)-windows-x64.zip") {
+            throw "Tag $($env:TAG_NAME) does not match the built app ($($env:ZIP_NAME)). Set the same version in backend/app/__init__.py and frontend/package.json, or fix the tag."
+          }
+          gh release upload $env:TAG_NAME (Join-Path "release-files" $env:ZIP_NAME) --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw "gh release upload failed." }

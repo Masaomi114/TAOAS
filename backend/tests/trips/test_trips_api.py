@@ -1,0 +1,332 @@
+"""Exercise the shared Trip API through HTTP with a temporary SQLite database."""
+
+from collections.abc import Generator
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.engine import Engine
+from sqlmodel import Session
+
+from app.core.auth import get_current_user
+from app.main import app
+from app.trips.service import get_trip_for_user
+from app.users.models import User
+from app.users.schemas import UserRead
+
+# Test setup only: feature modules themselves must never import users.models.
+
+
+def make_trip_payload(**overrides: Any) -> dict[str, Any]:
+    """Return a valid trip request, with any fields replaced by overrides."""
+    payload: dict[str, Any] = {
+        "origin": "Kuala Lumpur",
+        "destination": "Penang",
+        "start_date": "2026-12-01",
+        "end_date": "2026-12-05",
+        "travellers": 2,
+        "budget": 1500.0,
+        "interests": ["nature", "local markets"],
+        "request_text": "A relaxing food trip for two.",
+    }
+    payload.update(overrides)
+    return payload
+
+
+@pytest.fixture
+def client() -> Generator[TestClient, None, None]:
+    """Start the app, which seeds the fake-auth test user (ID 1)."""
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def other_user(client: TestClient, test_engine: Engine) -> UserRead:
+    """Create a second account so ownership rules can be tested."""
+    with Session(test_engine) as session:
+        user = User(name="Other User", email="other@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        return UserRead.model_validate(user)
+
+
+def log_in_as(user: UserRead) -> None:
+    """Make every following request act as the given user."""
+    app.dependency_overrides[get_current_user] = lambda: user
+
+
+def test_create_trip(client: TestClient) -> None:
+    """Creating a trip stores every field and returns it with 201."""
+    response = client.post("/api/trips", json=make_trip_payload())
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["id"] >= 1
+    assert data["user_id"] == 1
+    assert data["origin"] == "Kuala Lumpur"
+    assert data["destination"] == "Penang"
+    assert data["start_date"] == "2026-12-01"
+    assert data["end_date"] == "2026-12-05"
+    assert data["travellers"] == 2
+    assert data["budget"] == 1500.0
+    assert data["currency"] == "MYR"
+    assert data["interests"] == ["nature", "local markets"]
+    assert data["request_text"] == "A relaxing food trip for two."
+    assert data["created_at"]
+    assert data["updated_at"]
+
+
+def test_create_trip_uses_defaults(client: TestClient) -> None:
+    """Optional fields fall back to their documented defaults."""
+    payload = make_trip_payload()
+    for field_name in ("travellers", "interests", "request_text"):
+        del payload[field_name]
+
+    response = client.post("/api/trips", json=payload)
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["travellers"] == 1
+    assert data["currency"] == "MYR"
+    assert data["interests"] == []
+    assert data["request_text"] is None
+
+
+def test_create_trip_ignores_user_id_in_body(
+    client: TestClient, other_user: UserRead
+) -> None:
+    """The owner always comes from login, never from the request body."""
+    response = client.post(
+        "/api/trips", json=make_trip_payload(user_id=other_user.id)
+    )
+
+    assert response.status_code == 201
+    assert response.json()["user_id"] == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"travellers": 0},
+        {"budget": -1},
+        {"origin": ""},
+        {"interests": "nature"},
+    ],
+)
+def test_create_trip_rejects_invalid_fields(
+    client: TestClient, overrides: dict[str, Any]
+) -> None:
+    """Invalid travellers, budget, text, or interests return 422."""
+    response = client.post("/api/trips", json=make_trip_payload(**overrides))
+
+    assert response.status_code == 422
+
+
+def test_create_trip_rejects_end_before_start(client: TestClient) -> None:
+    """A trip cannot end before it starts."""
+    response = client.post(
+        "/api/trips",
+        json=make_trip_payload(start_date="2026-12-05", end_date="2026-12-01"),
+    )
+
+    assert response.status_code == 422
+    assert "end_date must not be before start_date" in response.text
+
+
+def test_create_trip_allows_same_day_trip(client: TestClient) -> None:
+    """A one-day trip may start and end on the same date."""
+    response = client.post(
+        "/api/trips",
+        json=make_trip_payload(start_date="2026-12-01", end_date="2026-12-01"),
+    )
+
+    assert response.status_code == 201
+
+
+def test_list_trips_returns_only_own_trips(
+    client: TestClient, other_user: UserRead
+) -> None:
+    """Each user only sees their own trips."""
+    client.post("/api/trips", json=make_trip_payload(destination="Penang"))
+    client.post("/api/trips", json=make_trip_payload(destination="Melaka"))
+    log_in_as(other_user)
+    client.post("/api/trips", json=make_trip_payload(destination="Ipoh"))
+    app.dependency_overrides.clear()
+
+    response = client.get("/api/trips")
+
+    assert response.status_code == 200
+    destinations = [trip["destination"] for trip in response.json()]
+    assert destinations == ["Penang", "Melaka"]
+
+
+def test_list_trips_empty(client: TestClient) -> None:
+    """A user without trips gets an empty list."""
+    response = client.get("/api/trips")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_trip(client: TestClient) -> None:
+    """A user can read their own trip by ID."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.get(f"/api/trips/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == created
+
+
+def test_get_missing_trip_returns_404(client: TestClient) -> None:
+    """An unknown trip ID returns 404."""
+    response = client.get("/api/trips/999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Trip not found"}
+
+
+def test_update_trip(client: TestClient) -> None:
+    """PATCH changes only the fields sent and refreshes updated_at."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.patch(
+        f"/api/trips/{created['id']}",
+        json={"budget": 2000, "interests": ["beaches"], "request_text": None},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["budget"] == 2000
+    assert data["interests"] == ["beaches"]
+    assert data["request_text"] is None
+    assert data["destination"] == created["destination"]
+    assert data["start_date"] == created["start_date"]
+    assert data["created_at"] == created["created_at"]
+    assert data["updated_at"] >= created["updated_at"]
+    assert client.get(f"/api/trips/{created['id']}").json() == data
+
+
+def test_update_trip_rejects_null_for_required_field(client: TestClient) -> None:
+    """Required fields cannot be cleared with null."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.patch(f"/api/trips/{created['id']}", json={"origin": None})
+
+    assert response.status_code == 422
+    assert "origin cannot be null" in response.text
+
+
+def test_update_trip_rejects_both_dates_reversed(client: TestClient) -> None:
+    """PATCH with both dates reversed returns 422."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.patch(
+        f"/api/trips/{created['id']}",
+        json={"start_date": "2026-12-10", "end_date": "2026-12-09"},
+    )
+
+    assert response.status_code == 422
+    assert "end_date must not be before start_date" in response.text
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"start_date": "2026-12-06"},  # after the stored end_date 2026-12-05
+        {"end_date": "2026-11-30"},  # before the stored start_date 2026-12-01
+    ],
+)
+def test_update_trip_rejects_single_date_conflicting_with_stored_date(
+    client: TestClient, changes: dict[str, str]
+) -> None:
+    """Changing only one date is checked against the trip's other stored date."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.patch(f"/api/trips/{created['id']}", json=changes)
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "type": "value_error",
+                "loc": ["body", "end_date"],
+                "msg": "end_date must not be before start_date",
+            }
+        ]
+    }
+    unchanged = client.get(f"/api/trips/{created['id']}").json()
+    assert unchanged["start_date"] == created["start_date"]
+    assert unchanged["end_date"] == created["end_date"]
+
+
+def test_update_trip_accepts_valid_single_date(client: TestClient) -> None:
+    """Moving only the end date later is allowed."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.patch(
+        f"/api/trips/{created['id']}", json={"end_date": "2026-12-08"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["end_date"] == "2026-12-08"
+
+
+def test_delete_trip(client: TestClient) -> None:
+    """A deleted trip returns 204 and is gone afterwards."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    response = client.delete(f"/api/trips/{created['id']}")
+
+    assert response.status_code == 204
+    assert client.get(f"/api/trips/{created['id']}").status_code == 404
+    assert client.delete(f"/api/trips/{created['id']}").status_code == 404
+
+
+def test_user_cannot_access_another_users_trip(
+    client: TestClient, other_user: UserRead
+) -> None:
+    """Another user's trip behaves as if it does not exist."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+    trip_url = f"/api/trips/{created['id']}"
+    log_in_as(other_user)
+
+    assert client.get(trip_url).status_code == 404
+    assert client.patch(trip_url, json={"budget": 1}).status_code == 404
+    assert client.delete(trip_url).status_code == 404
+    assert client.get("/api/trips").json() == []
+
+    app.dependency_overrides.clear()
+    assert client.get(trip_url).json() == created
+
+
+def test_trip_endpoints_require_login(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without authentication every trip endpoint returns 401."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "fake_auth", False)
+
+    assert client.post("/api/trips", json=make_trip_payload()).status_code == 401
+    assert client.get("/api/trips").status_code == 401
+    assert client.get("/api/trips/1").status_code == 401
+    assert client.patch("/api/trips/1", json={"budget": 1}).status_code == 401
+    assert client.delete("/api/trips/1").status_code == 401
+
+
+def test_get_trip_for_user_service(
+    client: TestClient, test_engine: Engine, other_user: UserRead
+) -> None:
+    """The public service function only returns trips owned by the given user."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+
+    with Session(test_engine) as session:
+        trip = get_trip_for_user(session, created["id"], user_id=1)
+        assert trip is not None
+        assert trip.destination == "Penang"
+        assert trip.interests == ["nature", "local markets"]
+        assert get_trip_for_user(session, created["id"], other_user.id) is None
+        assert get_trip_for_user(session, 999, user_id=1) is None

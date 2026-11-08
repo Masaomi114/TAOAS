@@ -1,0 +1,42 @@
+.page {
+  max-width: var(--content-narrow-width);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.formError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-row);
+  background-color: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.formError svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+}

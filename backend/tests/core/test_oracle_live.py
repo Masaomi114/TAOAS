@@ -1,0 +1,210 @@
+"""Opt-in integration test: only a completely empty TAOAS_TEST schema is allowed."""
+
+import os
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.engine import Connection, Engine, make_url
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
+from app.core import db
+from app.core.auth import get_current_user
+from app.core.config import settings
+from app.datasources.models import DataSourceSetting
+from app.datasources.service import decrypt_api_key, encrypt_api_key
+from app.main import app
+from app.trips.models import Trip
+from app.users.models import User
+from app.users.schemas import UserRead
+
+
+# Capture before the global per-test SQLite fixture temporarily replaces settings.
+_CONFIGURED_DATABASE_URL = settings.database_url
+
+
+def validate_test_url(database_url: str, development_url: str) -> None:
+    """Reject admin/development schemas before opening even one connection."""
+    url = make_url(database_url)
+    if url.drivername != "oracle+oracledb" or url.username != "TAOAS_TEST" or "mode" in url.query:
+        raise ValueError("Oracle tests require the dedicated TAOAS_TEST schema")
+    development = make_url(development_url)
+    if development.get_backend_name() == "oracle" and (development.username or "").upper() == "TAOAS_TEST":
+        raise ValueError("DATABASE_URL must not use the Oracle test schema")
+
+
+@pytest.mark.parametrize("url", [
+    "oracle+oracledb://TAOAS_DEV:x@localhost/XE",
+    "oracle+oracledb://SYSTEM:x@localhost/XE",
+    "sqlite://",
+    "oracle+oracledb://TAOAS_TEST:x@localhost/XE?mode=2",
+])
+def test_reject_unsafe_test_target(url: str) -> None:
+    """A mistyped test configuration cannot erase another schema."""
+    with pytest.raises(ValueError):
+        validate_test_url(url, "sqlite://")
+
+
+def object_inventory(connection: Connection) -> set[tuple[str, str]]:
+    """Record all objects, including unknown tables, before permitting cleanup."""
+    return set(connection.execute(text("SELECT object_name, object_type FROM user_objects")).all())
+
+
+def test_oracle_migrations_api_and_storage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise real Oracle migrations, HTTP CRUD, isolation and storage fidelity.
+
+    Failed migrations leave their partial DDL for inspection. Cleanup is allowed
+    only after a complete upgrade in an initially empty schema and only while
+    its object inventory still matches the objects created by this test.
+    """
+    database_url = os.environ.get("TEST_ORACLE_URL")
+    if not database_url:
+        pytest.skip("TEST_ORACLE_URL is not configured; Oracle was NOT tested")
+    development_url = os.environ.get("DATABASE_URL", _CONFIGURED_DATABASE_URL)
+    validate_test_url(database_url, development_url)
+    engine = db.make_database_engine(database_url)
+    config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
+    try:
+        with engine.connect() as connection:
+            if connection.scalar(text("SELECT USER FROM dual")) != "TAOAS_TEST":
+                pytest.fail("Connected schema is not TAOAS_TEST")
+            if object_inventory(connection):
+                pytest.fail("TAOAS_TEST is not empty; no objects or data were changed")
+            connection.rollback()
+            version = connection.scalar(text("SELECT version FROM product_component_version WHERE product LIKE 'Oracle Database%'"))
+            print(f"Oracle integration database version: {version}")
+        monkeypatch.setattr(db, "engine", engine)
+        monkeypatch.setattr(settings, "database_url", database_url)
+        command.upgrade(config, "head")
+        # Empty-schema downgrade is safe: no business data exists yet.
+        command.downgrade(config, "base")
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            created_objects = object_inventory(connection)
+        try:
+            exercise_api_and_storage(engine, monkeypatch)
+        finally:
+            with engine.connect() as connection:
+                unchanged_inventory = object_inventory(connection) == created_objects
+            if unchanged_inventory:
+                # Drop only the objects this test created, in FK dependency order.
+                command.downgrade(config, "base")
+                with engine.begin() as connection:
+                    connection.execute(text("DROP TABLE alembic_version PURGE"))
+            else:
+                pytest.fail("Object inventory changed: automatic cleanup refused; inspect schema")
+    finally:
+        engine.dispose()
+        app.dependency_overrides.clear()
+
+
+def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check existing HTTP contracts and database constraints against Oracle."""
+    monkeypatch.setattr(settings, "settings_encryption_key", Fernet.generate_key().decode())
+    long_text = "中文😀" * 12000
+    moment = datetime(2026, 11, 2, 0, 0, 0, 123456)
+    payload = dict(origin="吉隆坡😀", destination="槟城", start_date="2026-11-02",
+                   end_date="2026-11-03", budget=1234.56789012345,
+                   interests=["中文", "😀", ""], request_text=long_text)
+    with TestClient(app) as client:
+        assert client.get("/api/users/me").json()["id"] == 1
+        with Session(engine) as session:
+            user = User(name="第二位😀", email="second@taoas.test", created_at=moment, password_hash="")
+            session.add(user)
+            session.commit()
+            session.refresh(user)
+            assert user.id > 1
+            assert user.created_at == moment
+            assert user.name == "第二位😀" and user.password_hash == ""
+            other = UserRead.model_validate(user)
+        response = client.post("/api/trips", json=payload)
+        assert response.status_code == 201
+        created = response.json()
+        trip_id = created["id"]
+        assert created["request_text"] == long_text
+        assert created["interests"] == payload["interests"]
+        assert created["budget"] == payload["budget"]
+        assert created["start_date"] == payload["start_date"]
+        assert created["origin"] == payload["origin"]
+        with Session(engine) as session:
+            session.delete(session.get(User, 1))
+            with pytest.raises(IntegrityError):
+                session.commit()
+            session.rollback()
+        # Releasing the pool ensures persistence is checked on a fresh connection.
+        engine.dispose()
+        assert client.get(f"/api/trips/{trip_id}").json() == created
+        for value in ("", None, "\x00", long_text):
+            changed = client.patch(f"/api/trips/{trip_id}", json={"request_text": value})
+            assert changed.status_code == 200
+            assert client.get(f"/api/trips/{trip_id}").json()["request_text"] == value
+        app.dependency_overrides[get_current_user] = lambda: other
+        assert client.get("/api/trips").json() == []
+        assert client.get(f"/api/trips/{trip_id}").status_code == 404
+        assert client.patch(f"/api/trips/{trip_id}", json={"budget": 1}).status_code == 404
+        assert client.delete(f"/api/trips/{trip_id}").status_code == 404
+        app.dependency_overrides.clear()
+        assert client.delete(f"/api/trips/{trip_id}").status_code == 204
+        assert client.get(f"/api/trips/{trip_id}").status_code == 404
+    with Session(engine) as session:
+        # Check actual FK enforcement using a complete, otherwise valid row.
+        bad = Trip(user_id=999999, **{**payload, "start_date": moment.date(), "end_date": moment.date()})
+        session.add(bad)
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+        session.add(User(name="Duplicate", email="second@taoas.test"))
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+        ciphertext = encrypt_api_key("synthetic-test-key😀" * 2000)
+        row = DataSourceSetting(service="news", api_key_encrypted=ciphertext,
+                                last_test_at=moment, updated_by_user_id=1,
+                                last_test_ok=False, last_test_message="")
+        session.add(row)
+        session.commit()
+        row_id = row.id
+    engine.dispose()
+    with Session(engine) as session:
+        row = session.get(DataSourceSetting, row_id)
+        assert row.api_key_encrypted == ciphertext
+        assert decrypt_api_key(row.api_key_encrypted) == "synthetic-test-key😀" * 2000
+        assert row.last_test_ok is False
+        assert row.last_test_at == moment
+        assert row.last_test_message == ""
+        row.last_test_ok = True
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        assert row.last_test_ok is True
+        row.last_test_ok = None
+        row.last_test_message = None
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        assert row.last_test_ok is None and row.last_test_message is None
+        session.add(DataSourceSetting(service="news"))
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+        session.add(DataSourceSetting(service="routes", updated_by_user_id=999999))
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+        # A second insert verifies the datasource sequence too.
+        session.add(DataSourceSetting(service="weather"))
+        session.commit()
+        assert len(session.exec(select(DataSourceSetting).order_by(DataSourceSetting.id).limit(1).offset(1)).all()) == 1
+
+
+def test_reject_test_schema_as_development_database() -> None:
+    """The normal application configuration must not point at the test schema."""
+    url = "oracle+oracledb://TAOAS_TEST:placeholder@localhost/XE"
+    with pytest.raises(ValueError, match="must not use"):
+        validate_test_url(url, url)

@@ -1,0 +1,102 @@
+/* A form field as a row of an inset grouped list. */
+.field {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-2);
+}
+
+/* The label and input together are one large click area (over 44 px). */
+.label {
+  display: block;
+  padding: 10px var(--space-4) 0;
+  color: var(--color-secondary-label);
+  font-size: var(--text-subheadline-size);
+  line-height: var(--text-subheadline-line);
+  font-weight: var(--font-weight-medium);
+  cursor: default;
+}
+
+/* Inputs have no border and no box: the grouped row is the surface. */
+.input {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px var(--space-4) 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-label);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--color-tertiary-label);
+  opacity: 1;
+}
+
+.input:focus {
+  outline: none;
+}
+
+/* Show focus on the whole row, as a soft accent bar on the left. */
+.field:focus-within {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+/* Hide the small up/down arrows of number inputs. */
+.number::-webkit-outer-spin-button,
+.number::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.date {
+  font-variant-numeric: tabular-nums;
+  min-height: 34px;
+}
+
+/* Make the browser's calendar icon quiet; color-scheme keeps it readable in dark mode. */
+.date::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.date::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.85;
+}
+
+.hint {
+  padding: 2px var(--space-4) 0;
+  color: var(--color-secondary-label);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--space-1) var(--space-4) 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-footnote-size);
+  line-height: var(--text-footnote-line);
+}
+
+.errorIcon {
+  flex: none;
+  margin-top: 1px;
+}

@@ -1,0 +1,283 @@
+/*
+ * TAOAS design tokens — the ONLY file that may contain raw colour values.
+ *
+ * Every colour, radius, spacing step, text style and motion value used by the
+ * app is defined here as a CSS custom property. Components and pages must use
+ * these variables (for example `color: var(--color-label)`) and never write
+ * their own colours. A test (src/styles/noHardcodedColors.test.ts) checks this.
+ *
+ * Themes:
+ *   :root                                  light values (the default)
+ *   :root[data-theme="dark"]               dark values, chosen by the user
+ *   @media (prefers-color-scheme: dark)
+ *     :root[data-theme="system"]           the same dark values, when the user
+ *                                          chose "System" and the OS is dark
+ * The two dark blocks must stay identical (a test checks this too).
+ *
+ * The colour names follow Apple's Human Interface Guidelines (label,
+ * secondaryLabel, systemBackground, ...). A few values are slightly stronger
+ * than the HIG originals so that text passes WCAG AA (4.5:1); each one is
+ * marked "AA:" below.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Colour: text ("label" levels) ---------- */
+  --color-label: #000000;
+  /* AA: HIG uses alpha 0.60 (3.4:1 on white); 0.76 gives 5.3:1. */
+  --color-secondary-label: rgba(60, 60, 67, 0.76);
+  /* Too light for text (1.7:1). Use only for icons, dividers and disabled. */
+  --color-tertiary-label: rgba(60, 60, 67, 0.3);
+
+  /* ---------- Colour: backgrounds ---------- */
+  --color-system-background: #ffffff;
+  --color-secondary-system-background: #f2f2f7;
+  --color-tertiary-system-background: #ffffff;
+  /* Page behind inset grouped lists, and the cards/rows on top of it. */
+  --color-grouped-background: #f2f2f7;
+  --color-secondary-grouped-background: #ffffff;
+
+  /* ---------- Colour: controls and lines ---------- */
+  --color-fill: rgba(120, 120, 128, 0.12);
+  --color-fill-pressed: rgba(120, 120, 128, 0.2);
+  --color-separator: rgba(60, 60, 67, 0.29);
+  /* The selected "thumb" of a segmented control. */
+  --color-segment-thumb: #ffffff;
+  /* Translucent navigation bar material, and its solid fallback. */
+  --color-nav-material: rgba(249, 249, 249, 0.78);
+  --color-nav-solid: #f9f9f9;
+  /* Skeleton loading rows. */
+  --color-skeleton: rgba(120, 120, 128, 0.12);
+  --color-skeleton-highlight: rgba(120, 120, 128, 0.04);
+
+  /* ---------- Colour: tint and status ---------- */
+  /* Accent (tint): primary actions, selection, links. Use sparingly. */
+  --color-accent: #007aff;
+  /* AA: text-safe accent for links and plain buttons (5.6:1 on white). */
+  --color-accent-text: #0066cc;
+  /* AA: fill behind white text in primary buttons (white = 5.6:1). */
+  --color-accent-fill: #0066cc;
+  --color-accent-fill-pressed: #0058b0;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: rgba(0, 122, 255, 0.12);
+  /* AA: text on the accent tint (secondary buttons, accent badges): 6.0:1 on white, 5.4:1 on grouped. */
+  --color-accent-on-tint: #0058b0;
+  --color-focus-ring: rgba(0, 122, 255, 0.6);
+
+  --color-success: #34c759;
+  /* AA: success colour for text (5.4:1). */
+  --color-success-text: #1f7a35;
+  --color-warning: #ff9500;
+  /* AA: warning colour for text (6.1:1 on the warning tint). */
+  --color-warning-text: #8a4b00;
+  /* Soft background for "Estimated" badges and warnings. */
+  --color-warning-tint: rgba(255, 149, 0, 0.14);
+  --color-danger: #ff3b30;
+  /* AA: danger colour for text (5.4:1). */
+  --color-danger-text: #d70015;
+  --color-danger-tint: rgba(255, 59, 48, 0.1);
+
+  /* ---------- Depth (floating elements only: menus, popovers) ---------- */
+  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+
+  /* ---------- Typography ---------- */
+  /* Apple devices use the system font; Windows and others use Inter. */
+  --font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Segoe UI",
+    system-ui, sans-serif;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Text styles adapted from the HIG: size / line height / letter spacing. */
+  --text-large-title-size: 32px;
+  --text-large-title-line: 40px;
+  --text-large-title-tracking: -0.022em;
+  --text-title1-size: 26px;
+  --text-title1-line: 32px;
+  --text-title1-tracking: -0.02em;
+  --text-title2-size: 21px;
+  --text-title2-line: 28px;
+  --text-title2-tracking: -0.016em;
+  --text-title3-size: 18px;
+  --text-title3-line: 24px;
+  --text-title3-tracking: -0.012em;
+  --text-headline-size: 15px;
+  --text-headline-line: 20px;
+  --text-body-size: 15px;
+  --text-body-line: 22px;
+  --text-callout-size: 14px;
+  --text-callout-line: 20px;
+  --text-subheadline-size: 13px;
+  --text-subheadline-line: 18px;
+  --text-footnote-size: 12px;
+  --text-footnote-line: 16px;
+  --text-caption-size: 11px;
+  --text-caption-line: 14px;
+
+  /* ---------- Spacing: 4 px base unit, 8 px rhythm ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Layout ---------- */
+  --content-max-width: 1080px;
+  /* Narrower column for forms and reading. */
+  --content-narrow-width: 680px;
+  --page-gutter: var(--space-6);
+  --nav-height: 52px;
+  /* Minimum height of anything you can click or tap. */
+  --hit-target: 44px;
+  /* Thin lines: 1 px here, 0.5 px on high-density screens (see below). */
+  --hairline: 1px;
+
+  /* ---------- Corner radii ---------- */
+  --radius-control: 8px;
+  --radius-row: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 250ms;
+  --press-scale: 0.98;
+}
+
+/* Hairlines are 0.5 px on retina screens, where they still look crisp. */
+@media (min-resolution: 2dppx) {
+  :root {
+    --hairline: 0.5px;
+  }
+}
+
+/* Smaller side margins on phones. */
+@media (max-width: 600px) {
+  :root {
+    --page-gutter: var(--space-4);
+  }
+}
+
+/* ---------- Dark theme, chosen explicitly ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-label: #ffffff;
+  --color-secondary-label: rgba(235, 235, 245, 0.6);
+  --color-tertiary-label: rgba(235, 235, 245, 0.3);
+
+  --color-system-background: #000000;
+  --color-secondary-system-background: #1c1c1e;
+  --color-tertiary-system-background: #2c2c2e;
+  /* In dark mode elevated surfaces are lighter, not shadowed. */
+  --color-grouped-background: #000000;
+  --color-secondary-grouped-background: #1c1c1e;
+
+  --color-fill: rgba(120, 120, 128, 0.24);
+  --color-fill-pressed: rgba(120, 120, 128, 0.36);
+  --color-separator: rgba(84, 84, 88, 0.6);
+  --color-segment-thumb: #636366;
+  --color-nav-material: rgba(22, 22, 23, 0.72);
+  --color-nav-solid: #161617;
+  --color-skeleton: rgba(120, 120, 128, 0.24);
+  --color-skeleton-highlight: rgba(120, 120, 128, 0.1);
+
+  --color-accent: #0a84ff;
+  /* AA: links and plain buttons: 4.66:1 on #1c1c1e rows, 5.76:1 on the #000000 page. */
+  --color-accent-text: #0a84ff;
+  /* AA: white on #0a84ff is only 3.65:1; white on #0071e3 is 4.7:1. */
+  --color-accent-fill: #0071e3;
+  --color-accent-fill-pressed: #0062c4;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: rgba(10, 132, 255, 0.2);
+  /* AA: #0a84ff on the tint is only 3.65:1; #409cff is 4.7:1 (rows) and 6.2:1 (page). */
+  --color-accent-on-tint: #409cff;
+  --color-focus-ring: rgba(10, 132, 255, 0.75);
+
+  --color-success: #30d158;
+  --color-success-text: #30d158;
+  --color-warning: #ff9f0a;
+  --color-warning-text: #ffb340;
+  --color-warning-tint: rgba(255, 159, 10, 0.18);
+  --color-danger: #ff453a;
+  --color-danger-text: #ff6961;
+  --color-danger-tint: rgba(255, 69, 58, 0.16);
+
+  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- Dark theme, following the OS when the user chose "System" ---------- */
+/* Keep this block identical to the one above. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+
+    --color-label: #ffffff;
+    --color-secondary-label: rgba(235, 235, 245, 0.6);
+    --color-tertiary-label: rgba(235, 235, 245, 0.3);
+
+    --color-system-background: #000000;
+    --color-secondary-system-background: #1c1c1e;
+    --color-tertiary-system-background: #2c2c2e;
+    /* In dark mode elevated surfaces are lighter, not shadowed. */
+    --color-grouped-background: #000000;
+    --color-secondary-grouped-background: #1c1c1e;
+
+    --color-fill: rgba(120, 120, 128, 0.24);
+    --color-fill-pressed: rgba(120, 120, 128, 0.36);
+    --color-separator: rgba(84, 84, 88, 0.6);
+    --color-segment-thumb: #636366;
+    --color-nav-material: rgba(22, 22, 23, 0.72);
+    --color-nav-solid: #161617;
+    --color-skeleton: rgba(120, 120, 128, 0.24);
+    --color-skeleton-highlight: rgba(120, 120, 128, 0.1);
+
+    --color-accent: #0a84ff;
+    /* AA: links and plain buttons: 4.66:1 on #1c1c1e rows, 5.76:1 on the #000000 page. */
+    --color-accent-text: #0a84ff;
+    /* AA: white on #0a84ff is only 3.65:1; white on #0071e3 is 4.7:1. */
+    --color-accent-fill: #0071e3;
+    --color-accent-fill-pressed: #0062c4;
+    --color-on-accent: #ffffff;
+    --color-accent-tint: rgba(10, 132, 255, 0.2);
+    /* AA: #0a84ff on the tint is only 3.65:1; #409cff is 4.7:1 (rows) and 6.2:1 (page). */
+    --color-accent-on-tint: #409cff;
+    --color-focus-ring: rgba(10, 132, 255, 0.75);
+
+    --color-success: #30d158;
+    --color-success-text: #30d158;
+    --color-warning: #ff9f0a;
+    --color-warning-text: #ffb340;
+    --color-warning-tint: rgba(255, 159, 10, 0.18);
+    --color-danger: #ff453a;
+    --color-danger-text: #ff6961;
+    --color-danger-tint: rgba(255, 69, 58, 0.16);
+
+    --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* ---------- Reduced motion: turn animations off everywhere ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+    --press-scale: 1;
+  }
+}

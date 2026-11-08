@@ -1,0 +1,38 @@
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.iconCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+  background-color: var(--color-fill);
+  color: var(--color-secondary-label);
+}
+
+.title {
+  font-size: var(--text-title3-size);
+  line-height: var(--text-title3-line);
+  letter-spacing: var(--text-title3-tracking);
+  font-weight: var(--font-weight-semibold);
+}
+
+.message {
+  max-width: 40ch;
+  margin-top: var(--space-2);
+  color: var(--color-secondary-label);
+  font-size: var(--text-callout-size);
+  line-height: var(--text-callout-line);
+}
+
+.action {
+  margin-top: var(--space-6);
+}
