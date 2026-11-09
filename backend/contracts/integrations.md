@@ -1,5 +1,7 @@
 # Integrations interface (Python)
 
+> Current implementation reference. The [agreed target contract](v1/shared.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `app/integrations/` is the **only** way TAOAS reaches outside services (AGENTS.md
 rule 11). It is not an HTTP API: modules call these Python functions from their
 `service.py`. Which provider answers (mock data, Open-Meteo, ...) is chosen by

@@ -1,5 +1,7 @@
 # Trips API contract
 
+> Current implementation reference. The [agreed target contract](v1/shared.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `/api/trips` is the only shared entry point for trip data. Every endpoint below
 uses `Depends(get_current_user)` from `app.core.auth`; users can only see and
 change their own trips. Another user's trip returns 404, the same as a missing one.

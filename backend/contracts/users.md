@@ -1,5 +1,7 @@
 # Users API contract
 
+> Current implementation reference. The [agreed target contract](v1/shared.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `GET /api/users/me` uses `Depends(get_current_user)` from `app.core.auth`.
 It returns `UserRead`: `id` (integer), `name` (string), `email` (string), and
 `created_at` (ISO 8601 datetime). It never returns `password_hash`.

@@ -89,6 +89,11 @@ npm run gen:api
 
 Commit the updated `schema.d.ts`. Never edit it by hand.
 
+The [target API design](../backend/contracts/v1/README.md) has separate types:
+run `npm run gen:api:target` to generate `src/api/target-schema.d.ts` from
+`backend/contracts/v1/openapi.json`. Those operations are implementation targets;
+the live API client continues to use `schema.d.ts` until its endpoints adopt them.
+
 ## 6. The design gallery: `/design`
 
 Open <http://localhost:5173/design>. It shows every colour, text style and

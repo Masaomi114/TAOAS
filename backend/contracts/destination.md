@@ -1,5 +1,7 @@
 # Destination API contract
 
+> Current implementation reference. The [agreed target contract](v1/destination.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `/api/destination` scores a trip's destination and suggests better ones. Every
 endpoint below uses `Depends(get_current_user)` from `app.core.auth`. Endpoints
 that take a `trip_id` look up the trip with

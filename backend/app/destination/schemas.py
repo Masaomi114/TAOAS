@@ -352,3 +352,567 @@ class DestinationSummary(BaseModel):
         "weather_summary is then null.",
         examples=["available", "unavailable"],
     )
+
+
+# Target v1 contract models. These do not change the running stub endpoints.
+from datetime import date, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from math import isclose
+from typing import Annotated
+
+from pydantic import ConfigDict, FiniteFloat
+
+from app.core.contract_types import PositiveId, UtcDatetime
+from app.trips.schemas import TripInputSnapshot
+
+
+DestinationScore = Annotated[FiniteFloat, Field(ge=0, le=1)]
+DestinationText = Annotated[str, Field(min_length=1)]
+
+
+class DestinationContractModel(BaseModel):
+    """Reject misspelled fields in the independently exported target contract."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class AnalysisFactorWeight(DestinationContractModel):
+    """A named factor and its original finite input weight."""
+
+    name: DestinationText
+    weight: DestinationScore
+
+    @model_validator(mode="after")
+    def reject_blank_name(self) -> Self:
+        """Whitespace alone does not identify a factor."""
+        if not self.name.strip():
+            raise ValueError("factor name must not be blank")
+        return self
+
+
+def validate_analysis_weights(factors: list[AnalysisFactorWeight]) -> None:
+    """Reject duplicate names and check the decimal weight tolerance."""
+    names = [factor.name for factor in factors]
+    if len(set(names)) != len(names):
+        raise ValueError("factor names must be unique")
+    total = sum(Decimal(str(factor.weight)) for factor in factors)
+    if abs(total - Decimal("1")) > Decimal("0.01"):
+        raise ValueError("factor weights must sum to 1 within 0.01")
+
+
+class AnalysisCreate(DestinationContractModel):
+    """Create one immutable analysis using an authorized trip's current input."""
+
+    trip_id: PositiveId
+    factors: list[AnalysisFactorWeight] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_weights(self) -> Self:
+        """A factor may be unknown, but it cannot be duplicated or nonfinite."""
+        validate_analysis_weights(self.factors)
+        return self
+
+
+class AnalysisInputSnapshot(DestinationContractModel):
+    """Copy the public trip and user weights needed to explain old results."""
+
+    trip: TripInputSnapshot
+    factors: list[AnalysisFactorWeight] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_weights(self) -> Self:
+        """Saved input follows the same rules as the creation request."""
+        validate_analysis_weights(self.factors)
+        return self
+
+
+class AnalysisFactorResult(DestinationContractModel):
+    """A nullable factor score with explicit availability and provenance."""
+
+    name: DestinationText
+    category: FactorCategory
+    weight: DestinationScore
+    effective_weight: DestinationScore
+    normalized_score: DestinationScore | None
+    status: DataStatus
+    normalized_score_status: DataStatus
+    source: DestinationText | None
+    retrieved_at: UtcDatetime | None
+    explanation: DestinationText
+    is_estimate: Literal[True] = True
+
+    @model_validator(mode="after")
+    def check_availability(self) -> Self:
+        """Missing scores must not be represented as zero or cited as fetched."""
+        if self.status != self.normalized_score_status:
+            raise ValueError("factor status fields must agree")
+        if self.status == "available":
+            if self.normalized_score is None or self.source is None or self.retrieved_at is None:
+                raise ValueError("available factors require a score, source and retrieved_at")
+        else:
+            if self.normalized_score is not None:
+                raise ValueError("unavailable factor score must be null")
+            if self.source is not None or self.retrieved_at is not None:
+                raise ValueError("unavailable factors must not claim retrieved data")
+            if self.effective_weight != 0:
+                raise ValueError("unavailable factors must have zero effective weight")
+        return self
+
+
+class DestinationWeatherDay(DestinationContractModel):
+    """One local calendar date, including dates beyond the forecast horizon."""
+
+    date: date
+    condition: DestinationText | None
+    condition_status: DataStatus
+    temp_min_c: FiniteFloat | None
+    temp_min_status: DataStatus
+    temp_max_c: FiniteFloat | None
+    temp_max_status: DataStatus
+    precipitation_mm: Annotated[FiniteFloat, Field(ge=0)] | None
+    precipitation_status: DataStatus
+    warnings: list[str] | None
+    warnings_status: DataStatus
+    source: DestinationText | None
+    retrieved_at: UtcDatetime | None
+    is_estimate: Literal[True] = True
+
+    @model_validator(mode="after")
+    def check_weather_values(self) -> Self:
+        """Check each indicator independently rather than hiding partial data."""
+        pairs = [
+            (self.condition, self.condition_status),
+            (self.temp_min_c, self.temp_min_status),
+            (self.temp_max_c, self.temp_max_status),
+            (self.precipitation_mm, self.precipitation_status),
+            (self.warnings, self.warnings_status),
+        ]
+        for value, status in pairs:
+            if (value is None) != (status == "unavailable"):
+                raise ValueError("weather values must match their availability status")
+        if self.temp_min_c is not None and self.temp_max_c is not None:
+            if self.temp_min_c > self.temp_max_c:
+                raise ValueError("minimum temperature must not exceed maximum temperature")
+        if any(status == "available" for _, status in pairs):
+            if self.source is None or self.retrieved_at is None:
+                raise ValueError("available weather requires source and retrieved_at")
+        if (self.source is None) != (self.retrieved_at is None):
+            raise ValueError("weather provenance must contain both source and retrieved_at")
+        return self
+
+
+class WeatherCoverage(DestinationContractModel):
+    """Show how much of the trip can actually be described by the forecast."""
+
+    total_days: int = Field(ge=1)
+    available_days: int = Field(ge=0)
+    temperature_days: int = Field(ge=0)
+    warning_days: int = Field(ge=0)
+    ratio: DestinationScore
+
+    @model_validator(mode="after")
+    def check_counts(self) -> Self:
+        """Reject a coverage percentage that overstates the available days."""
+        if any(count > self.total_days for count in (
+            self.available_days, self.temperature_days, self.warning_days
+        )):
+            raise ValueError("weather coverage counts must not exceed total_days")
+        if self.temperature_days > self.available_days:
+            raise ValueError("complete temperature days must be available days")
+        if not isclose(self.ratio, self.available_days / self.total_days, abs_tol=1e-8):
+            raise ValueError("weather coverage ratio must match available_days")
+        return self
+
+
+def validate_weather_days(
+    days: list[DestinationWeatherDay],
+    start_date: date,
+    end_date: date,
+    coverage: WeatherCoverage,
+) -> None:
+    """Require every trip date, including explicit unavailable dates."""
+    expected_days = (end_date - start_date).days + 1
+    if expected_days <= 0 or len(days) != expected_days:
+        raise ValueError("weather must contain exactly one row per trip date")
+    for index, day in enumerate(days):
+        if day.date != start_date + timedelta(days=index):
+            raise ValueError("weather dates must be consecutive and in trip order")
+    available_days = sum(
+        day.temp_min_c is not None or day.temp_max_c is not None for day in days
+    )
+    temperature_days = sum(
+        day.temp_min_c is not None and day.temp_max_c is not None for day in days
+    )
+    warning_days = sum(day.warnings_status == "available" for day in days)
+    if (
+        coverage.total_days != expected_days
+        or coverage.available_days != available_days
+        or coverage.temperature_days != temperature_days
+        or coverage.warning_days != warning_days
+    ):
+        raise ValueError("weather coverage counts must match the actual daily rows")
+
+
+class DestinationWeatherSummary(DestinationContractModel):
+    """A whole-trip forecast summary that discloses its actual coverage."""
+
+    condition: DestinationText
+    temperature_c: FiniteFloat
+    warnings: list[str]
+    source: DestinationText
+    retrieved_at: UtcDatetime
+    coverage: WeatherCoverage
+    is_estimate: Literal[True] = True
+
+
+class DestinationNewsItem(DestinationContractModel):
+    """A published article; verified means publisher review, not fact checking."""
+
+    title: DestinationText
+    url: str | None
+    source: DestinationText
+    published_at: UtcDatetime
+    retrieved_at: UtcDatetime
+    relevance: DestinationScore
+    verified: bool
+    is_estimate: Literal[True] = True
+
+    @model_validator(mode="after")
+    def check_link(self) -> Self:
+        """Only article web links may be exposed, never local file paths."""
+        if self.url is not None and not self.url.startswith(("https://", "http://")):
+            raise ValueError("news url must use http or https")
+        return self
+
+
+def rounded_destination_score(value: float) -> float:
+    """Round the public score once using a documented decimal half-up rule."""
+    return float(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+class AnalysisSnapshot(DestinationContractModel):
+    """Immutable target analysis; none of these fields implies persistence exists today."""
+
+    analysis_id: PositiveId
+    trip_id: PositiveId
+    destination: DestinationText
+    input_snapshot: AnalysisInputSnapshot
+    algorithm_version: DestinationText
+    total_score: DestinationScore | None
+    total_score_status: DataStatus
+    available_weight: DestinationScore
+    factors: list[AnalysisFactorResult] = Field(min_length=1)
+    weather_summary: DestinationWeatherSummary | None
+    weather_summary_status: DataStatus
+    weather_days: list[DestinationWeatherDay] = Field(min_length=1)
+    weather_coverage: WeatherCoverage
+    news: list[DestinationNewsItem]
+    news_status: DataStatus
+    news_source: DestinationText | None
+    news_retrieved_at: UtcDatetime | None
+    source: DestinationText
+    is_estimate: Literal[True] = True
+    analyzed_at: UtcDatetime
+
+    @model_validator(mode="after")
+    def check_snapshot(self) -> Self:
+        """Cross-check input, available weights, nullable values and daily coverage."""
+        trip = self.input_snapshot.trip
+        if self.trip_id != trip.id or self.destination != trip.destination:
+            raise ValueError("analysis must identify the snapshotted trip and destination")
+        inputs = self.input_snapshot.factors
+        if len(inputs) != len(self.factors):
+            raise ValueError("analysis must return every input factor")
+        for original, result in zip(inputs, self.factors):
+            if original.name != result.name or original.weight != result.weight:
+                raise ValueError("factor results must preserve input names, weights and order")
+        total_weight = sum(factor.weight for factor in inputs)
+        available_weight = sum(
+            factor.weight for factor in self.factors if factor.status == "available"
+        )
+        if not isclose(self.available_weight, available_weight / total_weight, abs_tol=1e-8):
+            raise ValueError("available_weight must match the available input weights")
+        for factor in self.factors:
+            expected = 0.0
+            if available_weight > 0 and factor.status == "available":
+                expected = factor.weight / available_weight
+            if not isclose(factor.effective_weight, expected, abs_tol=1e-8):
+                raise ValueError("effective weights must re-normalize only available factors")
+        if available_weight == 0:
+            if self.total_score is not None or self.total_score_status != "unavailable":
+                raise ValueError("no positive-weight data means an unavailable total score")
+        else:
+            score = sum(
+                factor.effective_weight * factor.normalized_score
+                for factor in self.factors if factor.normalized_score is not None
+            )
+            if self.total_score_status != "available" or self.total_score is None:
+                raise ValueError("positive-weight data requires an available total score")
+            if not isclose(self.total_score, rounded_destination_score(score), abs_tol=1e-8):
+                raise ValueError("total score must match the weighted factor scores")
+        validate_weather_days(
+            self.weather_days, trip.start_date, trip.end_date, self.weather_coverage
+        )
+        if (self.weather_summary is None) != (self.weather_summary_status == "unavailable"):
+            raise ValueError("weather summary must match its availability status")
+        if self.weather_summary is not None:
+            if self.weather_summary.coverage != self.weather_coverage:
+                raise ValueError("weather summary coverage must match the daily data")
+            if self.weather_coverage.temperature_days == 0:
+                raise ValueError("weather summary needs at least one complete temperature day")
+            daily_temperatures = [
+                (day.temp_min_c + day.temp_max_c) / 2
+                for day in self.weather_days
+                if day.temp_min_c is not None and day.temp_max_c is not None
+            ]
+            average_temperature = sum(daily_temperatures) / len(daily_temperatures)
+            if not isclose(self.weather_summary.temperature_c, average_temperature, abs_tol=1e-6):
+                raise ValueError("weather summary temperature must average complete daily values")
+        elif self.weather_coverage.temperature_days > 0:
+            raise ValueError("complete temperature days require a weather summary")
+        if self.news_status == "available":
+            if self.news_source is None or self.news_retrieved_at is None:
+                raise ValueError("a successful news query requires provenance, even if empty")
+        elif self.news or self.news_source is not None or self.news_retrieved_at is not None:
+            raise ValueError("an unavailable news query must not claim retrieved articles")
+        return self
+
+
+class AnalysisListItem(DestinationContractModel):
+    """Small history row without the user's original request text."""
+
+    analysis_id: PositiveId
+    trip_id: PositiveId
+    destination: DestinationText
+    analyzed_at: UtcDatetime
+    algorithm_version: DestinationText
+    total_score: DestinationScore | None
+    total_score_status: DataStatus
+    available_weight: DestinationScore
+
+    @model_validator(mode="after")
+    def check_score_status(self) -> Self:
+        """History cannot present unavailable data as a zero score."""
+        if (self.total_score is None) != (self.total_score_status == "unavailable"):
+            raise ValueError("total score must match its availability status")
+        if (self.available_weight == 0) != (self.total_score is None):
+            raise ValueError("score availability must match positive-weight coverage")
+        return self
+
+
+class AnalysisPage(DestinationContractModel):
+    """A stable cursor page of saved analyses, newest first."""
+
+    items: list[AnalysisListItem]
+    next_cursor: DestinationText | None
+    has_more: bool
+
+    @model_validator(mode="after")
+    def check_cursor(self) -> Self:
+        """A next cursor exists exactly when another page is available."""
+        if self.has_more != (self.next_cursor is not None):
+            raise ValueError("has_more must match next_cursor")
+        return self
+
+
+class TripWeatherSnapshot(DestinationContractModel):
+    """Expose a saved analysis's complete date range to itinerary planning."""
+
+    trip_id: PositiveId
+    analysis_id: PositiveId
+    destination: DestinationText
+    start_date: date
+    end_date: date
+    days: list[DestinationWeatherDay] = Field(min_length=1)
+    coverage: WeatherCoverage
+    analyzed_at: UtcDatetime
+
+    @model_validator(mode="after")
+    def check_dates_and_coverage(self) -> Self:
+        """Missing forecast dates stay explicit unavailable rows."""
+        validate_weather_days(self.days, self.start_date, self.end_date, self.coverage)
+        return self
+
+
+class AlternativeComparisonRequest(DestinationContractModel):
+    """Compare the Malaysia catalog against specified or latest saved input."""
+
+    trip_id: PositiveId
+    analysis_id: PositiveId | None = None
+    limit: int = Field(default=3, ge=1, le=10)
+
+
+class ComparedAlternative(DestinationContractModel):
+    """A comparable candidate scored on exactly the original common factor set."""
+
+    candidate_id: DestinationText
+    destination: DestinationText
+    total_score: DestinationScore
+    reasons: list[str]
+    factors: list[AnalysisFactorResult] = Field(min_length=1)
+    source: DestinationText
+    retrieved_at: UtcDatetime
+    is_estimate: Literal[True] = True
+
+
+class SkippedDestinationCandidate(DestinationContractModel):
+    """A candidate without sufficient common data; it never becomes score zero."""
+
+    candidate_id: DestinationText
+    destination: DestinationText
+    reason: DestinationText
+    missing_factors: list[DestinationText] = Field(min_length=1)
+    total_score: None
+    total_score_status: Literal["unavailable"]
+
+
+class AlternativeComparisonSnapshot(DestinationContractModel):
+    """Saved comparison using a single common factor basis for every candidate."""
+
+    analysis_id: PositiveId
+    comparison_id: PositiveId
+    compared_at: UtcDatetime
+    algorithm_version: DestinationText
+    original_score: DestinationScore | None
+    original_score_status: DataStatus
+    comparison_status: DataStatus
+    comparison_factors: list[AnalysisFactorWeight]
+    coverage_weight: DestinationScore
+    comparable_candidates: int = Field(ge=0)
+    better_alternatives: list[ComparedAlternative]
+    skipped_candidates: list[SkippedDestinationCandidate]
+    candidate_source: DestinationText
+    candidate_retrieved_at: UtcDatetime
+    warnings: list[str]
+    message: DestinationText
+    source: DestinationText
+    is_estimate: Literal[True] = True
+
+    @model_validator(mode="after")
+    def check_comparability(self) -> Self:
+        """Reject missing-factor advantages, mixed bases and unsubstantiated rankings."""
+        if (self.original_score is None) != (self.original_score_status == "unavailable"):
+            raise ValueError("original score must match its status")
+        if self.comparison_status != (
+            "available" if self.comparable_candidates > 0 else "unavailable"
+        ):
+            raise ValueError("comparison status must reflect comparable candidates")
+        if self.comparable_candidates < len(self.better_alternatives):
+            raise ValueError("better candidates cannot exceed comparable candidates")
+        if self.original_score is None:
+            if self.comparison_factors or self.coverage_weight != 0 or self.comparable_candidates:
+                raise ValueError("an unavailable original cannot support a comparison")
+        else:
+            if not self.comparison_factors or self.coverage_weight <= 0:
+                raise ValueError("an available original requires a positive common factor basis")
+            validate_analysis_weights(self.comparison_factors)
+            if any(factor.weight <= 0 for factor in self.comparison_factors):
+                raise ValueError("common comparison factors must have positive weight")
+            if not isclose(sum(f.weight for f in self.comparison_factors), 1, abs_tol=1e-8):
+                raise ValueError("common comparison weights must sum to one")
+        expected_names = [factor.name for factor in self.comparison_factors]
+        expected_weights = [factor.weight for factor in self.comparison_factors]
+        candidate_ids: list[str] = []
+        for candidate in self.better_alternatives:
+            candidate_ids.append(candidate.candidate_id)
+            if self.original_score is None or candidate.total_score <= self.original_score:
+                raise ValueError("returned candidates must score strictly higher than the original")
+            if [factor.name for factor in candidate.factors] != expected_names:
+                raise ValueError("all compared candidates must use exactly the common factor set")
+            for factor, expected in zip(candidate.factors, expected_weights):
+                if factor.status != "available":
+                    raise ValueError("a candidate missing a common factor must be skipped")
+                if not isclose(factor.effective_weight, expected, abs_tol=1e-8):
+                    raise ValueError("candidate effective weights must match the common basis")
+            score = sum(
+                factor.effective_weight * factor.normalized_score
+                for factor in candidate.factors if factor.normalized_score is not None
+            )
+            if not isclose(candidate.total_score, rounded_destination_score(score), abs_tol=1e-8):
+                raise ValueError("candidate score must match the common weighted factors")
+        if len(candidate_ids) != len(set(candidate_ids)):
+            raise ValueError("candidate ids must be unique")
+        skipped_ids = [candidate.candidate_id for candidate in self.skipped_candidates]
+        if len(skipped_ids) != len(set(skipped_ids)) or set(candidate_ids) & set(skipped_ids):
+            raise ValueError("a candidate cannot be both compared and skipped")
+        for candidate in self.skipped_candidates:
+            if not set(candidate.missing_factors) <= set(expected_names):
+                raise ValueError("skipped missing factors must belong to the common basis")
+        sorted_candidates = sorted(
+            self.better_alternatives,
+            key=lambda candidate: (-candidate.total_score, candidate.candidate_id),
+        )
+        if self.better_alternatives != sorted_candidates:
+            raise ValueError("better alternatives must be sorted by score and stable id")
+        return self
+
+
+class AlternativeComparisonPage(DestinationContractModel):
+    """A cursor page of saved comparisons belonging to one saved analysis."""
+
+    items: list[AlternativeComparisonSnapshot]
+    next_cursor: DestinationText | None
+    has_more: bool
+
+    @model_validator(mode="after")
+    def check_cursor(self) -> Self:
+        """Page metadata cannot disagree about whether another page exists."""
+        if self.has_more != (self.next_cursor is not None):
+            raise ValueError("has_more must match next_cursor")
+        return self
+
+
+class FactorDefinition(DestinationContractModel):
+    """One documented scoring factor; catalog entries do not guarantee data."""
+
+    name: DestinationText
+    category: FactorCategory
+    description: DestinationText
+    default_weight: DestinationScore
+    supported: bool
+
+
+class FactorCatalog(DestinationContractModel):
+    """The algorithm version and supported factors offered to the user."""
+
+    algorithm_version: DestinationText
+    factors: list[FactorDefinition] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_catalog(self) -> Self:
+        """Catalog names are unique and default weights form a full choice."""
+        names = [factor.name for factor in self.factors]
+        if len(names) != len(set(names)):
+            raise ValueError("catalog factor names must be unique")
+        if not isclose(sum(f.default_weight for f in self.factors), 1, abs_tol=1e-8):
+            raise ValueError("default factor weights must sum to one")
+        return self
+
+
+class DestinationSummarySnapshot(DestinationContractModel):
+    """Current trip identity plus explicitly matching saved forecast information."""
+
+    trip_id: PositiveId
+    destination: DestinationText
+    interests: list[str]
+    analysis_id: PositiveId
+    analyzed_at: UtcDatetime
+    is_stale: bool
+    weather_matches_current_trip: bool
+    weather_summary: DestinationWeatherSummary | None
+    weather_summary_status: DataStatus
+    weather_coverage: WeatherCoverage | None
+
+    @model_validator(mode="after")
+    def check_summary_identity(self) -> Self:
+        """Old destination weather must never be presented as the current place."""
+        if (self.weather_summary is None) != (self.weather_summary_status == "unavailable"):
+            raise ValueError("weather summary must match its availability status")
+        if self.weather_matches_current_trip != (self.weather_coverage is not None):
+            raise ValueError("weather coverage must identify matching current trip weather only")
+        if self.weather_summary is not None:
+            if not self.weather_matches_current_trip:
+                raise ValueError("summary weather must belong to the current trip inputs")
+            if self.weather_summary.coverage != self.weather_coverage:
+                raise ValueError("summary weather coverage must match its source snapshot")
+        return self

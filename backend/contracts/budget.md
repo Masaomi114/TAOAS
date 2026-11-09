@@ -1,5 +1,7 @@
 # Budget API contract
 
+> Current implementation reference. The [agreed target contract](v1/budget.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `/api/budget` estimates trip costs and compares them with the trip budget.
 Every endpoint below uses `Depends(get_current_user)` from `app.core.auth` and
 looks up the trip with `app.trips.service.get_trip_for_user()`. A missing trip
