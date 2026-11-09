@@ -1,9 +1,4 @@
-"""Constrained primitives for the target API contract, not database models.
-
-Request and response models still belong to each module's ``schemas.py``.
-The running demonstration endpoints keep their existing schemas until their
-module implements the target contract.
-"""
+"""Shared field constraints for API schemas."""
 
 from datetime import datetime, timedelta
 from typing import Annotated, Literal

@@ -1,11 +1,9 @@
 # M3 行程规划 API 契约 v1
 
-> 状态：已确认业务决策的目标契约，尚不是运行接口说明。
-> 当前实现与限制仍以[现有契约](../itinerary.md)为准；新目标模型定义在
-> `app/itinerary/schemas.py`，由独立 target OpenAPI 使用。
-> 本次交付不实施持久化、路由或数据表迁移，不能据本文件认为目标服务已经运行。
+> 状态：待业务实现。当前示例服务见[现有契约](../itinerary.md)和运行 OpenAPI。
+> 目标模型定义于 `app/itinerary/schemas.py`，由独立目标 OpenAPI 导出。
 
-## 1. 范围与已确定决策
+## 1. 范围与规则
 
 M3 负责景点目录、日程生成、手动调整、版本历史、路线时间与冲突提示。
 行程主体只从 `/api/trips` 或 trips 公布的 service 获取。
@@ -23,12 +21,10 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | PATCH 显式 null | day/start_time/locked 为 null 视为不修改，保持既有输入语义 |
 | 每日活动阈值 | 超过 4 项提示 too_many_activities，不自动删除活动 |
 | 只修改 day | 保留开始时间和游览时长，不自动挑选空档；返回重新计算的冲突 |
-| 重复景点选择 | 同一 generate 请求重复 attraction_id 返回 422，不猜测重复游览意图 |
+| 重复景点选择 | 同一 generate 请求重复 attraction_id 返回 422，不自动解释为重复游览 |
 
-用户已确认业务方案并授权由后端确定其余技术细节。本 v1 使用独立目标 DTO，
-如 `ItinerarySnapshot`，与现有运行中的 `Itinerary` 示例 DTO 分开。
-现有代码、路由和返回行为在本次交付中不变。目标接口实施时保留原有字段名称和 JSON 类型，
-以新 DTO 明确必填来源、输入快照、估算和并发约束。
+`ItinerarySnapshot` 定义目标响应，与当前示例服务使用的 `Itinerary` 分开。
+目标接口保留原有字段名称和 JSON 类型，并增加来源、输入快照、估算和并发约束。
 
 ## 2. 鉴权与数据边界
 
@@ -69,7 +65,7 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 - 版本按 version 降序；景点按稳定的 `(name, attraction_id)` 顺序，名称比较规则由目录固定。
 - 初页冻结排序上界和查询上下文，后续 cursor 带回该上界；并发新增不挤入正在遍历的结果。
   景点目录若允许改名，应保存该次目录查询的排序快照或目录修订号，避免分页重复或遗漏。
-- cursor 必须绑定 trip、查询条件及首次上界，校验内容完整性；不得把另一 trip 的 cursor 当作本次查询。
+- cursor 必须绑定 trip、查询条件及首次上界，校验内容完整性；不得把另一 trip 的 cursor 用于当前查询。
   无效、篡改或不匹配的 cursor 返回 422，不返回内部 SQL、表名或未授权信息。
 - cursor 不是鉴权凭据；每一页重新执行 trip 所有权检查。
 
@@ -263,7 +259,7 @@ PATCH 新版本沿用最初该日程的生成输入，活动快照记录编辑�
 | generation_input | ItineraryGenerationInput | 否；必填 | 原始景点选择和锁定保留规则 |
 | is_stale | boolean | 否；必填 | 当前 trip.updated_at 与 input_snapshot.updated_at 不同时为 true |
 
-GET 当前版返回当时已保存的日期快照；用户修改 trip 日期不会偷偷重排活动。
+GET 当前版返回当时已保存的日期快照；用户修改 trip 日期不会自动重排活动。
 `is_stale` 是读取时派生的状态，不重写历史内容；用户可明确重新生成以采用新 trip。
 PATCH 前若 trip 输入已变更，返回 409
 `Trip changed; regenerate the itinerary before editing`，
@@ -311,12 +307,12 @@ PATCH 前若 trip 输入已变更，返回 409
    不根据客户端电脑时区猜目的地时区，也不假设两者因当前偏移相同即可互换。
 2. 日期和 Time 表达该时区的墙上时间；UTCDateTime 表达真实时刻。不能把当天 09:00 存成“09:00 UTC”。
 3. 首版活动必须在同一当地日内，结束时间严格晚于开始且时长等于 visit_duration_min。
-   23:30 加 120 分钟返回 422，不得截成 23:59 或静默缩短时长。
+   23:30 加 120 分钟返回 422，不得截成 23:59 或缩短时长。
 4. 马来西亚当前没有夏令时；全球、多目的地、多时区、跨午夜行程不在本 v1 支持范围。
 5. 空 attractions 请求只能从有效目录选择；目录无可用景点时返回 200 的空日程和正确日期，
    不制造景点或坐标。界面可据空 items 告知暂无可排程景点。
 6. 生成按 priority、营业窗口、已知路线和锁定项合理排程；未知路线/营业信息不等于零交通或全天营业。
-   当请求包含超过可行日程容量的活动时，不静默丢弃选择；推荐保留并返回 conflicts。
+   当请求包含超过可行日程容量的活动时，不自动丢弃选择；推荐保留并返回 conflicts。
 7. 生成器不能依赖旧示例的 Penang 坐标来服务其他目的地；示例数据只能在明确的测试/演示模式使用，来源必须如实标注。
 
 ## 6. 版本、逻辑 ID、锁定与原子提交
@@ -364,7 +360,7 @@ PATCH 前若 trip 输入已变更，返回 409
 业务错误示例：`{"detail":"Itinerary version conflict"}`。
 422 的 loc 精确指向 day/start_time/attractions/query cursor 等字段。
 外部路线服务失败不返回假数据，也不以 500 中断整份行程；相关值变为 null/unavailable。
-数据库或编程错误不应伪装成 404 或 unavailable。
+数据库或编程错误按内部错误处理，不转换为 404 或 unavailable。
 
 ## 8. 目标公开 Python service（声明，尚未实施）
 
@@ -393,18 +389,18 @@ def refresh_travel_times(day: ItineraryDay) -> None:
     """保留既有 helper 签名；仅用于本模块内部，不是跨模块数据入口。"""
 ```
 
-目标 get_itinerary 返回 ItinerarySnapshot；当前运行函数仍返回旧 Itinerary，
-本次没有修改它。两者都不以可空返回值掩饰“没有行程”。
+目标 get_itinerary 返回 ItinerarySnapshot；当前运行函数返回旧 Itinerary。
+没有行程时按契约抛出异常，不返回可空结果。
 新增具名 `ItineraryNotFoundError` 由 HTTP router 转换成 404；跨模块调用者必须按契约处理该异常。
 `resolve_item_reference()` 查不到也返回明确状态，不因失效软关联报错。
 `find_conflicts/refresh_travel_times` 曾列在现有契约的公开函数栏；保留签名以兼容既有调用，
 新模块只应依赖 get_itinerary、get_itinerary_version 和 resolve_item_reference 获取 M3 数据。
-这些均为目标签名，旧运行函数使用 TripRead 的签名本次不变。
+以上为目标签名；当前运行函数仍使用 TripRead。
 若路线刷新需要 Session/模式参数，应新增内部函数，不破坏既有 refresh_travel_times 签名。
 
 ## 9. 示例
 
-以下是目标契约示例，不能据此认为当前程序已经保存结果。
+以下示例采用目标请求和响应模型。
 假定 trip 12 的目的地时区已确认为 Asia/Kuala_Lumpur，且目录真实存在该景点。
 
 首次生成请求：

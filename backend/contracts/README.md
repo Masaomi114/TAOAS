@@ -1,7 +1,6 @@
 # API 契约索引
 
-[目标契约 v1](v1/README.md) 是依据数据库讨论稿及项目发起人确认的业务规则制定的全组实施目标。
-它包含四个业务模块、共享接口、Pydantic 模型、独立 OpenAPI 和契约测试。
+[目标契约 v1](v1/README.md) 包含四个业务模块、共享接口、Pydantic 模型、OpenAPI 和契约测试。
 
 - [v1/openapi.json](v1/openapi.json)：目标设计，部分 HTTP 操作尚未实现。
 - [openapi.json](openapi.json)：当前运行应用，包含示例服务。

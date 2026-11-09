@@ -1,18 +1,17 @@
 # M2 预算 API 目标契约
 
-**状态：核心业务决策已由项目发起人确认的目标设计，不是已运行接口。** 当前实现
-仍是无持久化的 Stub。本文规定后续业务实现应遵守的行为；本次交付契约和可验证
-schema，不宣称已经完成数据库、迁移和持久化接口。运行 OpenAPI 与目标契约分开维护。
+状态：待业务实现。当前服务使用无持久化的示例数据；运行 OpenAPI 与目标契约分别维护。
+目标请求、响应和校验模型定义于 `app/budget/schemas.py`。
 
-## 已确认决策与技术选择
+## 业务规则
 
-| 编号 | 建议方案 | 当前状态及影响 |
-| --- | --- | --- |
-| Q1 | 直接重定草稿契约，由设计者决定技术细节 | **项目发起人已明确确认。** 目标金额可空，未保存估算 GET 404；使用原目标路径。为避免当前 Stub 运行回归，目标 DTO 使用独立 `BudgetEstimateSnapshot`，不将新规则谎称为当前运行行为。 |
-| Q2 | `transport_price` 为全员往返总价；住宿为每房每晚单价，`rooms` 默认 1；首版不换汇 | **业务口径已由用户确认。** 交通无静默 bus 默认：仅在已提供交通总价时可省略方式，否则要求明确传入，属于后续实现的技术规则。 |
-| Q3 | POST 保存输入快照及估算历史；GET 只读已保存结果；修改行程不改写历史估算 | **业务行为已由用户确认，尚未实现。** 当前 Stub 不保存结果；新接口实现和历史持久化仍待开发。 |
+| 范围 | 规则 |
+| --- | --- |
+| 接口 | 使用原有目标路径；金额可空；未保存估算时 GET 返回 404；响应类型为 `BudgetEstimateSnapshot` |
+| 计价 | `transport_price` 为全员往返总价；住宿按每房每晚计算，`rooms` 默认 1；首版不换汇 |
+| 交通方式 | 仅在提供交通总价时可省略方式，否则必须传入；不默认使用 bus |
+| 历史 | POST 保存输入和结果快照；GET 只读已保存结果；行程修改不改写历史估算 |
 
-以下金额、房间数和快照规则落实已确认决策；技术细节在此明确规定。
 本文范围只包括往返交通和住宿；`total` 不包含餐饮、门票、购物和保险，前端应显示
 “交通与住宿合计”，避免当作所有旅行支出。
 
@@ -23,7 +22,7 @@ schema，不宣称已经完成数据库、迁移和持久化接口。运行 Open
   401，不能因为传入某个 `trip_id` 就访问结果。
 - 路由先通过 trips 公开服务检查归属。目标 POST 使用
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 获取包含已解析
-  timezone 的统一输入快照；该服务本次仅声明契约，尚未实现。既有
+  timezone 的统一输入快照；该服务尚未实现。既有
   `get_trip_for_user(session, trip_id, user_id)` 仍是当前运行入口。
   行程不存在或不属于当前用户均返回 404 `{"detail":"Trip not found"}`。
 - 估算详情必须同时匹配已授权的 `trip_id` 和 `estimate_id`。不能通过遍历估算 ID
@@ -37,8 +36,8 @@ schema，不宣称已经完成数据库、迁移和持久化接口。运行 Open
 ## HTTP 接口全表
 
 下表为后续业务实现的目标行为，保留原 POST `/estimate` 和 GET `/{trip_id}` 入口。
-本次不更改现有路由的运行响应；独立的 `BudgetEstimateSnapshot` 描述目标形状，业务
-模块完成持久化时再接入目标 schema。
+`BudgetEstimateSnapshot` 定义目标响应结构，预算模块完成持久化后接入。
+当前路由仍使用原有响应模型。
 
 | 方法及路径 | 请求 | 成功响应 | 失败情形 |
 | --- | --- | --- | --- |
@@ -50,8 +49,8 @@ schema，不宣称已经完成数据库、迁移和持久化接口。运行 Open
 
 GET 不触发外部报价，不生成默认结果，也不改写估算。最新记录按
 `estimated_at DESC, estimate_id DESC` 选取，后者解决同一时间戳的排序歧义。
-POST 即使只获得部分报价，也保存并返回可解释的部分结果，不能把外部服务不可用
-伪装为“预算充足”。相同请求再次 POST 仍创建新的估算，不暗含幂等保证。
+POST 即使只获得部分报价，也保存并返回可解释的部分结果，外部服务不可用时不能判断
+“预算充足”。相同请求再次 POST 仍创建新的估算，不暗含幂等保证。
 
 ## 通用字段约定
 
@@ -60,7 +59,7 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
   例如 `2026-11-09T02:00:00Z`；旅行日期使用 `YYYY-MM-DD`。
 - 字段存在但未知与字段省略不同。响应中的可空字段仍返回键及 `null`。
 - 目标字段在 `app/budget/schemas.py` 的独立类型中定义，并导出目标 OpenAPI；
-  schema 校验不代表接口持久化已经实现。
+  持久化行为由 HTTP 和数据库测试验证。
 
 ### `PingResponse`
 
@@ -71,9 +70,9 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 | 字段 | 类型、默认值及可空性 | 约束和含义 |
 | --- | --- | --- |
 | `trip_id` | integer，必填，不可空 | 已授权的行程 ID |
-| `transport_mode` | `"car" \| "bus" \| "train" \| "flight" \| "ferry" \| null`，可省略，默认 null | 保留既有枚举；价格未知时必须显式提供方式，避免静默 bus |
+| `transport_mode` | `"car" \| "bus" \| "train" \| "flight" \| "ferry" \| null`，可省略，默认 null | 保留既有枚举；价格未知时必须显式提供方式，不默认使用 bus |
 | `transport_price` | number 或 null，可省略，默认 null | 非负；用户输入的全部旅客往返交通总价，不再乘人数或方向数 |
-| `accommodation_price_per_night` | number 或 null，可省略，默认 null | 非负；已确认每房每晚，币种为行程币种 |
+| `accommodation_price_per_night` | number 或 null，可省略，默认 null | 非负；每房每晚，币种为行程币种 |
 | `rooms` | integer，可省略，默认 1，不可空 | 大于等于 1；不从人数推算房间数，不假定所有旅客可共享一间 |
 
 `transport_price` 和 `accommodation_price_per_night` 的 0 是明确输入的零费用，
@@ -81,7 +80,7 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 即使提供器存在，也必须优先采用用户明确输入的价格。
 
 如果 `transport_price` 与 `transport_mode` 都为 null，返回 422；
-如果有 `transport_price`，方式可以未知，响应和快照中保留 null，不伪造交通方式。
+如果有 `transport_price`，方式可以未知，响应和快照中保留 null，不补默认交通方式。
 所有用户输入价格都明确使用行程币种，不额外接收一个可能矛盾的请求币种。
 
 ### `BudgetEstimateSnapshot`（目标响应，独立于运行中的 `BudgetEstimate`）
@@ -94,14 +93,14 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 | `budget` | number，不可空，非负 | 原字段，估算当时的预算，等于 `input_snapshot.trip.budget` 四舍五入到两位后的值 |
 | `transport` | `BudgetTransportSnapshot`，不可空 | 原字段，交通费用及证据 |
 | `accommodation` | `BudgetAccommodationSnapshot`，不可空 | 原字段，住宿费用及证据 |
-| `total` | number 或 null | 原字段，已批准目标可空；交通与住宿合计 |
+| `total` | number 或 null | 原字段，目标类型可空；交通与住宿合计 |
 | `total_status` | `"available" \| "unavailable"`，不可空 | 新增，与 total 同层 |
-| `difference` | number 或 null | 原字段，已批准目标可空；`budget - total` |
+| `difference` | number 或 null | 原字段，目标类型可空；`budget - total` |
 | `difference_status` | `"available" \| "unavailable"`，不可空 | 新增，与 difference 同层 |
-| `over_budget` | boolean 或 null | 原字段，已批准目标可空；`total > budget`，未知时不能返回 false |
+| `over_budget` | boolean 或 null | 原字段，目标类型可空；`total > budget`，未知时不能返回 false |
 | `over_budget_status` | `"available" \| "unavailable"`，不可空 | 新增，与 over_budget 同层 |
 | `is_estimate` | boolean，不可空 | 新增，至少一个费用走估算途径时为 true；包括尚未取得的提供器报价 |
-| `estimated_at` | UTC datetime，不可空 | 原字段，本次输入快照及计算时间，读取时保持不变 |
+| `estimated_at` | UTC datetime，不可空 | 原字段，估算的输入快照及计算时间，读取时保持不变 |
 | `input_snapshot` | `BudgetInputSnapshot`，不可空 | 新增，完整解释历史计算所需输入 |
 | `calculation_version` | string，不可空 | 新增，如 `"budget-v1"`；区分未来公式变更 |
 
@@ -113,7 +112,7 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 
 | 字段 | 类型及可空性 | 含义 |
 | --- | --- | --- |
-| `amount` | number 或 null，非负 | 原字段，已批准目标可空；全员往返总额 |
+| `amount` | number 或 null，非负 | 原字段，目标类型可空；全员往返总额 |
 | `amount_status` | `"available" \| "unavailable"`，不可空 | 新增，`amount == null` 当且仅当 unavailable |
 | `is_estimate` | boolean，不可空 | 原字段；用户直接输入总价时 false，其余报价途径 true |
 | `source` | 非空 string 或 null，键必填 | 原字段；有金额时必须为 `"user_input"` 或真实提供器标识；未知来源可显式 null，不得省略键 |
@@ -128,16 +127,16 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 
 | 字段 | 类型及可空性 | 含义 |
 | --- | --- | --- |
-| `amount` | number 或 null，非负 | 原字段，已批准目标可空；每房每晚×rooms×nights |
+| `amount` | number 或 null，非负 | 原字段，目标类型可空；每房每晚×rooms×nights |
 | `amount_status` | `"available" \| "unavailable"`，不可空 | 新增，与 amount 一致 |
 | `nights` | integer，不可空，非负 | 原字段，`end_date - start_date` 天数 |
-| `rooms` | integer，不可空，大于等于 1 | 新增，本次输入的房间数 |
-| `price_per_night` | number 或 null，非负 | 新增，本次每房每晚单价；价格未知或无需住宿时可为 null |
+| `rooms` | integer，不可空，大于等于 1 | 新增，估算请求的房间数 |
+| `price_per_night` | number 或 null，非负 | 新增，估算使用的每房每晚单价；价格未知或无需住宿时可为 null |
 | `price_per_night_status` | `"available" \| "unavailable"`，不可空 | 新增，与 price_per_night 一致 |
 | `is_estimate` | boolean，不可空 | 原字段；用户提供单价或确定无住宿需求时 false，否则 true |
 | `source` | 非空 string 或 null，键必填 | 原字段；有金额时必有用户输入、实际提供器或同日行程规则来源；来源未知显式 null |
 | `retrieved_at` | UTC datetime 或 null，键必填 | 新增；有金额时必有价格获取/输入快照时间；时间未知显式 null |
-| `location` | `Location` 或 null | 原字段；住宿位置未知不能伪造 |
+| `location` | `Location` 或 null | 原字段；住宿位置未知时为 null |
 | `location_status` | `"available" \| "unavailable"`，不可空 | 原字段，location 为 null 当且仅当 unavailable |
 
 `Location` 保留不可空的 `name: string`、`lat: number [-90,90]`、
@@ -147,13 +146,13 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 ### `BudgetInputSnapshot`
 
 所有字段均在每次 POST 计算开始时从 trips 公开的 `get_trip_snapshot_for_user()`
-返回值和本次请求复制，之后不可变。预算模块不自行解析目的地时区。
+返回值和估算请求复制，之后不可变。预算模块不自行解析目的地时区。
 这是一份数据副本，不是其他模块表的引用，也不授予任何跨表读取权限。
 
 | 字段 | 类型及可空性 | 来源 |
 | --- | --- | --- |
 | `trip` | `app.trips.schemas.TripInputSnapshot`，不可空 | 全组统一的公开行程输入快照，见下文；不得包含用户私有字段 |
-| `transport_mode` | 上述交通枚举或 null | 本次请求；不静默补 bus |
+| `transport_mode` | 上述交通枚举或 null | 估算请求；不默认使用 bus |
 | `transport_price` | number 或 null，非负 | 用户原始输入；不能用提供器结果回填 |
 | `accommodation_price_per_night` | number 或 null，非负 | 用户原始输入；不能用提供器结果回填 |
 | `rooms` | integer，不可空，大于等于 1 | 请求值或默认 1 |
@@ -187,15 +186,15 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
    source 与 retrieved_at 必须成对：均已知或均为 null，两个键始终存在。
 6. 首版不换汇。外部价币种与快照 currency 不一致、币种缺失或计价单位不明时，
    对应费用 unavailable；不能直接将其他币种价格贴上行程币种。现有 currency string
-   运行接口接受范围不在本次静默更改；目标快照使用统一的三位大写币种代码约束。
-   首版目的地范围为用户已确认的马来西亚，不能因此把
-   所有外部价格或既有行程币种擅自改成 MYR。
+   运行接口保留现有接受范围，目标快照要求三位大写币种代码。
+   首版目的地范围为马来西亚，不能因此把
+   所有外部价格或既有行程币种改成 MYR。
 7. 内部使用 `Decimal(str(value))`，以 `ROUND_HALF_UP` 保留两位。对用户单价先量化，
    再乘整数 rooms/nights；交通总价先量化，再计算 total 和 difference。JSON 仍输出
    number（可显示为 180 或 180.0），固定两位是界面格式要求，不保证 JSON 文本尾零。
 8. 外部价格未知是部分数据结果，正常返回 200，不等同于请求无效或整个 API 500。
    捕获 integrations 的 `ExternalServiceError` 后转换为上述 unavailable；意外程序错误
-   不应一概吞掉并伪装为提供器缺失。
+   应按内部错误处理，不能统一转换为提供器缺失。
 
 ### 缺少一项费用的完整结果示例
 
@@ -274,7 +273,7 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 `limit` 默认 20，范围 1–100。`cursor` 可省略，格式错误、属于另一行程或不受支持
 的游标返回 422。游标绑定行程及排序位置；授权仍在每次请求执行，不把游标当作权限。
 第一页冻结 `(estimated_at, estimate_id)` 分页上界，之后游标同时携带该上界与
-最后返回项的位置。同时间戳用 estimate_id 稳定分页，并发新建估算不会插入本次
+最后返回项的位置。同时间戳用 estimate_id 稳定分页，并发新建估算不会插入当前
 遍历；刷新第一页才会看到新增结果，不会导致旧页中的记录重复出现。
 记录在请求间被删除时不保证保留历史视图；删除所属行程后所有读取均返回行程 404。
 
@@ -290,10 +289,10 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 
 ## 跨模块公开 Python 服务
 
-以下是未来业务实现的精确目标签名。既有运行函数仍是
-`get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`，本次不修改
-它的实现，不冒充它已支持保存历史。业务实现接入目标 schema 时，其同名函数按此
-契约切换输入及返回 DTO。估算写入和历史列表为预算模块内部实现。
+以下函数尚待实现。当前函数签名为
+`get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`，不支持历史存储。
+接入目标 schema 时，同名函数按下列签名切换输入和返回 DTO。
+估算写入和历史列表由预算模块内部实现。
 
 ```python
 from sqlmodel import Session
@@ -311,20 +310,19 @@ def get_estimate(
 
 目标 `BudgetEstimateNotFoundError` 定义在 `app.budget.service`，继承 `LookupError`，
 表示该已授权 trip 中不存在目标估算。HTTP 路由将其映射为上述估算 404；
-跨模块调用者可捕获并显示“尚未生成预算”，不偷偷触发估算。
+跨模块调用者可捕获并显示“尚未生成预算”，不得触发自动估算。
 异常没有携带另一行程/用户的资料。
 
 目标调用者必须首先通过 `get_trip_snapshot_for_user()` 获取属于当前用户的
 `TripInputSnapshot`，不能自行构造一个只含 ID 的对象绕过检查。返回值为 DTO，
 不返回 ORM 实例。传入的 trip
 用于授权范围，不用其当前预算/币种改写历史快照。无估算时抛具名异常，不能改为
-返回 None 或擅自现场重算，从而让调用方遗漏“尚未生成”状态。
+返回 None 或重新计算，从而让调用方遗漏“尚未生成”状态。
 
 ## 业务实现的验收场景
 
 schema 校验测试位于 `backend/tests/budget/test_budget_snapshot_schemas.py`；它不访问数据库，
-验证金额、快照、状态、来源和 UTC 等不变量。以下同时列出未来 HTTP/持久化实现
-应通过的场景，不能把 schema 测试通过当作持久化已完成。
+验证金额、快照、状态、来源和 UTC 等不变量。以下场景还需在 HTTP 和持久化实现中验证。
 
 1. 未登录访问全部业务接口返回 401；ping 公开。其他用户的行程、估算、历史和游标
    不能获得内容；跨 trip 的 estimate_id 返回 404。
@@ -340,16 +338,15 @@ schema 校验测试位于 `backend/tests/budget/test_budget_snapshot_schemas.py`
    拒绝未知 mode；无 mode 且无总价返回 422。
 7. 从 POST 响应提取 estimate_id 后，GET 最新及指定历史返回同一快照；再次 POST
    产生新 ID。修改行程预算、日期、人数和币种后，旧估算完整不变，新估算使用新输入。
-8. 未 POST 的目标 GET 最新返回估算 404，历史列表返回空页；当前 Stub 运行测试
-   不静默改成新版期待。本次 schema 验证与未来持久化行为测试分开维护。
+8. 未 POST 时，目标 GET 最新估算返回 404，历史列表返回空页。
+   schema 验证与持久化行为测试分开维护。
 9. 分页同时间戳仍稳定，limit 边界和非法 cursor 返回 422；不暴露其他 trip 的记录。
 10. 通过 integrations 注入报价替身测试用户输入优先和失败路径，不访问真实网络；
     删除行程后读取结果为 404，不导入其他模块 models 或跨模块直接查表。
 
 ## 与现有 Stub 的差异清单
 
-现有 Stub 的交通固定单程票价×人数×2、住宿固定每晚 150、默认 bus、GET 重算、
-结果不持久化，仍是当前运行事实；它们不是本提议的真实报价来源或历史实现。
-现有 `budget.md`、运行中的 schema 类、service、router 和运行 OpenAPI 维持原行为；
-本次只追加独立目标 schema 和校验测试。核心决策均已确认，不能据此宣称
-保存估算、历史读取及外部报价接口已开发完成。
+当前示例服务使用固定单程交通票价×人数×2、每晚住宿 150、默认 bus；GET 重新计算，
+结果不持久化。这些示例值不能用于正式报价。
+当前行为见 `../budget.md` 和运行 OpenAPI。目标 schema 与校验测试已提供；
+估算保存、历史读取和外部报价接入尚待实现。

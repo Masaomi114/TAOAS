@@ -1,11 +1,9 @@
 # M1 目的地分析 API 契约 v1
 
-> **已确认的目标契约，当前运行接口尚未实现本契约。** 用户已授权重新定稿草稿，并采纳结果快照、
-> 版本历史及马来西亚目录方案；评分和天气的技术细节按本稿确定。
-> 当前 stub 仍以 `../destination.md` 及应用自身的 OpenAPI 为准。
-> 新目标 DTO 追加在 `app/destination/schemas.py`，由独立目标 OpenAPI 导出；本次不实施持久化业务或建表。
+> 状态：待业务实现。当前示例服务见 `../destination.md` 和运行 OpenAPI。
+> 目标 DTO 定义于 `app/destination/schemas.py`，由独立目标 OpenAPI 导出。
 
-本契约覆盖目的地权重、评分、逐日天气、新闻、历史和替代推荐。预算的确认口径属于 M2，
+本契约覆盖目的地权重、评分、逐日天气、新闻、历史和替代推荐。预算计价规则属于 M2，
 日志分享属于 M4；M1 不通过这些模块的私有表取得信息。
 
 ## 1. 模块边界与权限
@@ -14,13 +12,13 @@
 - 目标输入通过 `/api/trips` 或将来发布的
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 取得。
   返回 `TripInputSnapshot | None`；None 表示不存在或无权访问。
-  现有 `get_trip_for_user(...)->TripRead | None` 仍用于当前 stub，不冒充已实现的目标函数。
+  现有示例服务使用 `get_trip_for_user(...)->TripRead | None`；目标快照函数尚未实现。
 - 模块不导入其他模块的 `models.py`，不查询其他模块的表；可导入其公开 schema。
 - 天气、地理编码、新闻等外部请求只经过 `app.integrations.registry`。API key 不进入业务请求、响应或日志。
 - 全部业务接口使用 `Depends(get_current_user)`；`GET /api/destination/ping` 继续公开。
 - 历史分析、比较和游标均绑定当前用户的 trip。缺失与其他用户的数据统一 404，不根据 ID 单独读取。
-- 保留原有字段的名称和类型，例如 `relevance` 仍是 0..1 number；本次重定的是目标行为，
-  不会使运行中的 stub 突然开始保存结果。部署业务实现时应整体切换并同步生成前端类型。
+- 保留原有字段的名称和类型，例如 `relevance` 仍是 0..1 number。
+  业务实现接入目标 DTO 时，需同时切换路由并更新前端类型。
 
 ## 2. 路径与响应
 
@@ -40,7 +38,7 @@
 | `GET /{trip_id}/analyses/{analysis_id}/alternatives` | `limit`, `cursor` | 200 `AlternativeComparisonPage` | 指定分析的推荐比较历史 |
 
 静态路径应先注册，避免把 `factors` 等解析成 trip_id。没有新增另一套共享 trip API。
-POST 保留现有成功状态码 200；成功表示快照已完整提交，数据库提交失败不得返回伪造的成功 ID。
+POST 保留现有成功状态码 200；成功表示快照已完整提交，数据库提交失败不得返回成功 ID。
 
 ## 3. 类型、可空与分页约定
 
@@ -228,7 +226,7 @@ total_score 只有在 available_weight>0 时有值。历史列表不含原始自
 2. 没有完整温度日时整个 summary=null、status=unavailable，逐日资料仍保留。
 3. condition 为可解释的全程摘要；warnings 对可用日期警报去重，coverage 明示可检查的 warning_days。
 4. source 列出实际参与资料的来源，retrieved_at 取参与资料的最早时间；不把较新资料时间覆盖旧资料。
-5. 少数可用日期不能声称代表完整旅行期，coverage 必须与逐日行一致。
+5. coverage 必须与逐日行一致，不能把部分可用日期视为完整旅行期。
 
 `TripWeatherSnapshot` 全部必填：`trip_id: integer >0`、`analysis_id: integer >0`、
 `destination: string`、`start_date: LocalDate`、`end_date: LocalDate`、`days: DestinationWeatherDay[]`、
@@ -275,7 +273,7 @@ mock 数据必须明确标注来源且 verified=false。
 
 尚无已保存分析时返回 404 `Analysis not found`，GET 不自动生成结果。
 有已保存分析但外部天气不可用时仍返回 200：分析 ID/时间保留，天气值可为 null、状态 unavailable，
-资料缺失不能伪装成“从未创建分析”。
+资料缺失与“从未创建分析”使用不同状态。
 分析地点/日期/时区已改变：is_stale=true、weather_matches_current_trip=false，不把旧天气显示成新目的地天气。
 只有预算或兴趣等非天气输入变化时，is_stale=true；地点日期时区未变的天气可继续显示并披露来源时间。
 有天气摘要时必须 weather_matches_current_trip=true，且摘要与顶层 coverage 相同。
@@ -290,7 +288,7 @@ mock 数据必须明确标注来源且 verified=false。
 
 首版固定使用 **M1 维护的马来西亚审核目录**。目录每项具有稳定地点 ID、名称、国家/地区、坐标、
 来源、资料时间与版本；目录由 M1 拥有，M3 的景点目录独立管理，不共享私有表。
-排除与原地点相同的稳定 ID；名称只是显示值。候选数量可多于返回上限，但不宣称穷尽所有马来西亚地点。
+排除与原地点相同的稳定 ID；名称只是显示值。候选数量可多于返回上限；候选目录不覆盖马来西亚全部地点。
 目录版本及实际比较候选输入保存于 comparison 快照。增加实时搜索须先在 integrations 发布相应公共能力。
 
 每次 POST 保存独立 comparison 并关联分析，不覆盖旧比较；用户采纳推荐仍经 `/api/trips/{trip_id}` 修改。
@@ -307,7 +305,7 @@ mock 数据必须明确标注来源且 verified=false。
 4. C 为空则 original_score=null，不能当作 0；comparison_status=unavailable，推荐为空。
 5. original_score 与原分析公开总分一致。候选按同一公式计算并 half-up 到两位后，
    只有 total_score 严格大于 original_score 才推荐；相等不推荐。
-6. v1 不另设隐含最低覆盖阈值。低覆盖结果必须显示覆盖警示，不宣称未知因素已被验证。
+6. v1 不另设隐含最低覆盖阈值。低覆盖结果必须显示覆盖警示，未知因素保留 unavailable 状态。
 
 ### 9.3 比较快照
 
@@ -349,7 +347,7 @@ C 为空时无“缺共同因子”的逐项记录，skipped_candidates=[]，整
 
 ## 10. 固定示例
 
-以下是契约样例，分数、新闻状态与时间均不声称实时有效。
+以下示例数据用于说明字段和计算规则，不用于实时查询。
 
 请求：
 
@@ -426,7 +424,7 @@ C 为空时无“缺共同因子”的逐项记录，skipped_candidates=[]，整
 `{"total_score":null,"total_score_status":"unavailable","available_weight":0}`。
 
 共同覆盖示例：原目的地自然 0.80、新闻 unavailable，权重 0.6/0.4；候选 A 自然 0.90，候选 B 自然 unavailable。
-C 只有自然，A 可推荐，B 跳过；coverage_weight=0.60，不声称已经比较新闻安全性。
+C 只有自然，A 可推荐，B 跳过；coverage_weight=0.60，新闻安全性不在比较范围内。
 历史空页：`{"items":[],"next_cursor":null,"has_more":false}`。
 
 ## 11. 错误与外部服务失败
@@ -443,12 +441,12 @@ C 只有自然，A 可推荐，B 跳过；coverage_weight=0.60，不声称已经
 | 200 + unavailable | provider 失败、超时、超出预测范围；保留其他可用数据及 null/status |
 
 捕获 integrations 的 ExternalServiceError 并保留可用部分；不把缺失资料解释为安全或危险。
-数据库等系统故障仍可为 500，不能声称已保存。客户端必须读取状态和覆盖率，HTTP 200 不代表资料完整。
+数据库等系统故障返回 500，不返回保存成功状态。客户端必须读取状态和覆盖率，HTTP 200 不代表资料完整。
 日志、游标、错误和响应不含 key、其他用户信息或 provider 的原始敏感异常。
 
 ## 12. 目标公开 service 函数
 
-这些签名定义未来实现边界，本次没有新增函数实现。Session 来自 SQLModel；TripInputSnapshot 来自 trips.schemas。
+以下函数尚待实现。Session 来自 SQLModel；TripInputSnapshot 来自 trips.schemas。
 接受 trip 的调用方必须先通过 get_trip_snapshot_for_user 完成授权，不能任意构造快照绕过归属检查。
 
 ```python
@@ -486,9 +484,9 @@ build_alternatives_response(original_score, candidates)->AlternativesResponse �
 - 旧运行接口继续通过现有测试；独立目标 OpenAPI 不被误当成当前 app 已实现的路由。
 - 保存后读取同一 ID 仍得到原输入与数据；重新分析和 trip 修改不改写历史；分页稳定且不越权。
 - 每个旅行日期都有天气行，部分缺失与全部缺失均有对应状态；摘要均温、警报覆盖、来源时间可解释。
-- 成功空新闻与失败不同，mock 无伪造已核验新闻，UTC 时间不依赖 host 时区。
+- 成功空新闻与失败不同，mock 新闻不标为已核验来源，UTC 时间不依赖 host 时区。
 - 候选使用同一 C、同一算法，缺 C 因子跳过；公开分数相等不推荐；严格更优并稳定排序。
 - 摘要不把旧地点天气附在新地点上，陈旧标记与当前 trip 的实际输入比较，不仅比较 updated_at。
 - 依赖只从 integrations 注入，测试不访问互联网，无跨模块 model 导入或表查询。
 - DTO、目标 OpenAPI、中文契约同步；业务实现切换时再同步应用 OpenAPI 与前端生成类型。
-- 后续数据库变更按模块归属建立有单一 head 的 Alembic 迁移，本次不凭目标契约提前创建业务表。
+- 数据库变更由所属模块提供 Alembic 迁移，并保持单一 head。

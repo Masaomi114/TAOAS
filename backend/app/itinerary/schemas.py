@@ -229,8 +229,7 @@ class Itinerary(BaseModel):
     )
 
 
-# Target v1 contract DTOs. The running demonstration routes deliberately keep
-# the existing models above until the module implements persistent snapshots.
+# v1 itinerary snapshot schemas.
 from typing import Annotated, Self
 
 from pydantic import ConfigDict, StringConstraints, field_validator, model_validator
@@ -433,7 +432,7 @@ class ItineraryDaySnapshot(_SnapshotSchema):
 
 
 class ItinerarySnapshot(_SnapshotSchema):
-    """Target v1 saved result, separate from the running demonstration DTO."""
+    """Versioned itinerary with local times and an input snapshot."""
 
     trip_id: PositiveId
     version: int = Field(ge=1)

@@ -148,8 +148,7 @@ class BudgetEstimate(BaseModel):
     )
 
 
-# Target contract models are separate from the running demonstration schemas.
-# They validate the agreed design without claiming persistence is implemented.
+# v1 budget snapshot schemas.
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from typing import Self
 

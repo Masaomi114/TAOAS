@@ -1,4 +1,4 @@
-"""Validate target DTO invariants without pretending persistence is implemented."""
+"""Itinerary snapshot validation, versioning and reference checks."""
 
 from copy import deepcopy
 from typing import Any

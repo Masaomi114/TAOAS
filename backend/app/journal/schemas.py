@@ -189,7 +189,7 @@ class ShareRead(BaseModel):
     )
 
 
-# ---------- Target v1 contracts; the running stub keeps the models above. ----------
+# ---------- v1 journal schemas ----------
 
 JournalStorageKey = Annotated[
     str,

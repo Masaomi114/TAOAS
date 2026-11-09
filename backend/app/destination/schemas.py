@@ -354,7 +354,7 @@ class DestinationSummary(BaseModel):
     )
 
 
-# Target v1 contract models. These do not change the running stub endpoints.
+# v1 destination snapshot schemas.
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from math import isclose
@@ -591,7 +591,7 @@ def rounded_destination_score(value: float) -> float:
 
 
 class AnalysisSnapshot(DestinationContractModel):
-    """Immutable target analysis; none of these fields implies persistence exists today."""
+    """Destination analysis with immutable inputs and data provenance."""
 
     analysis_id: PositiveId
     trip_id: PositiveId

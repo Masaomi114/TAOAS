@@ -3,7 +3,7 @@
   "info": {
     "title": "TAOAS target API contract",
     "version": "1.0.0-design",
-    "description": "Approved business decisions; target design, not a deployed API. See contracts/v1/README.md. Production authentication and business persistence remain implementation work."
+    "description": "TAOAS v1 API specification. Implementation status is recorded in x-implementation-status. See contracts/v1/README.md."
   },
   "paths": {
     "/api/trips/ping": {
@@ -36,7 +36,6 @@
           "trips"
         ],
         "summary": "List owned trips, oldest first",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_trips",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -71,7 +70,6 @@
           "trips"
         ],
         "summary": "Create an owned trip",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_trips",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -125,7 +123,6 @@
           "trips"
         ],
         "summary": "Read an owned trip",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_trips_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -188,7 +185,6 @@
           "trips"
         ],
         "summary": "Update only supplied trip fields",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "patch_api_trips_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -261,7 +257,6 @@
           "trips"
         ],
         "summary": "Delete a trip and invalidate its owned resources",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "delete_api_trips_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -449,7 +444,6 @@
           "datasources"
         ],
         "summary": "List provider settings without exposing credentials",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_datasources",
         "x-implementation-status": "planned",
         "x-authentication": "require_admin",
@@ -496,7 +490,6 @@
           "datasources"
         ],
         "summary": "Choose a provider and manage encrypted write-only credentials",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "patch_api_datasources_service_name",
         "x-implementation-status": "planned",
         "x-authentication": "require_admin",
@@ -592,7 +585,6 @@
           "datasources"
         ],
         "summary": "Test the configured provider with its authorized credentials",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_datasources_service_name_test",
         "x-implementation-status": "planned",
         "x-authentication": "require_admin",
@@ -692,7 +684,6 @@
           "destination"
         ],
         "summary": "List supported scoring factors",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_factors",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -726,7 +717,6 @@
           "destination"
         ],
         "summary": "Suggest editable factor weights",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_destination_suggest_weights",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -780,7 +770,6 @@
           "destination"
         ],
         "summary": "Save a destination analysis snapshot",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_destination_analyze",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -844,7 +833,6 @@
           "destination"
         ],
         "summary": "List saved analyses",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_trip_id_analyses",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -929,7 +917,6 @@
           "destination"
         ],
         "summary": "Read a historical analysis",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_trip_id_analyses_analysis_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1003,7 +990,6 @@
           "destination"
         ],
         "summary": "Read the latest analysis summary and staleness",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_trip_id_summary",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1068,7 +1054,6 @@
           "destination"
         ],
         "summary": "Read complete daily weather from an analysis snapshot",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_trip_id_weather",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1142,7 +1127,6 @@
           "destination"
         ],
         "summary": "Save a comparable destination recommendation",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_destination_alternatives",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1216,7 +1200,6 @@
           "destination"
         ],
         "summary": "List comparisons for one analysis",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_destination_trip_id_analyses_analysis_id_alternatives",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1310,7 +1293,6 @@
           "budget"
         ],
         "summary": "Save a whole-party round-trip budget estimate",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_budget_estimate",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1374,7 +1356,6 @@
           "budget"
         ],
         "summary": "Read the latest saved estimate, or 404",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_budget_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1439,7 +1420,6 @@
           "budget"
         ],
         "summary": "List saved budget estimates",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_budget_trip_id_estimates",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1524,7 +1504,6 @@
           "budget"
         ],
         "summary": "Read an immutable budget estimate",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_budget_trip_id_estimates_estimate_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1598,7 +1577,6 @@
           "itinerary"
         ],
         "summary": "List catalog attractions for an owned trip",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_itinerary_attractions",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1683,7 +1661,6 @@
           "itinerary"
         ],
         "summary": "Save a new itinerary version, preserving locked items",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_itinerary_generate",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1757,7 +1734,6 @@
           "itinerary"
         ],
         "summary": "Read the current saved itinerary",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_itinerary_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1822,7 +1798,6 @@
           "itinerary"
         ],
         "summary": "Save an itinerary edit with version checking",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "patch_api_itinerary_trip_id_items_item_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -1916,7 +1891,6 @@
           "itinerary"
         ],
         "summary": "List itinerary versions",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_itinerary_trip_id_versions",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2001,7 +1975,6 @@
           "itinerary"
         ],
         "summary": "Read a historical itinerary version",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_itinerary_trip_id_versions_version",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2075,7 +2048,6 @@
           "journal"
         ],
         "summary": "Create the single journal for a trip",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_journal",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2149,7 +2121,6 @@
           "journal"
         ],
         "summary": "Read the owned journal",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_journal_trip_trip_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2214,7 +2185,6 @@
           "journal"
         ],
         "summary": "Create a private journal entry",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_journal_journal_id_entries",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2289,7 +2259,6 @@
           "journal"
         ],
         "summary": "Update supplied entry fields and reorder atomically",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "patch_api_journal_entries_entry_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2362,7 +2331,6 @@
           "journal"
         ],
         "summary": "Delete an owned entry",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "delete_api_journal_entries_entry_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2420,7 +2388,6 @@
           "journal"
         ],
         "summary": "Upload a private photo for an owned entry",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_journal_entries_entry_id_photos",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2561,7 +2528,6 @@
           "journal"
         ],
         "summary": "Read an owned private photo",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_journal_photos_photo_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2661,7 +2627,6 @@
           "journal"
         ],
         "summary": "Delete a private photo; published snapshots remain until revoked",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "delete_api_journal_photos_photo_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2719,7 +2684,6 @@
           "journal"
         ],
         "summary": "Create an anonymous share of selected content snapshots",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "post_api_journal_journal_id_share",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2804,7 +2768,6 @@
           "journal"
         ],
         "summary": "List share management metadata without public tokens",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_journal_journal_id_shares",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2889,7 +2852,6 @@
           "journal"
         ],
         "summary": "Revoke an owned share",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "delete_api_journal_share_management_share_id",
         "x-implementation-status": "planned",
         "x-authentication": "get_current_user",
@@ -2947,7 +2909,6 @@
           "journal"
         ],
         "summary": "Read the public content whitelist for a valid share",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_journal_shares_share_code",
         "x-implementation-status": "planned",
         "x-authentication": "public_share_capability",
@@ -3022,7 +2983,6 @@
           "journal"
         ],
         "summary": "Read a photo authorized by one live share",
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": "get_api_journal_shares_share_code_photos_public_photo_id",
         "x-implementation-status": "planned",
         "x-authentication": "public_share_capability",
@@ -3636,7 +3596,7 @@
       },
       "AnalysisSnapshot": {
         "additionalProperties": false,
-        "description": "Immutable target analysis; none of these fields implies persistence exists today.",
+        "description": "Destination analysis with immutable inputs and data provenance.",
         "properties": {
           "analysis_id": {
             "exclusiveMinimum": 0,
@@ -5818,7 +5778,7 @@
       },
       "ItinerarySnapshot": {
         "additionalProperties": false,
-        "description": "Target v1 saved result, separate from the running demonstration DTO.",
+        "description": "Versioned itinerary with local times and an input snapshot.",
         "properties": {
           "trip_id": {
             "exclusiveMinimum": 0,

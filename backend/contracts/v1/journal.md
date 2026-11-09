@@ -1,16 +1,18 @@
 # M4 旅行日志 API 目标契约 v1
 
-> 状态：用户已确认业务方案的目标契约，供模块负责人实施与联调。本文描述目标行为，不表示对应业务接口已经实现；当前运行接口仍以 `../journal.md` 和运行中的 OpenAPI 为准。目标 DTO 在拥有模块的 `schemas.py` 中单独定义，目标 OpenAPI 单独导出，不替换运行路由或运行 OpenAPI。
->
-> 已确认：每行程一本日志、重复创建返回 409；持随机 token 可匿名读取且 owner 可撤销；公开内容为创建分享时的快照；私人 `notes` 永不公开；照片先采用后端私有本地存储。技术细节依本契约执行。
+> 状态：待业务实现。当前示例服务见[现有契约](../journal.md)和运行 OpenAPI。
+> 目标 DTO 定义于 `app/journal/schemas.py`，由独立目标 OpenAPI 导出。
+
+每行程一本日志，重复创建返回 409。分享链接支持匿名读取和 owner 撤销，内容固定为创建时快照。
+私人 `notes` 不公开；照片使用后端私有本地存储。
 
 ## 1. 范围与兼容性
 
 日志模块负责日志、条目、照片、分享和分享快照，私有表一律使用 `journal_` 前缀。行程和账户仍由各自模块负责。跨模块读取只能使用公开 HTTP 接口或本契约列出的 `service.py` 函数；不导入、查询其他模块的 models 或表。
 
-本版采用独立目标 DTO：`JournalSnapshotCreate`、`EntrySnapshotCreate`、`EntrySnapshotUpdate`、`JournalSnapshot`、`EntrySnapshot`、`ShareSnapshotRequest`、`ShareSnapshotRead`。当前运行的 `JournalCreate`、`EntryCreate`、`EntryUpdate`、`JournalRead`、`EntryRead`、`ShareRequest`、`ShareRead` 保留不动；目标 OpenAPI 单独导出，不能声称 stub 已改用这些新类型。
+本版采用独立目标 DTO：`JournalSnapshotCreate`、`EntrySnapshotCreate`、`EntrySnapshotUpdate`、`JournalSnapshot`、`EntrySnapshot`、`ShareSnapshotRequest`、`ShareSnapshotRead`。当前示例服务仍使用 `JournalCreate`、`EntryCreate`、`EntryUpdate`、`JournalRead`、`EntryRead`、`ShareRequest`、`ShareRead`。
 
-- 旧 `ShareRead.entries` 继续是 `list[EntryRead]`；本次不修改它。目标创建分享响应改用独立 `ShareSnapshotRead`，只返回管理元数据，不含正文和私人 notes。
+- 当前 `ShareRead.entries` 为 `list[EntryRead]`。目标创建分享响应使用独立 `ShareSnapshotRead`，只返回管理元数据，不含正文和私人 notes。
 - 匿名接口使用独立 `PublicShareRead` 和 `PublicSharedEntry`，以严格字段白名单排除私人字段。所有目标 DTO 拒绝未声明字段，不能静默丢弃误传的 notes。
 - 目标保留 `photo_paths: list[str]` 供 owner 使用；字符串只能是本模块发放的私有存储 key，不能是公开 URL 或任意服务器文件路径。
 - `EntrySnapshotUpdate.is_shared` 可写，但只是展示标记，与分享授权独立。设为 `true` 不创建分享；设为 `false` 不撤销已有分享，公开权限通过专用分享接口管理。
@@ -18,7 +20,7 @@
 
 ## 2. 鉴权、ID 与共同规则
 
-除 ping、公共分享读取和公共分享照片外，所有接口依赖 `get_current_user`。目标 owner 请求通过 `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 验证日志所属 trip；不能仅凭 `journal_id`、`entry_id`、`photo_id` 或 `share_id` 判断权限。现行运行接口继续使用旧 `get_trip_for_user`，本次不修改运行签名。
+除 ping、公共分享读取和公共分享照片外，所有接口依赖 `get_current_user`。目标 owner 请求通过 `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 验证日志所属 trip；不能仅凭 `journal_id`、`entry_id`、`photo_id` 或 `share_id` 判断权限。当前示例服务使用 `get_trip_for_user`。
 
 owner 资源不存在和不属于当前用户统一返回 404，不透露真实 owner。当前 `FAKE_AUTH=true` 只用于开发，不代表真实登录或多用户授权已经完成。
 
@@ -75,7 +77,7 @@ owner 资源不存在和不属于当前用户统一返回 404，不透露真实 
 | `EntrySnapshotUpdate` | `is_shared` | boolean | 可省略；不接受 `null`；仅控制展示标记，与公开权限独立 |
 | `EntrySnapshotUpdate` | `order` | integer | 可省略；若传入须 ≥ 1，不接受 `null` |
 
-PATCH 省略字段必须保留原值，不能以默认值覆盖。目标 DTO 对 ID 做正整数校验，非空文本还必须至少包含一个非空白字符；运行 stub 不在本次交付中修改。
+PATCH 省略字段必须保留原值，不能以默认值覆盖。目标 DTO 对 ID 做正整数校验，非空文本必须至少包含一个非空白字符。
 
 新增日志时 entries 为空；新增条目追加到末尾。`GET /trip/{trip_id}` 在日志未创建前返回 404 `Journal not found`，不得按读请求创建示例或真实日志。一行程一本的限制需在数据库与事务层保证，并发创建只能有一个 201，其余 409。
 
@@ -161,11 +163,11 @@ PATCH 省略字段必须保留原值，不能以默认值覆盖。目标 DTO 对
 
 `ShareSnapshotRequest.entry_ids: list[int]` 为必填且至少一个 ID；每个 ID 必须属于当前 journal，且 journal 的 trip 属于当前 owner。任一 ID 不合格时整体 404，不创建部分分享，也不返回哪个 ID 有效。与现有 stub 一致，重复 ID 按第一次出现保留，公开顺序按去重后的请求顺序确定。
 
-创建分享时冻结所选条目的公开正文、所选条目的全部照片及 caption，以及它们的展示顺序。当前请求只支持“选择条目”，不支持“同一条目中只选部分照片”；界面必须在创建前让用户清楚看到这些照片都将公开。逐张选择照片不在本版请求中，不能声称现有 `entry_ids` 已表达该能力。
+创建分享时冻结所选条目的公开正文、全部照片及 caption，以及它们的展示顺序。`entry_ids` 按条目选择内容，不支持逐张选择照片；界面需在创建分享前展示将公开的全部照片。
 
 快照写入必须在同一逻辑操作中完成：校验所有权 → 确定选中集合 → 创建公开投影与照片副本 → 使分享可读。任一阶段失败不产生部分可见链接。
 
-不能仅保存源 `entry_id` 后每次现查正文，因为那会让后续修改影响旧分享。数据库草稿中的 `journal_share_entry` 仅有成员关系，不足以实现快照；实施时需增加公开内容快照及独立照片引用，具体私有表由 M4 设计，不在本次契约稿中建表。
+分享需保存公开内容快照及独立照片引用。仅保存源 `entry_id` 并实时查询正文会使后续编辑影响分享，不符合快照语义。数据库草稿中的 `journal_share_entry` 因此需要扩展，具体表结构由 M4 维护。
 
 以下数据永不进入公开快照：
 
@@ -369,7 +371,7 @@ owner 的 201 响应使用独立 `ShareSnapshotRead`，不携带私人正文：
 
 ## 12. 实施验收要求
 
-以下是未来实现时必须添加到 `backend/tests/journal/` 的验收，当前文件不宣称已有通过：
+业务实现需在 `backend/tests/journal/` 覆盖以下验收场景：
 
 1. 创建 → 读取 → PATCH → 再读取保留数据；PATCH 未传字段不变；真实 ID 来自响应。
 2. 一个 trip 只能有一本日志，并发创建仅一次成功；未创建前 GET 404。
@@ -383,4 +385,4 @@ owner 的 201 响应使用独立 `ShareSnapshotRead`，不携带私人正文：
 10. `is_shared` 展示标记不能授予或撤销公开权限；只有有效 share token 与选中快照成员关系决定读取。
 11. owner 分享列表分页稳定、游标有 journal 作用域；错误、日志和公共返回不包含原始 token 或私有文件路径。
 
-本次交付包括目标契约、模块内目标 DTO 与独立目标 OpenAPI，不实现日志业务存储。后续实施顺序为：目标契约验收 → 增加私有表及唯一 Alembic migration → 实现持久化、文件存储和鉴权 → 完成以上 pytest → 切换运行路由与运行 OpenAPI → 更新生成的前端 API 类型。数据库迁移编号需与集成负责人协调，本次不新增数据库表或迁移。
+实施顺序：契约验收 → 增加私有表及 Alembic migration → 实现持久化、文件存储和鉴权 → 完成 pytest → 切换运行路由与 OpenAPI → 更新前端 API 类型。迁移编号与集成负责人协调，迁移链保持单一 head。

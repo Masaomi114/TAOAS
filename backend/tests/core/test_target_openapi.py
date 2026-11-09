@@ -36,7 +36,7 @@ def test_target_export_matches_models() -> None:
 
 
 def test_target_generation_leaves_running_application_unchanged() -> None:
-    """Design-only exports must not advertise unimplemented operations as live."""
+    """Exporting the v1 specification leaves application routes unchanged."""
     routes_before = list(app.routes)
     running_before = app.openapi()
     target = build_target_openapi()

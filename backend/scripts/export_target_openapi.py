@@ -1,4 +1,4 @@
-"""Export the target API design without registering unimplemented app routes.
+"""Export contracts/v1/openapi.json from the v1 API schemas.
 
 Run from backend/: python scripts/export_target_openapi.py [--check]
 The running application's contract is still exported by export_openapi.py.
@@ -174,7 +174,6 @@ def add_operation(
     operation: dict[str, Any] = {
         "tags": [path.split("/")[2]],
         "summary": summary,
-        "description": "Target design only. This exporter does not implement or register this operation.",
         "operationId": method.lower() + "_" + re.sub(r"[^a-zA-Z0-9]+", "_", path).strip("_"),
         "x-implementation-status": "planned",
         "x-authentication": "public_share_capability" if public else "get_current_user",
@@ -243,12 +242,12 @@ def prune_unused_schemas(document: dict[str, Any]) -> None:
 
 
 def build_target_openapi() -> dict[str, Any]:
-    """Combine existing infrastructure operations with the agreed business design."""
+    """Build the v1 API specification from module schemas and operations."""
     document = deepcopy(app.openapi())
     document["info"] = {
         "title": "TAOAS target API contract",
         "version": "1.0.0-design",
-        "description": "Approved business decisions; target design, not a deployed API. See contracts/v1/README.md. Production authentication and business persistence remain implementation work.",
+        "description": "TAOAS v1 API specification. Implementation status is recorded in x-implementation-status. See contracts/v1/README.md.",
     }
     document["x-contract-status"] = "target-design"
     document["x-source-of-truth"] = "Module schemas.py plus contracts/v1/*.md"
@@ -355,7 +354,7 @@ def main() -> None:
     else:
         OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
         OUTPUT_FILE.write_text(rendered, encoding="utf-8")
-        print(f"Wrote {OUTPUT_FILE.relative_to(BACKEND_DIR)} (target design, not runtime)")
+        print(f"Wrote {OUTPUT_FILE.relative_to(BACKEND_DIR)}")
 
 
 if __name__ == "__main__":

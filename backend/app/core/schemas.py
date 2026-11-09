@@ -1,8 +1,4 @@
-"""Shared target error shapes with no submitted values or secret context.
-
-The target export uses these definitions. Runtime exception handlers must adopt
-them when implementing the target contract; importing them does not do so.
-"""
+"""Error response schemas for the v1 API contract."""
 
 from pydantic import BaseModel, ConfigDict, Field
 

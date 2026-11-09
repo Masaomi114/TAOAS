@@ -93,8 +93,7 @@ class TripRead(SQLModel):
     updated_at: datetime
 
 
-# Target v1 contract models. These do not change the running demonstration
-# endpoints; the target OpenAPI document exports them separately.
+# v1 trip schemas.
 MalaysiaTimezone = Literal["Asia/Kuala_Lumpur", "Asia/Kuching"]
 TripName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 

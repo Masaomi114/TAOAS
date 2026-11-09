@@ -31,16 +31,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List owned trips, oldest first
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List owned trips, oldest first */
         get: operations["get_api_trips"];
         put?: never;
-        /**
-         * Create an owned trip
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Create an owned trip */
         post: operations["post_api_trips"];
         delete?: never;
         options?: never;
@@ -55,24 +49,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read an owned trip
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read an owned trip */
         get: operations["get_api_trips_trip_id"];
         put?: never;
         post?: never;
-        /**
-         * Delete a trip and invalidate its owned resources
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Delete a trip and invalidate its owned resources */
         delete: operations["delete_api_trips_trip_id"];
         options?: never;
         head?: never;
-        /**
-         * Update only supplied trip fields
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Update only supplied trip fields */
         patch: operations["patch_api_trips_trip_id"];
         trace?: never;
     };
@@ -183,10 +168,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List provider settings without exposing credentials
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List provider settings without exposing credentials */
         get: operations["get_api_datasources"];
         put?: never;
         post?: never;
@@ -209,10 +191,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Choose a provider and manage encrypted write-only credentials
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Choose a provider and manage encrypted write-only credentials */
         patch: operations["patch_api_datasources_service_name"];
         trace?: never;
     };
@@ -225,10 +204,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Test the configured provider with its authorized credentials
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Test the configured provider with its authorized credentials */
         post: operations["post_api_datasources_service_name_test"];
         delete?: never;
         options?: never;
@@ -263,10 +239,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List supported scoring factors
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List supported scoring factors */
         get: operations["get_api_destination_factors"];
         put?: never;
         post?: never;
@@ -285,10 +258,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Suggest editable factor weights
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Suggest editable factor weights */
         post: operations["post_api_destination_suggest_weights"];
         delete?: never;
         options?: never;
@@ -305,10 +275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Save a destination analysis snapshot
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Save a destination analysis snapshot */
         post: operations["post_api_destination_analyze"];
         delete?: never;
         options?: never;
@@ -323,10 +290,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List saved analyses
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List saved analyses */
         get: operations["get_api_destination_trip_id_analyses"];
         put?: never;
         post?: never;
@@ -343,10 +307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read a historical analysis
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read a historical analysis */
         get: operations["get_api_destination_trip_id_analyses_analysis_id"];
         put?: never;
         post?: never;
@@ -363,10 +324,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read the latest analysis summary and staleness
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read the latest analysis summary and staleness */
         get: operations["get_api_destination_trip_id_summary"];
         put?: never;
         post?: never;
@@ -383,10 +341,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read complete daily weather from an analysis snapshot
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read complete daily weather from an analysis snapshot */
         get: operations["get_api_destination_trip_id_weather"];
         put?: never;
         post?: never;
@@ -405,10 +360,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Save a comparable destination recommendation
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Save a comparable destination recommendation */
         post: operations["post_api_destination_alternatives"];
         delete?: never;
         options?: never;
@@ -423,10 +375,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List comparisons for one analysis
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List comparisons for one analysis */
         get: operations["get_api_destination_trip_id_analyses_analysis_id_alternatives"];
         put?: never;
         post?: never;
@@ -445,10 +394,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Save a whole-party round-trip budget estimate
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Save a whole-party round-trip budget estimate */
         post: operations["post_api_budget_estimate"];
         delete?: never;
         options?: never;
@@ -463,10 +409,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read the latest saved estimate, or 404
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read the latest saved estimate, or 404 */
         get: operations["get_api_budget_trip_id"];
         put?: never;
         post?: never;
@@ -483,10 +426,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List saved budget estimates
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List saved budget estimates */
         get: operations["get_api_budget_trip_id_estimates"];
         put?: never;
         post?: never;
@@ -503,10 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read an immutable budget estimate
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read an immutable budget estimate */
         get: operations["get_api_budget_trip_id_estimates_estimate_id"];
         put?: never;
         post?: never;
@@ -523,10 +460,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List catalog attractions for an owned trip
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List catalog attractions for an owned trip */
         get: operations["get_api_itinerary_attractions"];
         put?: never;
         post?: never;
@@ -545,10 +479,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Save a new itinerary version, preserving locked items
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Save a new itinerary version, preserving locked items */
         post: operations["post_api_itinerary_generate"];
         delete?: never;
         options?: never;
@@ -563,10 +494,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read the current saved itinerary
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read the current saved itinerary */
         get: operations["get_api_itinerary_trip_id"];
         put?: never;
         post?: never;
@@ -589,10 +517,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Save an itinerary edit with version checking
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Save an itinerary edit with version checking */
         patch: operations["patch_api_itinerary_trip_id_items_item_id"];
         trace?: never;
     };
@@ -603,10 +528,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List itinerary versions
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List itinerary versions */
         get: operations["get_api_itinerary_trip_id_versions"];
         put?: never;
         post?: never;
@@ -623,10 +545,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read a historical itinerary version
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read a historical itinerary version */
         get: operations["get_api_itinerary_trip_id_versions_version"];
         put?: never;
         post?: never;
@@ -645,10 +564,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create the single journal for a trip
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Create the single journal for a trip */
         post: operations["post_api_journal"];
         delete?: never;
         options?: never;
@@ -663,10 +579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read the owned journal
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read the owned journal */
         get: operations["get_api_journal_trip_trip_id"];
         put?: never;
         post?: never;
@@ -685,10 +598,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create a private journal entry
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Create a private journal entry */
         post: operations["post_api_journal_journal_id_entries"];
         delete?: never;
         options?: never;
@@ -706,17 +616,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Delete an owned entry
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Delete an owned entry */
         delete: operations["delete_api_journal_entries_entry_id"];
         options?: never;
         head?: never;
-        /**
-         * Update supplied entry fields and reorder atomically
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Update supplied entry fields and reorder atomically */
         patch: operations["patch_api_journal_entries_entry_id"];
         trace?: never;
     };
@@ -729,10 +633,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Upload a private photo for an owned entry
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Upload a private photo for an owned entry */
         post: operations["post_api_journal_entries_entry_id_photos"];
         delete?: never;
         options?: never;
@@ -747,17 +648,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read an owned private photo
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read an owned private photo */
         get: operations["get_api_journal_photos_photo_id"];
         put?: never;
         post?: never;
-        /**
-         * Delete a private photo; published snapshots remain until revoked
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Delete a private photo; published snapshots remain until revoked */
         delete: operations["delete_api_journal_photos_photo_id"];
         options?: never;
         head?: never;
@@ -773,10 +668,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create an anonymous share of selected content snapshots
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Create an anonymous share of selected content snapshots */
         post: operations["post_api_journal_journal_id_share"];
         delete?: never;
         options?: never;
@@ -791,10 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List share management metadata without public tokens
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** List share management metadata without public tokens */
         get: operations["get_api_journal_journal_id_shares"];
         put?: never;
         post?: never;
@@ -814,10 +703,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Revoke an owned share
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Revoke an owned share */
         delete: operations["delete_api_journal_share_management_share_id"];
         options?: never;
         head?: never;
@@ -831,10 +717,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read the public content whitelist for a valid share
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read the public content whitelist for a valid share */
         get: operations["get_api_journal_shares_share_code"];
         put?: never;
         post?: never;
@@ -851,10 +734,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read a photo authorized by one live share
-         * @description Target design only. This exporter does not implement or register this operation.
-         */
+        /** Read a photo authorized by one live share */
         get: operations["get_api_journal_shares_share_code_photos_public_photo_id"];
         put?: never;
         post?: never;
@@ -1068,7 +948,7 @@ export interface components {
         };
         /**
          * AnalysisSnapshot
-         * @description Immutable target analysis; none of these fields implies persistence exists today.
+         * @description Destination analysis with immutable inputs and data provenance.
          */
         AnalysisSnapshot: {
             /** Analysis Id */
@@ -1941,7 +1821,7 @@ export interface components {
         };
         /**
          * ItinerarySnapshot
-         * @description Target v1 saved result, separate from the running demonstration DTO.
+         * @description Versioned itinerary with local times and an input snapshot.
          */
         ItinerarySnapshot: {
             /** Trip Id */

@@ -1,4 +1,4 @@
-"""Validate the target budget contract without pretending to save estimates."""
+"""Budget snapshot validation and monetary consistency checks."""
 
 from copy import deepcopy
 from typing import Any
