@@ -1,5 +1,11 @@
 # TAOAS 后端：Oracle 11g 使用说明
 
+后续后端功能开发、联调和数据库验收统一使用 **Oracle 11g**，MySQL 适配已取消。
+开发使用 `TAOAS_DEV`，数据库集成测试使用独立的 `TAOAS_TEST`。
+新增模型、查询和迁移必须在 Oracle 11g 上验证；现有 SQLite 测试仅用于回归检查，
+不能代替 Oracle 验收。本文后半部分保留的 SQLite/PostgreSQL 说明属于早期版本参考，
+不再作为新功能的开发环境配置。日常开发请使用下面的 Oracle 启动流程。
+
 Oracle 支持基于 `v0.1.0-ea`（`d2ece8376aa2bb016f64eede6fb3d8db5acdf54a`）。
 保留 FastAPI、同步 SQLModel/SQLAlchemy、Alembic 和原有 HTTP API；React/Vite
 前端与 Android 只访问 FastAPI，不能持有数据库密码或直接连接 Oracle。
