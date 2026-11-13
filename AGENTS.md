@@ -15,6 +15,13 @@ These rules apply to all contributors and coding agents across this repository.
 10. Keep code beginner-readable: type hints, docstrings, no clever tricks.
 11. Modules reach outside services only through app.integrations (get_weather_provider etc.). Never call an external API directly from a module.
 
+## Backend database policy
+
+- Oracle 11g is the sole database target for backend feature development, integration and acceptance. MySQL adaptation has been cancelled; do not add MySQL drivers, migrations or compatibility code.
+- Use the existing Oracle Thick-mode connection setup and Alembic migrations. Develop against `TAOAS_DEV`; run database integration tests against the separate `TAOAS_TEST` schema.
+- New models, queries and migrations must work on Oracle 11g. Verify database changes on Oracle before treating them as ready for integration.
+- Existing SQLite tests and legacy packaging support remain regression infrastructure, not alternative development targets. Passing SQLite tests alone does not establish Oracle compatibility.
+
 ## Frontend rules
 
 These rules apply to everything in `frontend/`. See [frontend/README.md](frontend/README.md) for how to follow them.

@@ -50,6 +50,11 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Development
 
+Backend development targets **Oracle 11g only**. MySQL adaptation has been
+cancelled. Follow the Oracle setup in [backend/README.md](backend/README.md)
+and use `start-dev.cmd` for daily development. Database changes must be
+verified on Oracle; existing SQLite tests serve only as regression checks.
+
 See [the backend setup guide](backend/README.md) to install dependencies, start
 the API, and run tests. See [the frontend guide](frontend/README.md) to run the
 web app (React + TypeScript) and build your module page. GitHub Actions runs
