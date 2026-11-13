@@ -1,5 +1,7 @@
 # Itinerary API contract
 
+> Current implementation reference. The [agreed target contract](v1/itinerary.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `/api/itinerary` builds a day-by-day plan for a trip and checks it for
 conflicts. Every endpoint below uses `Depends(get_current_user)` from
 `app.core.auth` and looks up the trip with

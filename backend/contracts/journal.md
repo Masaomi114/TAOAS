@@ -1,5 +1,7 @@
 # Journal API contract
 
+> Current implementation reference. The [agreed target contract](v1/journal.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+
 `/api/journal` stores a travel journal for each trip and lets the user share
 selected entries. Every endpoint below uses `Depends(get_current_user)` from
 `app.core.auth`. Without login they return 401. Endpoints that take a

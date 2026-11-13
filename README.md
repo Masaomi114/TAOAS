@@ -1,5 +1,8 @@
 # TAOAS — Travel All-in-One Assistant System
 
+The full team's [target API contract v1](backend/contracts/v1/README.md) includes
+the agreed business rules, module schemas, OpenAPI design and contract tests.
+
 TAOAS helps you plan a trip in one place: choose and score a destination,
 estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and

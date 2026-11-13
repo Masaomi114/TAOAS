@@ -330,6 +330,12 @@ SQLAlchemy 2.1 默认将 NCLOB 作为可扩展 NVARCHAR 输入。在 11g 上，L
 
 # TAOAS backend
 
+The agreed [target API contract v1](contracts/v1/README.md) covers all team
+modules, shared interfaces, snapshot schemas and implementation acceptance rules.
+Its [OpenAPI design](contracts/v1/openapi.json) is separate from the current
+running application's `contracts/openapi.json`. Regenerate the design with
+`python scripts/export_target_openapi.py`; use `--check` to detect stale exports.
+
 Travel All-in-One Assistant System is a university group project. This starter
 uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. A temporary
 development login and user accounts are available; real authentication will be
