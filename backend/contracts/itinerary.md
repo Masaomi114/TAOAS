@@ -1,6 +1,6 @@
 # Itinerary API contract
 
-> Current implementation reference. The [agreed target contract](v1/itinerary.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/itinerary.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
 
 `/api/itinerary` builds a day-by-day plan for a trip and checks it for
 conflicts. Every endpoint below uses `Depends(get_current_user)` from
@@ -101,18 +101,9 @@ be empty, in which case the service chooses the attractions.
   what `GET` returns.
 - The stub does not create tables.
 
-## Open questions for review
+## Target implementation
 
-- Please confirm the status fields `attraction.opening_hours_status` (next to
-  `opening_hours`) and `travel_time_status` (next to
-  `travel_time_from_previous_min`; it may also be `"not_applicable"` for the
-  first item of a day).
-- Where does the attraction list come from (the destination module, an
-  external places API, or a table owned by this module)? This decides the
-  format of `attraction_id`.
-- Should `GET /{trip_id}` return 404 before an itinerary has been generated?
-- Should `/generate` keep `locked` items from the previous version in place?
-- Is 4 the right limit for `too_many_activities`, and should it depend on
-  visit length instead?
-- Should moving an item to a day with an empty time slot also pick a new
-  `start_time` automatically?
+The earlier open questions are resolved in [v1 decisions](v1/decisions.md).
+Use the [module target contract](v1/itinerary.md) for new implementation and
+acceptance; the runtime behavior described above remains unchanged until the
+coordinated endpoint transition.

@@ -1,6 +1,6 @@
 # Integrations interface (Python)
 
-> Current implementation reference. The [agreed target contract](v1/shared.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/shared.md) defines the implementation target alongside this runtime reference. Target HTTP operations still require implementation where marked.
 
 `app/integrations/` is the **only** way TAOAS reaches outside services (AGENTS.md
 rule 11). It is not an HTTP API: modules call these Python functions from their
@@ -66,6 +66,7 @@ service is cleared whenever its setting changes.
 ```python
 from app.integrations.base import ExternalServiceError
 from app.integrations.registry import get_geocoding_provider, get_weather_provider
+from app.destination.schemas import WeatherSummary
 
 
 def load_weather(session, trip):

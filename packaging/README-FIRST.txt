@@ -32,7 +32,9 @@ DEMO DATA
 START OVER (RESET)
   Close TAOAS, open a Command Prompt in the TAOAS folder and run:
     TAOAS.exe --reset-data
-  Type YES to confirm. This deletes all trips and settings on this computer.
+  Type YES to confirm. This deletes the local TAOAS data folder, including
+  its default SQLite trips and settings. It does not delete an external
+  Oracle database configured separately.
 
 OTHER OPTIONS
   TAOAS.exe --no-browser    start without opening the browser

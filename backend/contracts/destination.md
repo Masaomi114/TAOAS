@@ -1,6 +1,6 @@
 # Destination API contract
 
-> Current implementation reference. The [agreed target contract](v1/destination.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/destination.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
 
 `/api/destination` scores a trip's destination and suggests better ones. Every
 endpoint below uses `Depends(get_current_user)` from `app.core.auth`. Endpoints
@@ -65,9 +65,10 @@ sorted from highest to lowest. When none is higher, the list is empty and
 `DestinationSummary`: `trip_id`, `destination` and `interests` (from the trip),
 and `weather_summary` and `weather_summary_status` (as above).
 
-Status fields follow AGENTS.md rule 5: a value that may be unavailable has a
-sibling field `<field>_status` on the same object. Each item in `factors` is
-one value, so it keeps its own `status` field.
+These are the existing runtime fields. The older response has no
+`total_score_status` or `original_score_status`, and factor items use `status`.
+The separate v1 DTOs add the explicit sibling statuses required for target
+responses; do not mistake the older field set for full target compliance.
 
 ## Public functions in `app.destination.service`
 
@@ -90,15 +91,9 @@ one value, so it keeps its own `status` field.
   value uses the source `"Example data (stub)"`.
 - Nothing is stored. The stub does not create tables.
 
-## Open questions for review
+## Target implementation
 
-- Please confirm the status fields: `weather_summary_status` (next to
-  `weather_summary`) and `factors[].status`.
-- Should the list of factor names be fixed (an enum) or stay free text?
-- Should `analyze` results be saved in a `dest_` table, so that
-  `/alternatives` reuses the latest `total_score` instead of computing it again?
-- How should we choose candidate destinations for `/alternatives`, and how
-  many should we return at most?
-- Which weather and news providers should we use, and how should a source be
-  marked `verified`?
-- Should duplicate factor names in `/analyze` be rejected with 422?
+The earlier open questions are resolved in [v1 decisions](v1/decisions.md).
+Use the [module target contract](v1/destination.md) for new implementation and
+acceptance; the runtime behavior described above remains unchanged until the
+coordinated endpoint transition.

@@ -24,22 +24,34 @@ on macOS and Linux.
 
 ```powershell
 cd frontend
-npm install
+npm ci
 ```
 
 This creates the `node_modules` folder. Never commit it (it is in `.gitignore`).
 
-## 3. Start the app — two terminals
+## 3. Start the app with Oracle
 
-The frontend needs the backend running at the same time.
+The frontend needs the backend running at the same time. Complete the
+[Oracle backend setup](../backend/README.md) first, including the Oracle
+Client, `TAOAS_DEV` account and backend dependencies. From the repository root:
+
+```powershell
+.\start-dev.cmd
+```
+
+This prompts for the development password, applies Alembic migrations and
+starts FastAPI and Vite together. Ctrl+C stops both. It does not seed demo data.
+Use `start-dev.cmd --configure` when the saved connection parameters change.
+
+For separate terminals after that setup:
 
 **Terminal 1 — backend** (see [the backend guide](../backend/README.md) for the
-first-time setup, including `backend/.env` with `FAKE_AUTH=true`):
+first-time setup and Oracle Client environment variables):
 
 ```powershell
 cd backend
-.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m scripts.oracle_setup migrate
+.\.venv\Scripts\python.exe -m scripts.oracle_setup serve
 ```
 
 **Terminal 2 — frontend:**
