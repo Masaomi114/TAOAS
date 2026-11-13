@@ -9,6 +9,24 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 
 ## [Unreleased]
 
+### Added
+
+- Oracle 11g Thick-mode support, portable storage types and sequence-backed
+  keys for the three existing tables; Oracle setup, seed and acceptance-test helpers.
+- `start-dev.cmd` starts migrations, FastAPI and Vite in one console with a
+  prompted development password.
+- Separate target API contracts in `backend/contracts/v1/`, target Pydantic
+  models, reproducible target OpenAPI and frontend types, and schema tests.
+  Business persistence, photo storage, anonymous sharing and real login remain pending.
+
+### Changed
+
+- Backend feature development and acceptance now target Oracle 11g only:
+  `TAOAS_DEV` for development and `TAOAS_TEST` for integration tests. MySQL
+  adaptation is cancelled; SQLite/PostgreSQL remain legacy regression coverage.
+- Development, migration, demo and database-design documentation now distinguish
+  the running stub APIs, target contracts and historical v0.1.0 EA packaging.
+
 ## [0.1.0-ea] – v0.1.0 EA (Early Access)
 
 The "foundation" milestone. **EA (Early Access) means the foundation is

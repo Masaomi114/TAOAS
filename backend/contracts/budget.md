@@ -1,6 +1,6 @@
 # Budget API contract
 
-> Current implementation reference. The [agreed target contract](v1/budget.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/budget.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
 
 `/api/budget` estimates trip costs and compares them with the trip budget.
 Every endpoint below uses `Depends(get_current_user)` from `app.core.auth` and
@@ -49,7 +49,9 @@ The service must always follow these rules:
 - A price entered by the user is used exactly, with `is_estimate: false` and
   `source: "user_input"`. Any other amount has `is_estimate: true` and names
   its `source` (AGENTS.md rule 6).
-- All amounts use the trip's currency. Amounts are rounded to 2 decimals.
+- All amounts use the trip's currency. The current service uses Python `round`
+  for calculated accommodation and totals; a user-entered transport amount is
+  preserved as submitted. Decimal HALF_UP rules belong to the separate v1 target.
 
 ## Public functions in `app.budget.service`
 
@@ -72,15 +74,9 @@ The service must always follow these rules:
   default prices every time, so prices the user entered earlier are not kept.
 - Nothing is stored. The stub does not create tables.
 
-## Open questions for review
+## Target implementation
 
-- Please confirm the status field `accommodation.location_status` (next to
-  `accommodation.location`).
-- Is `transport_price` the total for all travellers and both directions (the
-  current assumption), or a price per person?
-- Should accommodation cost depend on the number of travellers (rooms needed)?
-- What should the default transport mode be when none is given?
-- How should prices be converted when the price source uses a different
-  currency from the trip?
-- Should `GET /{trip_id}` return 404 when no estimate has been saved yet,
-  instead of calculating one?
+The earlier open questions are resolved in [v1 decisions](v1/decisions.md).
+Use the [module target contract](v1/budget.md) for new implementation and
+acceptance; the runtime behavior described above remains unchanged until the
+coordinated endpoint transition.

@@ -33,7 +33,9 @@ demo. Path B is for developers who want to run the code itself.
 5. **Switch to real weather and places:** in the app, open the account menu
    (top right), choose **Data Sources**, and set **Weather** and **Places**
    (geocoding) to **Open-Meteo**. Press **Test connection** on each; both
-   should report success. Open-Meteo is free and needs no API key.
+   should report success. Open-Meteo is free and needs no API key. This tests
+   the integration provider; the destination page still displays fixed stub
+   weather until its service is connected to that provider.
 6. Open the Langkawi trip and check that its pages load.
 
 Data is stored in `%LOCALAPPDATA%\TAOAS` (`taoas.db`, `.env`, `logs\`). To
@@ -41,40 +43,41 @@ start over, close TAOAS and run `TAOAS.exe --reset-data`, then type `YES`.
 
 ## B. From source (developers)
 
-Needs Git, Python 3.11 or newer and Node.js LTS. In PowerShell:
+Source development uses Oracle 11g, a compatible Oracle Client, Python and
+Node.js. Clone the development branch:
 
 ```powershell
-git clone https://github.com/Masaomi114/TAOAS.git
-cd TAOAS\backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-python -m scripts.seed_demo
-python -m uvicorn app.main:app --reload
+git clone --branch dev https://github.com/Masaomi114/TAOAS.git
+cd TAOAS
 ```
 
-In a second PowerShell window:
+Follow the [backend setup guide](../backend/README.md) to install dependencies,
+inspect the Oracle connection and prepare `TAOAS_DEV` (and the separate
+`TAOAS_TEST` for acceptance). Install the frontend packages with `npm ci` in
+`frontend/`. Do not overwrite an existing `.env` or use the example SQLite
+URL as the development database.
+
+From the repository root, run:
 
 ```powershell
-cd TAOAS\frontend
-npm ci
-npm run dev
+.\start-dev.cmd
 ```
 
-Open <http://localhost:5173>. The seed script and the Data Sources steps
-(A.4 and A.5) work the same way; use `python -m scripts.seed_demo --reset`
-to delete the test user's trips and add the demo trips again.
+It prompts for the development password, migrates Oracle, starts both services
+and opens <http://localhost:5173>. Ctrl+C stops both services.
+For demo trips, use the backend guide's `scripts.oracle_setup seed` flow in a
+second terminal with the same Client configuration; it explicitly targets
+`TAOAS_DEV` without a reset. Refresh the trips list afterwards.
 
-To run the same single program as the Windows app from source, build the
-frontend once (`npm run build` in `frontend/`), then in `backend/` run
-`python -m app.launcher`. It uses the data folder in `%LOCALAPPDATA%\TAOAS`,
-not `backend/taoas.db`.
+The release launcher in path A has a separate local data directory and defaults
+to SQLite. It is retained for the historical demo and is not the Oracle
+feature-development or acceptance environment.
 
 ## If the network blocks outside services
 
 Some campus or venue networks block Open-Meteo. Signs: **Test connection**
-fails, or weather shows as "unavailable".
+fails. The current fixed-weather destination stub does not reflect provider
+failures; use the connection-test result to check connectivity.
 
 1. Open **Data Sources** and switch **Weather** and **Places** back to
    **Mock data**. The change applies at once, without restarting.

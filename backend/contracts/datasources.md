@@ -1,6 +1,6 @@
 # Data sources API contract
 
-> Current implementation reference. The [agreed target contract](v1/shared.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/shared.md) defines the implementation target alongside this runtime reference. Target HTTP operations still require implementation where marked.
 
 `/api/datasources` lets the integration lead choose which provider each outside
 service uses, save API keys and test connections. It is infrastructure owned by

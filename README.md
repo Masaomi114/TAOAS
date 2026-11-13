@@ -10,7 +10,9 @@ a React + TypeScript frontend.
 
 **Current version: v0.1.0 EA (Early Access)**, the "foundation" release. The
 app, the shared trips API, the data-source layer and the Windows app are
-ready; the four module features still return example (stub) data. See the
+ready; the four module features still return example (stub) data. The `dev`
+branch additionally contains Oracle 11g support and the target v1 contracts;
+these changes do not mean the original release zip contains them. See the
 [changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.1.0-ea.md).
 
 ## Download the Windows app
@@ -43,9 +45,11 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 - [Backend README](backend/README.md): set up, run and test the API.
 - [Frontend README](frontend/README.md): run the web app and build your module page.
-- [API contracts](backend/contracts/): each module's endpoints and public functions
-  (v1 is a draft under team review and may still change).
-- [Database design draft](backend/docs/database-design.md): proposed tables for each module.
+- [API contract index](backend/contracts/README.md): current running interfaces
+  and the separate [target v1 design](backend/contracts/v1/README.md).
+- [Database design guide](backend/docs/database-design.md): existing tables and
+  storage requirements for the target contracts; proposed business tables are not implemented.
+- [Documentation audit](docs/documentation-audit.md): reviewed documents, code evidence and remaining implementation gaps.
 - [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
 - [Packaging](packaging/README.md): how the Windows app is built and released.
 - [Changelog](CHANGELOG.md) and [release notes](docs/releases/).
@@ -100,3 +104,6 @@ Do not import `users.models` or query its table from other modules. See the
 
 Run `python -m pytest` from `backend/`. Tests use a separate temporary SQLite
 database per test, including startup seeding, and never use local `taoas.db`.
+Optional database integration tests use separate test databases. Follow the
+backend guide to run Oracle acceptance tests against `TAOAS_TEST`; the default
+regression suite alone does not verify a live Oracle connection.

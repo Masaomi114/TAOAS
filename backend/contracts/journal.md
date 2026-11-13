@@ -1,6 +1,6 @@
 # Journal API contract
 
-> Current implementation reference. The [agreed target contract](v1/journal.md) supersedes the open questions below. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [agreed target contract](v1/journal.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
 
 `/api/journal` stores a travel journal for each trip and lets the user share
 selected entries. Every endpoint below uses `Depends(get_current_user)` from
@@ -17,8 +17,11 @@ missing trip or another user's trip returns 404 `{"detail": "Trip not found"}`.
 | `PATCH /api/journal/entries/{entry_id}` | `EntryUpdate` | 200, `EntryRead`; 404 if entry not found |
 | `POST /api/journal/{journal_id}/share` | `ShareRequest` | 201, `ShareRead`; 404 if journal or any selected entry not found |
 
-A journal or entry that belongs to another user's trip must return 404, the
-same as a missing one. All schemas are in `app/journal/schemas.py`.
+The target ownership requirement is that a journal or entry belonging to
+another user returns 404. The current stub only checks trip ownership on
+create/read-by-trip routes; ID-only entry/share helpers use fixed example IDs
+and do not enforce a persisted ownership chain. They are not production
+authorization implementations. All schemas are in `app/journal/schemas.py`.
 Field-level descriptions and examples are also in [openapi.json](openapi.json)
 and at `/docs`.
 
@@ -73,21 +76,18 @@ IDs** and forgets every change after each request:
 - `POST /{journal_id}/share` accepts entries 1, 2 and 3 and always returns
   `share_id: "share-example-1"`.
 
-**Real now:** login and trip checks (401/404), validation (422), and the
-"only selected entries are shared" rule. Frontend code and contract tests
+**Real now:** login checks, trip checks on create/read-by-trip routes, validation
+(422), and the "only selected entries are shared" rule. Frontend code and contract tests
 should always use IDs taken from earlier responses, never hard-coded IDs.
+The current share response contains owner `EntryRead` objects, including notes,
+and there is no anonymous read/revoke endpoint. The v1 public whitelist and
+revocable snapshots are still targets, not guarantees of this stub.
 The journal has no external data, so none of its fields use the
 `"unavailable"` status. The stub does not create tables.
 
-## Open questions for review
+## Target implementation
 
-- One journal per trip, or several? If one, should a second `POST` return
-  409 Conflict?
-- How are photos uploaded? `photo_paths` assumes files are uploaded
-  separately and only their paths are stored here.
-- Should creating a share also set `is_shared: true` on the saved entries, or
-  only on the copies in the share?
-- Who can see a share: anyone with the `share_id`, or only logged-in users?
-  Do we need an endpoint to read or delete a share?
-- When an entry's `order` changes, should the service renumber the other
-  entries automatically?
+The earlier open questions are resolved in [v1 decisions](v1/decisions.md).
+Use the [module target contract](v1/journal.md) for new implementation and
+acceptance; the runtime behavior described above remains unchanged until the
+coordinated endpoint transition.
