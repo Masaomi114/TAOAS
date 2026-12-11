@@ -64,19 +64,46 @@
   margin: 0;
 }
 
-.date {
+.dateControl {
+  display: flex;
+  align-items: center;
+}
+
+.dateText {
+  flex: 1;
+  width: auto;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
   min-height: 34px;
 }
 
-/* Make the browser's calendar icon quiet; color-scheme keeps it readable in dark mode. */
-.date::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
+.datePickerTrigger {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--hit-target);
+  height: var(--hit-target);
+  color: var(--color-secondary-label);
+}
+
+.datePickerOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.date::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.85;
+.datePickerOverlay::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.datePickerOverlay:disabled {
+  cursor: not-allowed;
 }
 
 .hint {
