@@ -80,7 +80,7 @@ def test_suggest_weights_uses_factor_analysis_and_returns_normalized_suggestions
         "natural_attractions", "cultural_sites", "weather", "safety_news"
     ]
     assert [item.suggested_weight for item in result.factors] == [0.4, 0.3, 0.2, 0.1]
-    assert sum(item.suggested_weight for item in result.factors) == 1
+    assert sum(item.suggested_weight for item in result.factors) == pytest.approx(1)
     assert result.factors[0].matched_keywords == ["nature"]
     system_prompt = provider.messages[0].content
     assert "seasonal natural phenomena and landscapes" in system_prompt
