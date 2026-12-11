@@ -4,6 +4,7 @@ These tests check the API contract, not the example values, so they must keep
 passing after the stub logic in app/destination/service.py is replaced.
 """
 
+import json
 from typing import Any
 
 import pytest
@@ -15,7 +16,10 @@ from app.destination.schemas import (
     AnalyzeResponse,
     DestinationSummary,
     SuggestWeightsResponse,
+    FactorCatalog,
 )
+from app.destination import service
+from app.integrations.base import ExternalServiceError
 from app.destination.service import (
     NO_BETTER_ALTERNATIVE_MESSAGE,
     build_alternatives_response,
@@ -42,19 +46,80 @@ def check_weather(result: AnalyzeResponse | DestinationSummary) -> None:
 # ----- POST /suggest-weights -----
 
 
-def test_suggest_weights(client: TestClient) -> None:
-    """Suggested weights are between 0 and 1 and sum to 1."""
+class FakeWeightProvider:
+    """Return controlled JSON while capturing the factors sent in the prompt."""
+
+    response = json.dumps({
+        "factors": [
+            {"name": "natural_attractions", "category": "natural", "suggested_weight": 0.4, "matched_keywords": ["nature", "invented"]},
+            {"name": "cultural_sites", "category": "cultural", "suggested_weight": 0.3, "matched_keywords": ["culture"]},
+            {"name": "weather", "category": "weather", "suggested_weight": 0.2, "matched_keywords": ["rain"]},
+            {"name": "safety_news", "category": "news", "suggested_weight": 0.1, "matched_keywords": ["safety"]},
+        ]
+    })
+
+    def complete(self, messages, **kwargs) -> str:
+        self.messages = messages
+        assert kwargs["response_format"] == "json_object"
+        return self.response
+
+
+def test_suggest_weights_uses_factor_analysis_and_returns_normalized_suggestions(
+    client: TestClient, monkeypatch
+) -> None:
+    provider = FakeWeightProvider()
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
     response = client.post(
         "/api/destination/suggest-weights",
-        json={"request_text": "I love nature and hiking, and I want to avoid rain."},
+        json={"request_text": "Penang, 3 days, nature and food, avoid rain"},
     )
 
     assert response.status_code == 200
     result = assert_matches_schema(response.json(), SuggestWeightsResponse)
-    assert result.factors
-    assert abs(sum(f.suggested_weight for f in result.factors) - 1) <= 0.01
-    names = [factor.name for factor in result.factors]
-    assert len(names) == len(set(names))
+    assert [item.name for item in result.factors] == [
+        "natural_attractions", "cultural_sites", "weather", "safety_news"
+    ]
+    assert [item.suggested_weight for item in result.factors] == [0.4, 0.3, 0.2, 0.1]
+    assert sum(item.suggested_weight for item in result.factors) == 1
+    assert result.factors[0].matched_keywords == ["nature"]
+    system_prompt = provider.messages[0].content
+    assert "seasonal natural phenomena and landscapes" in system_prompt
+    assert "local culture, heritage, festivals and special holidays" in system_prompt
+    assert "war, armed conflict" in system_prompt
+    assert "keep weather separate" in system_prompt
+
+
+def test_suggest_weights_normalizes_model_values_to_total_one(
+    client: TestClient, monkeypatch
+) -> None:
+    provider = FakeWeightProvider()
+    provider.response = json.dumps({
+        "factors": [
+            {"name": "natural_attractions", "category": "natural", "suggested_weight": 0.5, "matched_keywords": []},
+            {"name": "cultural_sites", "category": "cultural", "suggested_weight": 0.25, "matched_keywords": []},
+            {"name": "weather", "category": "weather", "suggested_weight": 0.15, "matched_keywords": []},
+            {"name": "safety_news", "category": "news", "suggested_weight": 0.05, "matched_keywords": []},
+        ]
+    })
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+    response = client.post("/api/destination/suggest-weights", json={"request_text": "Trip"})
+    result = assert_matches_schema(response.json(), SuggestWeightsResponse)
+    assert sum(item.suggested_weight for item in result.factors) == 1
+    assert result.factors[0].suggested_weight == 0.53
+
+
+def test_suggest_weights_reports_provider_failure_as_503(
+    client: TestClient, monkeypatch
+) -> None:
+    def fail():
+        raise ExternalServiceError("DeepSeek", "API key is not configured")
+
+    monkeypatch.setattr(service, "get_language_provider", fail)
+    response = client.post(
+        "/api/destination/suggest-weights", json={"request_text": "Trip to Penang"}
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "API key is not configured"
 
 
 def test_suggest_weights_rejects_empty_text(client: TestClient) -> None:
@@ -212,8 +277,40 @@ def test_other_users_trip_returns_404(
 def test_endpoints_require_login(client: TestClient, logged_out: None) -> None:
     """Without login every endpoint except ping returns 401."""
     requests = trip_requests(1) + [
-        ("POST", "/api/destination/suggest-weights", {"request_text": "nature"})
+        ("POST", "/api/destination/suggest-weights", {"request_text": "nature"}),
+        ("GET", "/api/destination/factors", None),
     ]
     for method, url, body in requests:
         assert client.request(method, url, json=body).status_code == 401, url
     assert client.get("/api/destination/ping").status_code == 200
+
+
+# ----- GET /factors -----
+
+
+def test_factor_catalog(client: TestClient) -> None:
+    """The factor catalog follows the v1 contract."""
+    response = client.get("/api/destination/factors")
+
+    assert response.status_code == 200
+    result = assert_matches_schema(response.json(), FactorCatalog)
+
+    assert result.algorithm_version == "weighted-v1"
+
+    expected_factors = {
+        "natural_attractions": "natural",
+        "cultural_sites": "cultural",
+        "weather": "weather",
+        "safety_news": "news",
+    }
+
+    assert len(result.factors) == 4
+
+    for factor in result.factors:
+        assert factor.name in expected_factors
+        assert factor.category == expected_factors[factor.name]
+        assert factor.default_weight == 0.25
+        assert factor.description.strip()
+        assert factor.supported is False
+
+    assert abs(sum(f.default_weight for f in result.factors) - 1.0) < 1e-8

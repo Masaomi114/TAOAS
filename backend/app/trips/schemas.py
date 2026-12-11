@@ -12,6 +12,7 @@ from app.core.contract_types import (
     PositiveId,
     UtcDatetime,
 )
+from app.trips.destinations import resolve_destination_timezone
 
 END_BEFORE_START_MESSAGE = "end_date must not be before start_date"
 
@@ -125,9 +126,15 @@ class TripContractCreate(_TripContractModel):
 
     @model_validator(mode="after")
     def check_contract_dates(self) -> Self:
-        """Allow same-day travel and reject dates in reverse order."""
+        """Resolve supported destination timezone and validate the date range."""
         if self.end_date < self.start_date:
             raise ValueError(END_BEFORE_START_MESSAGE)
+        catalog_timezone = resolve_destination_timezone(self.destination)
+        if catalog_timezone is None:
+            raise ValueError("destination is not in the supported Malaysian catalog")
+        if self.timezone is not None and self.timezone != catalog_timezone:
+            raise ValueError("timezone must match the destination catalog")
+        self.timezone = catalog_timezone
         return self
 
 
@@ -157,6 +164,13 @@ class TripContractUpdate(_TripContractModel):
             and self.end_date < self.start_date
         ):
             raise ValueError(END_BEFORE_START_MESSAGE)
+        if self.destination is not None:
+            catalog_timezone = resolve_destination_timezone(self.destination)
+            if catalog_timezone is None:
+                raise ValueError("destination is not in the supported Malaysian catalog")
+            if self.timezone is not None and self.timezone != catalog_timezone:
+                raise ValueError("timezone must match the destination catalog")
+            self.timezone = catalog_timezone
         return self
 
 
@@ -185,6 +199,8 @@ class TripInputSnapshot(_TripContractModel):
         """A saved input must describe a valid date interval."""
         if self.end_date < self.start_date:
             raise ValueError(END_BEFORE_START_MESSAGE)
+        if resolve_destination_timezone(self.destination) is None:
+            raise ValueError("destination is not in the supported Malaysian catalog")
         return self
 
 

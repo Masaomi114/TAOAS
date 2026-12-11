@@ -221,6 +221,48 @@
         }
       }
     },
+    "/api/destination/translate": {
+      "post": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Translate Display",
+        "description": "Translate displayed user-authored text without changing analysis input.",
+        "operationId": "translate_display_api_destination_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationTranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationTranslationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/destination/ping": {
       "get": {
         "tags": [
@@ -236,6 +278,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/app__destination__schemas__PingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/destination/factors": {
+      "get": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Get Factors",
+        "description": "Return the destination scoring factor catalog.",
+        "operationId": "get_factors_api_destination_factors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorCatalog"
                 }
               }
             }
@@ -268,6 +332,132 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuggestWeightsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/destination/consult": {
+      "post": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Consult",
+        "description": "Answer an independent consultation without creating or saving a trip.",
+        "operationId": "consult_api_destination_consult_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationConsultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationConsultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/destination/consult/recalculate": {
+      "post": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Recalculate Consultation",
+        "description": "Recalculate a consultation after the user removes low-scoring goals.",
+        "operationId": "recalculate_consultation_api_destination_consult_recalculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationScoreRecalculationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationScoreRecalculationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/destination/consult/alternatives": {
+      "post": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Consult Alternatives",
+        "description": "Suggest stateless, score-improving trip changes without editing goals.",
+        "operationId": "consult_alternatives_api_destination_consult_alternatives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationAlternativePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationAlternativePlanResponse"
                 }
               }
             }
@@ -2036,6 +2226,747 @@
         "title": "DataSourceUpdate",
         "description": "Body of PATCH /api/datasources/{service}. Every field is optional."
       },
+      "DestinationAlternativeGoalScore": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "original_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Score"
+          },
+          "proposed_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Score"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "original_score",
+          "proposed_score"
+        ],
+        "title": "DestinationAlternativeGoalScore",
+        "description": "A goal's original and proposed score, calculated by the backend."
+      },
+      "DestinationAlternativePlan": {
+        "properties": {
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "focus_goal": {
+            "type": "string",
+            "title": "Focus Goal"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "improvements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Improvements"
+          },
+          "tradeoffs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tradeoffs"
+          },
+          "goal_score_changes": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationAlternativeGoalScore"
+            },
+            "type": "array",
+            "title": "Goal Score Changes"
+          },
+          "goal_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Goal Analyses"
+          },
+          "factor_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "title": "Factor Analyses"
+          },
+          "overall_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score"
+          },
+          "overall_score_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "destination",
+          "focus_goal",
+          "start_date",
+          "end_date",
+          "changes",
+          "improvements",
+          "tradeoffs",
+          "goal_score_changes",
+          "goal_analyses",
+          "factor_analyses",
+          "overall_score"
+        ],
+        "title": "DestinationAlternativePlan",
+        "description": "A complete proposal with backend-calculated goal and overall scores."
+      },
+      "DestinationAlternativePlanRequest": {
+        "properties": {
+          "trip_info": {
+            "$ref": "#/components/schemas/DestinationTripInfoDraft"
+          },
+          "goal_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Goal Analyses"
+          },
+          "factor_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Factor Analyses"
+          },
+          "allow_destination_changes": {
+            "type": "boolean",
+            "title": "Allow Destination Changes",
+            "default": false
+          },
+          "focus_goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Focus Goals"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "zh"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_info",
+          "goal_analyses"
+        ],
+        "title": "DestinationAlternativePlanRequest",
+        "description": "Ask for complete, score-improving plans without changing user goals."
+      },
+      "DestinationAlternativePlanResponse": {
+        "properties": {
+          "original_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Score"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationAlternativePlan"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Plans"
+          },
+          "unresolved_low_score_goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Unresolved Low Score Goals"
+          },
+          "destination_search_available": {
+            "type": "boolean",
+            "title": "Destination Search Available"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_score",
+          "plans",
+          "destination_search_available",
+          "message"
+        ],
+        "title": "DestinationAlternativePlanResponse",
+        "description": "Better complete plans, or a prompt to widen the search."
+      },
+      "DestinationConsultMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "DestinationConsultMessage",
+        "description": "One user or assistant message kept in the current browser session."
+      },
+      "DestinationConsultRequest": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationConsultMessage"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Messages"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "planning"
+            ],
+            "title": "Mode",
+            "description": "Free conversation answers one travel question; planning mode runs goal confirmation and suitability analysis.",
+            "default": "planning"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "zh"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "Optional response language. If omitted, the latest user message determines it."
+          },
+          "nationality_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality Country",
+            "description": "Traveller's nationality country, supplied by the planning form when known."
+          },
+          "selected_factors": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "weather",
+                "safety_news"
+              ]
+            },
+            "type": "array",
+            "title": "Selected Factors",
+            "description": "Optional standalone factors to include in the final arithmetic mean."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "DestinationConsultRequest",
+        "description": "The current conversation; it is processed without being stored."
+      },
+      "DestinationConsultResponse": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Reply"
+          },
+          "trip_info": {
+            "$ref": "#/components/schemas/DestinationTripInfoDraft"
+          },
+          "goal_status": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "needs_clarification",
+              "ready_for_confirmation",
+              "confirmed"
+            ],
+            "title": "Goal Status",
+            "description": "Whether natural-language trip goals need clarification or user confirmation.",
+            "default": "not_applicable"
+          },
+          "goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Goals",
+            "description": "Separate user-stated goals; these are not scored before confirmation."
+          },
+          "analysis_status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "needs_goal_disposition",
+              "complete"
+            ],
+            "title": "Analysis Status",
+            "default": "not_started"
+          },
+          "goal_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Goal Analyses"
+          },
+          "factor_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Factor Analyses"
+          },
+          "overall_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reply",
+          "trip_info"
+        ],
+        "title": "DestinationConsultResponse",
+        "description": "A reply, parsed goal confirmation state, and an unpersisted trip draft."
+      },
+      "DestinationFactorEvaluation": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "weather",
+              "safety_news"
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Explanation"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "is_estimate": {
+            "type": "boolean",
+            "title": "Is Estimate",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "explanation"
+        ],
+        "title": "DestinationFactorEvaluation",
+        "description": "A selected standalone weather or current-affairs score."
+      },
+      "DestinationFactorWeights": {
+        "properties": {
+          "natural": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Natural"
+          },
+          "cultural": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cultural"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "natural",
+          "cultural"
+        ],
+        "title": "DestinationFactorWeights",
+        "description": "Locked natural and cultural weights used for every confirmed goal."
+      },
+      "DestinationGoalAnalysis": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Goal"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scored",
+              "unanalyzable",
+              "unanalyzable_kept"
+            ],
+            "title": "Status"
+          },
+          "natural_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natural Score"
+          },
+          "cultural_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cultural Score"
+          },
+          "factor_weights": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DestinationFactorWeights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Explanation"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "status",
+          "explanation"
+        ],
+        "title": "DestinationGoalAnalysis",
+        "description": "One goal's displayed score, calculated by the backend."
+      },
+      "DestinationScoreRecalculationRequest": {
+        "properties": {
+          "goal_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Goal Analyses"
+          },
+          "factor_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Factor Analyses"
+          },
+          "excluded_goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Excluded Goals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal_analyses",
+          "excluded_goals"
+        ],
+        "title": "DestinationScoreRecalculationRequest",
+        "description": "Recalculate a completed consultation after the user removes low goals."
+      },
+      "DestinationScoreRecalculationResponse": {
+        "properties": {
+          "goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Goals"
+          },
+          "goal_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Goal Analyses"
+          },
+          "factor_analyses": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Factor Analyses"
+          },
+          "excluded_goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Excluded Goals"
+          },
+          "overall_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goals",
+          "goal_analyses",
+          "factor_analyses",
+          "excluded_goals"
+        ],
+        "title": "DestinationScoreRecalculationResponse",
+        "description": "The recalculated consultation after the user removes low-scoring goals."
+      },
       "DestinationSummary": {
         "properties": {
           "trip_id": {
@@ -2115,6 +3046,177 @@
         ],
         "title": "DestinationSummary",
         "description": "Short destination summary used by the itinerary module."
+      },
+      "DestinationTranslationRequest": {
+        "properties": {
+          "texts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Texts"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "zh"
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "texts",
+          "language"
+        ],
+        "title": "DestinationTranslationRequest",
+        "description": "Text to translate for display without changing the original analysis input."
+      },
+      "DestinationTranslationResponse": {
+        "properties": {
+          "translations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Translations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "translations"
+        ],
+        "title": "DestinationTranslationResponse",
+        "description": "Translated display text in the same order as the request."
+      },
+      "DestinationTripInfoDraft": {
+        "properties": {
+          "nationality_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality Country"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "travellers": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travellers"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Interests"
+          },
+          "request_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DestinationTripInfoDraft",
+        "description": "Trip fields explicitly identified in the current conversation."
       },
       "EntryCreate": {
         "properties": {
@@ -2477,6 +3579,77 @@
         ],
         "title": "EstimateRequest",
         "description": "Ask for a cost estimate; any price the user enters replaces the estimate."
+      },
+      "FactorCatalog": {
+        "properties": {
+          "algorithm_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Algorithm Version"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorDefinition"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Factors"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "algorithm_version",
+          "factors"
+        ],
+        "title": "FactorCatalog",
+        "description": "The algorithm version and supported factors offered to the user."
+      },
+      "FactorDefinition": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "natural",
+              "cultural",
+              "weather",
+              "news",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description"
+          },
+          "default_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Default Weight"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "description",
+          "default_weight",
+          "supported"
+        ],
+        "title": "FactorDefinition",
+        "description": "One documented scoring factor; catalog entries do not guarantee data."
       },
       "FactorResult": {
         "properties": {

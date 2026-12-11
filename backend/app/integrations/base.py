@@ -86,6 +86,24 @@ def get_json(
         return _get_json_with_retry(service, url, params, own_client)
 
 
+def post_json(
+    service: str,
+    url: str,
+    body: dict[str, Any],
+    headers: dict[str, str] | None = None,
+    client: httpx.Client | None = None,
+) -> Any:
+    """Send a JSON POST using the shared timeout and error rules.
+
+    Sensitive headers such as Authorization are never logged or included in
+    errors. A client argument lets tests use MockTransport without the network.
+    """
+    if client is not None:
+        return _post_json_with_retry(service, url, body, headers or {}, client)
+    with make_client() as own_client:
+        return _post_json_with_retry(service, url, body, headers or {}, own_client)
+
+
 def _get_json_with_retry(
     service: str, url: str, params: dict[str, Any], client: httpx.Client
 ) -> Any:
@@ -112,6 +130,57 @@ def _get_json_with_retry(
             continue
         except httpx.HTTPError:
             # Any other httpx problem, e.g. an invalid URL. Retrying will not help.
+            raise ExternalServiceError(service, "the request could not be sent")
+
+        if response.status_code >= 500:
+            error_message = f"had a server problem (HTTP {response.status_code})"
+            logger.warning(
+                "%s answered HTTP %d (attempt %d): %s",
+                service,
+                response.status_code,
+                attempt,
+                safe_url(url),
+            )
+            continue
+
+        return _decode_response(service, url, response)
+
+    raise ExternalServiceError(service, f"{error_message}; tried {MAX_ATTEMPTS} times")
+
+
+def _post_json_with_retry(
+    service: str,
+    url: str,
+    body: dict[str, Any],
+    headers: dict[str, str],
+    client: httpx.Client,
+) -> Any:
+    """Send a POST, retrying once after a network error or a 5xx answer."""
+    error_message = "could not be reached"
+    request_headers = {
+        "User-Agent": USER_AGENT,
+        "Content-Type": "application/json",
+        **headers,
+    }
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        if attempt > 1:
+            pause(RETRY_DELAY_SECONDS)
+        try:
+            response = client.post(
+                url,
+                json=body,
+                headers=request_headers,
+                timeout=TIMEOUT_SECONDS,
+            )
+        except httpx.TimeoutException:
+            error_message = f"did not answer within {TIMEOUT_SECONDS:.0f} seconds"
+            logger.warning("%s timed out (attempt %d): %s", service, attempt, safe_url(url))
+            continue
+        except httpx.TransportError:
+            error_message = "could not be reached (network error)"
+            logger.warning("%s network error (attempt %d): %s", service, attempt, safe_url(url))
+            continue
+        except httpx.HTTPError:
             raise ExternalServiceError(service, "the request could not be sent")
 
         if response.status_code >= 500:

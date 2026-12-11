@@ -11,7 +11,10 @@ returns 404 `{"detail": "Trip not found"}`. Without login they return 401.
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
-| `POST /api/destination/suggest-weights` | `SuggestWeightsRequest` | 200, `SuggestWeightsResponse` |
+| `POST /api/destination/suggest-weights` | `SuggestWeightsRequest` | 200, `SuggestWeightsResponse`; 503 language provider unavailable or invalid suggestions |
+| `POST /api/destination/consult` | `DestinationConsultRequest` | 200, `DestinationConsultResponse`; 401 unauthenticated; 422 invalid messages; 503 language provider unavailable |
+| `POST /api/destination/consult/recalculate` | `DestinationScoreRecalculationRequest` | 200, recalculated goals and overall score; 401 unauthenticated; 422 invalid or non-low-scoring goal removal |
+| `POST /api/destination/consult/alternatives` | `DestinationAlternativePlanRequest` | 200, only complete plans with a higher recalculated score; 401 unauthenticated; 422 inconsistent trip analysis; 503 language provider unavailable or invalid model output |
 | `POST /api/destination/analyze` | `AnalyzeRequest` | 200, `AnalyzeResponse`; 404 if trip not found; 422 for invalid weights |
 | `POST /api/destination/alternatives` | `AlternativesRequest` | 200, `AlternativesResponse`; 404 if trip not found |
 | `GET /api/destination/{trip_id}/summary` | none | 200, `DestinationSummary`; 404 if trip not found |
@@ -20,6 +23,14 @@ All schemas are in `app/destination/schemas.py`. Field-level descriptions and
 examples are also in [openapi.json](openapi.json) and at `/docs`.
 
 ## Request fields
+
+`DestinationConsultRequest`: `messages`, 1 to 30 `{role, content}` messages; role is `user` or `assistant`, each content is non-empty and at most 4000 characters, and the last message must be from the user. `selected_factors` optionally selects `weather` and/or `safety_news` as standalone items; both are selected by default. The endpoint is stateless and does not create or save a trip or conversation.
+
+`DestinationScoreRecalculationRequest`: a completed `goal_analyses` list, the existing trip-wide `factor_analyses`, and `excluded_goals`. Each excluded goal must match a scored goal whose backend-recomputed score is 60 or lower. The operation recalculates goal and overall scores; it does not call the language model or modify stored data.
+
+`DestinationAlternativePlanRequest`: the unpersisted `trip_info`, completed goal and trip-wide factor analyses, and `allow_destination_changes`. The first stage sets this to `false`; proposals may change dates but must retain the destination. If no higher-scoring date plan is found, the user may request a second stage with it set to `true`, allowing destination changes. All goals, goal order, per-goal natural/cultural weights, selected standalone factors, and trip duration are preserved. Proposed goal/factor scores are preliminary model estimates; the server recomputes each goal score and the overall equal mean, and filters out every plan that does not strictly improve on the recalculated original score. No trip or conversation is stored.
+
+`DestinationConsultResponse`: `reply`, `trip_info`, `goal_status`, `goals`, `analysis_status`, `goal_analyses`, `factor_analyses` and `overall_score`. Before confirmation, only goals are returned. Each scorable goal has natural and cultural component scores from 0 to 100 and its own `factor_weights` pair (`natural`, `cultural`) summing to 1. The model selects each pair according to which dimension directly affects that goal's feasibility; the backend calculates the goal score as the weighted sum. Weather and current-affairs analyses are each performed once for the whole trip and returned only as standalone `factor_analyses`; they are not repeated in individual goal explanations. `overall_score` is the equal arithmetic mean of all scorable goal scores and available selected-factor scores; unavailable factor values and unanalyzable goals are excluded. `analysis_status` is `needs_goal_disposition` while the user must choose to discard or retain any unanalyzable goal; retained goals are marked `unanalyzable_kept`, displayed without a score and excluded from the mean. The `trip_info` draft contains only explicitly stated trip information; missing fields are null or empty. Live weather and travel-advisory feeds are not connected, so model-based scores are preliminary estimates. The frontend must let the user confirm before handing it to Module 2. Model output is schema-validated and score aggregation is performed by the backend.
 
 `SuggestWeightsRequest`: `request_text` (string, not empty).
 
@@ -65,6 +76,17 @@ sorted from highest to lowest. When none is higher, the list is empty and
 `DestinationSummary`: `trip_id`, `destination` and `interests` (from the trip),
 and `weather_summary` and `weather_summary_status` (as above).
 
+`DestinationAlternativePlanResponse`: `original_score` on the 0–100 scale,
+`plans` grouped by each low-scoring `focus_goal`, `unresolved_low_score_goals`,
+`destination_search_available`, and `message`.
+Each plan includes its destination and dates, the model-described changes,
+improvements and tradeoffs, a backend-calculated original/proposed/delta score
+for every goal, trip-wide factor results, and the backend-calculated overall
+score and change. Plans are sorted highest first and contain only strict
+improvements. If a date-only search finds no improvement, the frontend can ask
+before starting destination search. If destination search also finds no better
+plan, the frontend offers goal revision or removal.
+
 These are the existing runtime fields. The older response has no
 `total_score_status` or `original_score_status`, and factor items use `status`.
 The separate v1 DTOs add the explicit sibling statuses required for target
@@ -83,13 +105,14 @@ responses; do not mistake the older field set for full target compliance.
 
 - **Real now:** login and trip checks (401/404), weight validation (422),
   `total_score` calculation, and filtering and sorting of alternatives.
-- **Still fake:** keyword matching in `suggest_weights` (a small fixed keyword
-  list), factor scores (a fixed table where `safety_news` is always
+- **Model-assisted only:** `suggest_weights` asks DeepSeek for four factor importance weights and normalizes them. These are user-editable suggestions, not destination scores or evidence-based suitability values. The form supplies destination, dates, duration and preferences; users can accept the suggestion or retain their current choices, then include or exclude factors with checkboxes. At least one factor must remain selected and selected weights are normalized to 100%.
+- **Still fake:** factor scores (a fixed table where `safety_news` is always
   `"unavailable"` and unknown factor names are also unavailable), weather
   (always "Partly cloudy", 31 °C), news (one made-up article), and alternatives
   (Ipoh, Langkawi and Melaka with a fixed original score of 0.68). Every fake
   value uses the source `"Example data (stub)"`.
 - Nothing is stored. The stub does not create tables.
+- `POST /consult` sends the current conversation to the configured DeepSeek API. It does not persist messages or create a trip. Model replies do not have live weather/news evidence; use the existing data-source integrations for current facts.
 
 ## Target implementation
 

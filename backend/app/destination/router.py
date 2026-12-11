@@ -11,11 +11,21 @@ from app.destination.schemas import (
     AlternativesResponse,
     AnalyzeRequest,
     AnalyzeResponse,
+    DestinationConsultRequest,
+    DestinationConsultResponse,
+    DestinationTranslationRequest,
+    DestinationTranslationResponse,
+    DestinationAlternativePlanRequest,
+    DestinationAlternativePlanResponse,
+    DestinationScoreRecalculationRequest,
+    DestinationScoreRecalculationResponse,
     DestinationSummary,
+    FactorCatalog,
     PingResponse,
     SuggestWeightsRequest,
     SuggestWeightsResponse,
 )
+from app.integrations.base import ExternalServiceError
 from app.trips.schemas import TripRead
 from app.trips.service import get_trip_for_user
 from app.users.schemas import UserRead
@@ -23,6 +33,21 @@ from app.users.schemas import UserRead
 router = APIRouter(prefix="/api/destination", tags=["destination"])
 
 TRIP_NOT_FOUND = "Trip not found"
+
+
+@router.post("/translate", response_model=DestinationTranslationResponse)
+def translate_display(
+    data: DestinationTranslationRequest,
+    current_user: UserRead = Depends(get_current_user),
+) -> DestinationTranslationResponse:
+    """Translate displayed user-authored text without changing analysis input."""
+    try:
+        return service.translate_destination_display(data)
+    except ExternalServiceError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=error.message,
+        )
 
 
 def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
@@ -39,13 +64,78 @@ def ping() -> PingResponse:
     return service.get_ping()
 
 
+@router.get("/factors", response_model=FactorCatalog)
+def get_factors(
+    current_user: UserRead = Depends(get_current_user),
+) -> FactorCatalog:
+    """Return the destination scoring factor catalog."""
+    return service.get_factor_catalog()
+
+
 @router.post("/suggest-weights", response_model=SuggestWeightsResponse)
 def suggest_weights(
     data: SuggestWeightsRequest,
     current_user: UserRead = Depends(get_current_user),
 ) -> SuggestWeightsResponse:
     """Suggest scoring factors and weights from the user's request text."""
-    return service.suggest_weights(data.request_text)
+    try:
+        return service.suggest_weights(data.request_text)
+    except ExternalServiceError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=error.message,
+        )
+
+
+@router.post("/consult", response_model=DestinationConsultResponse)
+def consult(
+    data: DestinationConsultRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> DestinationConsultResponse:
+    """Answer an independent consultation without creating or saving a trip."""
+    try:
+        return service.consult_destination(session, data)
+    except ExternalServiceError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=error.message,
+        )
+
+
+@router.post("/consult/recalculate", response_model=DestinationScoreRecalculationResponse)
+def recalculate_consultation(
+    data: DestinationScoreRecalculationRequest,
+    current_user: UserRead = Depends(get_current_user),
+) -> DestinationScoreRecalculationResponse:
+    """Recalculate a consultation after the user removes low-scoring goals."""
+    try:
+        return service.recalculate_consultation_score(data)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
+
+
+@router.post("/consult/alternatives", response_model=DestinationAlternativePlanResponse)
+def consult_alternatives(
+    data: DestinationAlternativePlanRequest,
+    current_user: UserRead = Depends(get_current_user),
+) -> DestinationAlternativePlanResponse:
+    """Suggest stateless, score-improving trip changes without editing goals."""
+    try:
+        return service.suggest_consultation_alternatives(data)
+    except ExternalServiceError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=error.message,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)

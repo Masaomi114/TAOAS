@@ -5,10 +5,10 @@ Changing or removing a field is a breaking change and needs team approval;
 adding an optional field is allowed (see AGENTS.md rule 4).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlmodel import SQLModel
 
 # Allowed difference between the sum of the weights and 1.
@@ -117,6 +117,326 @@ class SuggestWeightsResponse(BaseModel):
         description="Suggested factors; suggested_weight values sum to 1.",
         examples=[[SUGGESTED_FACTOR_EXAMPLE]],
     )
+
+
+
+# ---------- POST /consult ----------
+
+
+class DestinationConsultMessage(BaseModel):
+    """One user or assistant message kept in the current browser session."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class DestinationTranslationRequest(BaseModel):
+    """Text to translate for display without changing the original analysis input."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    texts: list[str] = Field(min_length=1, max_length=50)
+    language: Literal["en", "zh"]
+
+    @field_validator("texts")
+    @classmethod
+    def validate_texts(cls, values: list[str]) -> list[str]:
+        if any(len(value) > 4000 for value in values):
+            raise ValueError("each text must be no longer than 4000 characters")
+        return values
+
+
+class DestinationTranslationResponse(BaseModel):
+    """Translated display text in the same order as the request."""
+
+    translations: list[str]
+
+    @model_validator(mode="after")
+    def validate_translations(self) -> Self:
+        if any(len(value) > 4000 for value in self.translations):
+            raise ValueError("each translation must be no longer than 4000 characters")
+        return self
+
+
+class DestinationConsultRequest(BaseModel):
+    """The current conversation; it is processed without being stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    messages: list[DestinationConsultMessage] = Field(min_length=1, max_length=30)
+    mode: Literal["conversation", "planning"] = Field(
+        default="planning",
+        description="Free conversation answers one travel question; planning mode runs goal confirmation and suitability analysis.",
+    )
+    language: Literal["en", "zh"] | None = Field(
+        default=None,
+        description="Optional response language. If omitted, the latest user message determines it.",
+    )
+    nationality_country: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Traveller's nationality country, supplied by the planning form when known.",
+    )
+    selected_factors: list[Literal["weather", "safety_news"]] = Field(
+        default_factory=lambda: ["weather", "safety_news"],
+        description="Optional standalone factors to include in the final arithmetic mean.",
+    )
+
+    @model_validator(mode="after")
+    def last_message_must_be_from_user(self) -> Self:
+        """Only answer a new user turn, not a replay ending in an assistant turn."""
+        if self.messages[-1].role != "user":
+            raise ValueError("the last conversation message must be from the user")
+        if len(self.selected_factors) != len(set(self.selected_factors)):
+            raise ValueError("selected_factors cannot contain duplicates")
+        return self
+
+
+class DestinationTripInfoDraft(BaseModel):
+    """Trip fields explicitly identified in the current conversation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nationality_country: str | None = Field(default=None, max_length=100)
+    origin: str | None = Field(default=None, max_length=200)
+    destination: str | None = Field(default=None, max_length=200)
+    start_date: date | None = None
+    end_date: date | None = None
+    travellers: int | None = Field(default=None, ge=1)
+    budget: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    interests: list[str] = Field(default_factory=list, max_length=20)
+    request_text: str | None = Field(default=None, max_length=2000)
+
+
+class DestinationFactorWeights(BaseModel):
+    """Locked natural and cultural weights used for every confirmed goal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    natural: float = Field(ge=0, le=1)
+    cultural: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def check_weights_sum_to_one(self) -> Self:
+        """Require one normalized pair of weights."""
+        if abs(self.natural + self.cultural - 1) > 0.01:
+            raise ValueError("natural and cultural weights must sum to 1")
+        return self
+
+
+class DestinationGoalEvaluation(BaseModel):
+    """Model-provided evidence scores for one user goal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goal: str = Field(min_length=1, max_length=500)
+    status: Literal["scored", "unanalyzable", "unanalyzable_kept"]
+    natural_score: float | None = Field(default=None, ge=0, le=100)
+    cultural_score: float | None = Field(default=None, ge=0, le=100)
+    factor_weights: DestinationFactorWeights | None = None
+    explanation: str = Field(min_length=1, max_length=2000)
+
+    @model_validator(mode="after")
+    def check_scores_match_status(self) -> Self:
+        """Unanalyzable goals must not carry invented numeric scores."""
+        scores = (self.natural_score, self.cultural_score)
+        if self.status == "scored":
+            if any(score is None for score in scores):
+                raise ValueError("scored goals require both natural and cultural scores")
+            if self.factor_weights is None:
+                raise ValueError("scored goals require their own natural/cultural weights")
+        elif any(score is not None for score in scores) or self.factor_weights is not None:
+            raise ValueError("unanalyzable goals cannot have scores or factor weights")
+        return self
+
+
+class DestinationGoalAnalysis(DestinationGoalEvaluation):
+    """One goal's displayed score, calculated by the backend."""
+
+    score: float | None = Field(default=None, ge=0, le=100)
+
+
+class DestinationFactorEvaluation(BaseModel):
+    """A selected standalone weather or current-affairs score."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Literal["weather", "safety_news"]
+    status: Literal["available", "unavailable"]
+    score: float | None = Field(default=None, ge=0, le=100)
+    explanation: str = Field(min_length=1, max_length=2000)
+    source: str | None = Field(default=None, max_length=200)
+    retrieved_at: datetime | None = None
+    is_estimate: bool = False
+
+    @model_validator(mode="after")
+    def check_score_matches_status(self) -> Self:
+        """Unavailable data must not be represented as a low or high score."""
+        if (self.status == "available") != (self.score is not None):
+            raise ValueError("factor score must be present only when available")
+        return self
+
+
+class DestinationConsultModelOutput(BaseModel):
+    """Validated language-model content before server-side score calculation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reply: str = Field(min_length=1, max_length=8000)
+    trip_info: DestinationTripInfoDraft
+    goal_status: Literal["not_applicable", "needs_clarification", "ready_for_confirmation", "confirmed"] = "not_applicable"
+    goals: list[str] = Field(default_factory=list, max_length=20)
+    analysis_status: Literal["not_started", "needs_goal_disposition", "complete"] = "not_started"
+    goal_analyses: list[DestinationGoalEvaluation] = Field(default_factory=list, max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(default_factory=list, max_length=2)
+
+
+class DestinationConsultResponse(BaseModel):
+    """A reply, parsed goal confirmation state, and an unpersisted trip draft."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reply: str = Field(min_length=1, max_length=8000)
+    trip_info: DestinationTripInfoDraft
+    goal_status: Literal["not_applicable", "needs_clarification", "ready_for_confirmation", "confirmed"] = Field(
+        default="not_applicable",
+        description="Whether natural-language trip goals need clarification or user confirmation.",
+    )
+    goals: list[str] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Separate user-stated goals; these are not scored before confirmation.",
+    )
+    analysis_status: Literal["not_started", "needs_goal_disposition", "complete"] = "not_started"
+    goal_analyses: list[DestinationGoalAnalysis] = Field(default_factory=list, max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(default_factory=list, max_length=2)
+    overall_score: float | None = Field(default=None, ge=0, le=100)
+
+
+class DestinationScoreRecalculationRequest(BaseModel):
+    """Recalculate a completed consultation after the user removes low goals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goal_analyses: list[DestinationGoalAnalysis] = Field(min_length=1, max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(default_factory=list, max_length=2)
+    excluded_goals: list[str] = Field(min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def validate_goal_selections(self) -> Self:
+        """Require unique, known goals and only resolved analyses."""
+        goals = [item.goal for item in self.goal_analyses]
+        if len(goals) != len(set(goals)):
+            raise ValueError("goal analyses cannot contain duplicates")
+        if len(self.excluded_goals) != len(set(self.excluded_goals)):
+            raise ValueError("excluded goals cannot contain duplicates")
+        if not set(self.excluded_goals).issubset(goals):
+            raise ValueError("excluded goals must match an analyzed goal")
+        if any(item.status == "unanalyzable" for item in self.goal_analyses):
+            raise ValueError("unresolved goals must be dispositioned before recalculation")
+        return self
+
+
+class DestinationScoreRecalculationResponse(BaseModel):
+    """The recalculated consultation after the user removes low-scoring goals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goals: list[str] = Field(max_length=20)
+    goal_analyses: list[DestinationGoalAnalysis] = Field(max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(max_length=2)
+    excluded_goals: list[str] = Field(max_length=20)
+    overall_score: float | None = Field(default=None, ge=0, le=100)
+
+
+class DestinationAlternativePlanRequest(BaseModel):
+    """Ask for complete, score-improving plans without changing user goals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    trip_info: DestinationTripInfoDraft
+    goal_analyses: list[DestinationGoalAnalysis] = Field(min_length=1, max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(default_factory=list, max_length=2)
+    allow_destination_changes: bool = False
+    focus_goals: list[str] = Field(default_factory=list, max_length=20)
+    language: Literal["en", "zh"] | None = None
+
+    @model_validator(mode="after")
+    def validate_analysis(self) -> Self:
+        goals = [item.goal for item in self.goal_analyses]
+        if len(goals) != len(set(goals)):
+            raise ValueError("goal analyses cannot contain duplicates")
+        if any(item.status == "unanalyzable" for item in self.goal_analyses):
+            raise ValueError("unanalyzable goals must be dispositioned before alternatives")
+        if len(self.focus_goals) != len(set(self.focus_goals)) or not set(self.focus_goals).issubset(goals):
+            raise ValueError("focus_goals must be unique analyzed goals")
+        names = [item.name for item in self.factor_analyses]
+        if len(names) != len(set(names)):
+            raise ValueError("factor analyses cannot contain duplicates")
+        return self
+
+
+class DestinationAlternativeGoalScore(BaseModel):
+    """A goal's original and proposed score, calculated by the backend."""
+
+    goal: str
+    original_score: float | None = Field(ge=0, le=100)
+    proposed_score: float | None = Field(ge=0, le=100)
+    change: float | None = None
+
+
+class DestinationAlternativePlanDraft(BaseModel):
+    """Untrusted model proposal; totals are deliberately absent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    destination: str = Field(min_length=1, max_length=200)
+    focus_goal: str = Field(min_length=1, max_length=500)
+    start_date: date | None = None
+    end_date: date | None = None
+    goal_analyses: list[DestinationGoalEvaluation] = Field(min_length=1, max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation] = Field(default_factory=list, max_length=2)
+    changes: list[str] = Field(min_length=1, max_length=8)
+    improvements: list[str] = Field(default_factory=list, max_length=8)
+    tradeoffs: list[str] = Field(default_factory=list, max_length=8)
+
+
+class DestinationAlternativePlanModelOutput(BaseModel):
+    """Validated model candidates before server-side score calculation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plans: list[DestinationAlternativePlanDraft] = Field(default_factory=list, max_length=40)
+
+
+class DestinationAlternativePlan(BaseModel):
+    """A complete proposal with backend-calculated goal and overall scores."""
+
+    destination: str
+    focus_goal: str
+    start_date: date | None
+    end_date: date | None
+    changes: list[str]
+    improvements: list[str]
+    tradeoffs: list[str]
+    goal_score_changes: list[DestinationAlternativeGoalScore]
+    goal_analyses: list[DestinationGoalAnalysis] = Field(max_length=20)
+    factor_analyses: list[DestinationFactorEvaluation]
+    overall_score: float | None = Field(ge=0, le=100)
+    overall_score_change: float | None = None
+
+
+class DestinationAlternativePlanResponse(BaseModel):
+    """Better complete plans, or a prompt to widen the search."""
+
+    original_score: float | None = Field(ge=0, le=100)
+    plans: list[DestinationAlternativePlan] = Field(max_length=40)
+    unresolved_low_score_goals: list[str] = Field(default_factory=list, max_length=20)
+    destination_search_available: bool
+    message: str
 
 
 # ---------- POST /analyze ----------

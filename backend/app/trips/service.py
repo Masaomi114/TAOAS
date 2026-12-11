@@ -1,23 +1,27 @@
-"""Business logic for the trips module.
+"""Business logic for the trips module and its public cross-module services."""
 
-Public function for other modules (documented in contracts/trips.md):
-get_trip_for_user(). The other functions are used by this module's router.
-"""
+from datetime import timezone
 
 from sqlmodel import Session, select
 
+from app.trips.destinations import resolve_destination_timezone
 from app.trips.models import Trip, utc_now
 from app.trips.schemas import (
     END_BEFORE_START_MESSAGE,
     PingResponse,
     TripCreate,
     TripRead,
+    TripInputSnapshot,
     TripUpdate,
 )
 
 
 class InvalidTripDatesError(ValueError):
     """Raised when an update would make end_date earlier than start_date."""
+
+
+class UnsupportedDestinationError(ValueError):
+    """Raised when a trip destination is not in the supported catalog."""
 
 
 def get_ping() -> PingResponse:
@@ -43,6 +47,45 @@ def get_trip_for_user(session: Session, trip_id: int, user_id: int) -> TripRead 
     if trip is None:
         return None
     return TripRead.model_validate(trip)
+
+
+def get_trip_snapshot_for_user(
+    session: Session, trip_id: int, user_id: int
+) -> TripInputSnapshot | None:
+    """Return the authorized public trip inputs with the catalog timezone.
+
+    Returns None only when the trip is missing or belongs to another user.
+    An existing trip with an unsupported destination raises
+    UnsupportedDestinationError instead of being misreported as unauthorized.
+    """
+    trip = _get_owned_trip(session, trip_id, user_id)
+    if trip is None:
+        return None
+
+    destination_timezone = resolve_destination_timezone(trip.destination)
+    if destination_timezone is None:
+        raise UnsupportedDestinationError("Destination is not supported")
+
+    updated_at = trip.updated_at
+    if updated_at.tzinfo is None:
+        updated_at = updated_at.replace(tzinfo=timezone.utc)
+    else:
+        updated_at = updated_at.astimezone(timezone.utc)
+
+    return TripInputSnapshot(
+        id=trip.id,
+        origin=trip.origin,
+        destination=trip.destination,
+        start_date=trip.start_date,
+        end_date=trip.end_date,
+        travellers=trip.travellers,
+        budget=trip.budget,
+        currency=trip.currency,
+        interests=trip.interests,
+        request_text=trip.request_text,
+        timezone=destination_timezone,
+        updated_at=updated_at,
+    )
 
 
 def create_trip(session: Session, user_id: int, data: TripCreate) -> TripRead:

@@ -19,7 +19,7 @@ def trip_input() -> dict:
     return {
         "id": 14,
         "origin": "Ipoh",
-        "destination": "George Town",
+        "destination": "Penang",
         "start_date": "2026-12-01",
         "end_date": "2026-12-03",
         "travellers": 3,
@@ -85,16 +85,30 @@ def test_snapshot_allows_sabah_or_sarawak_timezone(trip_input):
     assert result.timezone == "Asia/Kuching"
 
 
-def test_create_defaults_do_not_guess_a_destination_timezone(trip_input):
-    """The destination catalog, rather than a global default, resolves timezone."""
+def test_create_resolves_timezone_from_destination_catalog(trip_input):
+    """The supported destination determines its timezone when omitted."""
     fields = {
         name: trip_input[name]
         for name in ("origin", "destination", "start_date", "end_date", "budget")
     }
     result = TripContractCreate.model_validate(fields)
-    assert result.timezone is None
+    assert result.timezone == "Asia/Kuala_Lumpur"
     assert result.travellers == 1
     assert result.currency == "MYR"
+
+
+def test_create_rejects_unsupported_destination(trip_input):
+    """Only destinations in the initial supported catalog are accepted."""
+    with pytest.raises(ValidationError):
+        TripContractCreate.model_validate({**trip_input, "destination": "Ipoh"})
+
+
+def test_create_rejects_timezone_that_conflicts_with_destination(trip_input):
+    """A client cannot assign the Borneo timezone to a peninsula destination."""
+    with pytest.raises(ValidationError):
+        TripContractCreate.model_validate(
+            {**trip_input, "destination": "Penang", "timezone": "Asia/Kuching"}
+        )
 
 
 def test_create_rejects_client_supplied_owner(trip_input):

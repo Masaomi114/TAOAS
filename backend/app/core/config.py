@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     routes_provider: str | None = None
     news_api_key: str | None = None
     routes_api_key: str | None = None
+    # Language-model integration. The key is read only by the backend.
+    deepseek_api_key: str | None = None
+    deepseek_model: str = "deepseek-flash"
+    deepseek_base_url: str = "https://api.deepseek.com"
     # Fernet key that encrypts API keys saved on the Data Sources page.
     settings_encryption_key: str | None = None
 

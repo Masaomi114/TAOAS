@@ -76,6 +76,26 @@ export interface paths {
         patch: operations["update_trip_api_trips__trip_id__patch"];
         trace?: never;
     };
+    "/api/destination/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Display
+         * @description Translate displayed user-authored text without changing analysis input.
+         */
+        post: operations["translate_display_api_destination_translate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/destination/ping": {
         parameters: {
             query?: never;
@@ -88,6 +108,26 @@ export interface paths {
          * @description Confirm that the destination router is available.
          */
         get: operations["ping_api_destination_ping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Factors
+         * @description Return the destination scoring factor catalog.
+         */
+        get: operations["get_factors_api_destination_factors_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -110,6 +150,66 @@ export interface paths {
          * @description Suggest scoring factors and weights from the user's request text.
          */
         post: operations["suggest_weights_api_destination_suggest_weights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult
+         * @description Answer an independent consultation without creating or saving a trip.
+         */
+        post: operations["consult_api_destination_consult_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Consultation
+         * @description Recalculate a consultation after the user removes low-scoring goals.
+         */
+        post: operations["recalculate_consultation_api_destination_consult_recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult Alternatives
+         * @description Suggest stateless, score-improving trip changes without editing goals.
+         */
+        post: operations["consult_alternatives_api_destination_consult_alternatives_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1051,6 +1151,251 @@ export interface components {
             clear_api_key: boolean;
         };
         /**
+         * DestinationAlternativeGoalScore
+         * @description A goal's original and proposed score, calculated by the backend.
+         */
+        DestinationAlternativeGoalScore: {
+            /** Goal */
+            goal: string;
+            /** Original Score */
+            original_score: number | null;
+            /** Proposed Score */
+            proposed_score: number | null;
+            /** Change */
+            change?: number | null;
+        };
+        /**
+         * DestinationAlternativePlan
+         * @description A complete proposal with backend-calculated goal and overall scores.
+         */
+        DestinationAlternativePlan: {
+            /** Destination */
+            destination: string;
+            /** Focus Goal */
+            focus_goal: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Changes */
+            changes: string[];
+            /** Improvements */
+            improvements: string[];
+            /** Tradeoffs */
+            tradeoffs: string[];
+            /** Goal Score Changes */
+            goal_score_changes: components["schemas"]["DestinationAlternativeGoalScore"][];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Overall Score */
+            overall_score: number | null;
+            /** Overall Score Change */
+            overall_score_change?: number | null;
+        };
+        /**
+         * DestinationAlternativePlanRequest
+         * @description Ask for complete, score-improving plans without changing user goals.
+         */
+        DestinationAlternativePlanRequest: {
+            trip_info: components["schemas"]["DestinationTripInfoDraft"];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /**
+             * Allow Destination Changes
+             * @default false
+             */
+            allow_destination_changes: boolean;
+            /** Focus Goals */
+            focus_goals?: string[];
+            /** Language */
+            language?: ("en" | "zh") | null;
+        };
+        /**
+         * DestinationAlternativePlanResponse
+         * @description Better complete plans, or a prompt to widen the search.
+         */
+        DestinationAlternativePlanResponse: {
+            /** Original Score */
+            original_score: number | null;
+            /** Plans */
+            plans: components["schemas"]["DestinationAlternativePlan"][];
+            /** Unresolved Low Score Goals */
+            unresolved_low_score_goals?: string[];
+            /** Destination Search Available */
+            destination_search_available: boolean;
+            /** Message */
+            message: string;
+        };
+        /**
+         * DestinationConsultMessage
+         * @description One user or assistant message kept in the current browser session.
+         */
+        DestinationConsultMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+        };
+        /**
+         * DestinationConsultRequest
+         * @description The current conversation; it is processed without being stored.
+         */
+        DestinationConsultRequest: {
+            /** Messages */
+            messages: components["schemas"]["DestinationConsultMessage"][];
+            /**
+             * Mode
+             * @description Free conversation answers one travel question; planning mode runs goal confirmation and suitability analysis.
+             * @default planning
+             * @enum {string}
+             */
+            mode: "conversation" | "planning";
+            /**
+             * Language
+             * @description Optional response language. If omitted, the latest user message determines it.
+             */
+            language?: ("en" | "zh") | null;
+            /**
+             * Nationality Country
+             * @description Traveller's nationality country, supplied by the planning form when known.
+             */
+            nationality_country?: string | null;
+            /**
+             * Selected Factors
+             * @description Optional standalone factors to include in the final arithmetic mean.
+             */
+            selected_factors?: ("weather" | "safety_news")[];
+        };
+        /**
+         * DestinationConsultResponse
+         * @description A reply, parsed goal confirmation state, and an unpersisted trip draft.
+         */
+        DestinationConsultResponse: {
+            /** Reply */
+            reply: string;
+            trip_info: components["schemas"]["DestinationTripInfoDraft"];
+            /**
+             * Goal Status
+             * @description Whether natural-language trip goals need clarification or user confirmation.
+             * @default not_applicable
+             * @enum {string}
+             */
+            goal_status: "not_applicable" | "needs_clarification" | "ready_for_confirmation" | "confirmed";
+            /**
+             * Goals
+             * @description Separate user-stated goals; these are not scored before confirmation.
+             */
+            goals?: string[];
+            /**
+             * Analysis Status
+             * @default not_started
+             * @enum {string}
+             */
+            analysis_status: "not_started" | "needs_goal_disposition" | "complete";
+            /** Goal Analyses */
+            goal_analyses?: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Overall Score */
+            overall_score?: number | null;
+        };
+        /**
+         * DestinationFactorEvaluation
+         * @description A selected standalone weather or current-affairs score.
+         */
+        DestinationFactorEvaluation: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "weather" | "safety_news";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Score */
+            score?: number | null;
+            /** Explanation */
+            explanation: string;
+            /** Source */
+            source?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /**
+             * Is Estimate
+             * @default false
+             */
+            is_estimate: boolean;
+        };
+        /**
+         * DestinationFactorWeights
+         * @description Locked natural and cultural weights used for every confirmed goal.
+         */
+        DestinationFactorWeights: {
+            /** Natural */
+            natural: number;
+            /** Cultural */
+            cultural: number;
+        };
+        /**
+         * DestinationGoalAnalysis
+         * @description One goal's displayed score, calculated by the backend.
+         */
+        DestinationGoalAnalysis: {
+            /** Goal */
+            goal: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scored" | "unanalyzable" | "unanalyzable_kept";
+            /** Natural Score */
+            natural_score?: number | null;
+            /** Cultural Score */
+            cultural_score?: number | null;
+            factor_weights?: components["schemas"]["DestinationFactorWeights"] | null;
+            /** Explanation */
+            explanation: string;
+            /** Score */
+            score?: number | null;
+        };
+        /**
+         * DestinationScoreRecalculationRequest
+         * @description Recalculate a completed consultation after the user removes low goals.
+         */
+        DestinationScoreRecalculationRequest: {
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Excluded Goals */
+            excluded_goals: string[];
+        };
+        /**
+         * DestinationScoreRecalculationResponse
+         * @description The recalculated consultation after the user removes low-scoring goals.
+         */
+        DestinationScoreRecalculationResponse: {
+            /** Goals */
+            goals: string[];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Excluded Goals */
+            excluded_goals: string[];
+            /** Overall Score */
+            overall_score?: number | null;
+        };
+        /**
          * DestinationSummary
          * @description Short destination summary used by the itinerary module.
          */
@@ -1098,6 +1443,53 @@ export interface components {
              * @enum {string}
              */
             weather_summary_status: "available" | "unavailable";
+        };
+        /**
+         * DestinationTranslationRequest
+         * @description Text to translate for display without changing the original analysis input.
+         */
+        DestinationTranslationRequest: {
+            /** Texts */
+            texts: string[];
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "zh";
+        };
+        /**
+         * DestinationTranslationResponse
+         * @description Translated display text in the same order as the request.
+         */
+        DestinationTranslationResponse: {
+            /** Translations */
+            translations: string[];
+        };
+        /**
+         * DestinationTripInfoDraft
+         * @description Trip fields explicitly identified in the current conversation.
+         */
+        DestinationTripInfoDraft: {
+            /** Nationality Country */
+            nationality_country?: string | null;
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Travellers */
+            travellers?: number | null;
+            /** Budget */
+            budget?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Interests */
+            interests?: string[];
+            /** Request Text */
+            request_text?: string | null;
         };
         /**
          * EntryCreate
@@ -1277,6 +1669,35 @@ export interface components {
              * @example 240
              */
             transport_price?: number | null;
+        };
+        /**
+         * FactorCatalog
+         * @description The algorithm version and supported factors offered to the user.
+         */
+        FactorCatalog: {
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Factors */
+            factors: components["schemas"]["FactorDefinition"][];
+        };
+        /**
+         * FactorDefinition
+         * @description One documented scoring factor; catalog entries do not guarantee data.
+         */
+        FactorDefinition: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "natural" | "cultural" | "weather" | "news" | "other";
+            /** Description */
+            description: string;
+            /** Default Weight */
+            default_weight: number;
+            /** Supported */
+            supported: boolean;
         };
         /**
          * FactorResult
@@ -2405,6 +2826,39 @@ export interface operations {
             };
         };
     };
+    translate_display_api_destination_translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationTranslationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationTranslationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_api_destination_ping_get: {
         parameters: {
             query?: never;
@@ -2421,6 +2875,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__destination__schemas__PingResponse"];
+                };
+            };
+        };
+    };
+    get_factors_api_destination_factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorCatalog"];
                 };
             };
         };
@@ -2445,6 +2919,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestWeightsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consult_api_destination_consult_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationConsultRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationConsultResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recalculate_consultation_api_destination_consult_recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationScoreRecalculationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationScoreRecalculationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consult_alternatives_api_destination_consult_alternatives_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationAlternativePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationAlternativePlanResponse"];
                 };
             };
             /** @description Validation Error */

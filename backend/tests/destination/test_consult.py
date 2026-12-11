@@ -1,0 +1,204 @@
+"""Tests for stateless, authenticated destination consultation."""
+
+import json
+
+from fastapi.testclient import TestClient
+
+from app.destination import service
+from app.integrations.base import ExternalServiceError
+
+
+class FakeLanguageProvider:
+    """Return controlled model output and keep tests off the network."""
+
+    def __init__(self, response: str) -> None:
+        self.response = response
+        self.messages = []
+
+    def complete(self, messages, **kwargs) -> str:
+        self.messages = messages
+        assert kwargs["response_format"] == "json_object"
+        return self.response
+
+
+def test_consult_is_stateless_and_does_not_create_a_trip(
+    client: TestClient, monkeypatch
+) -> None:
+    """The route returns a reply and a draft without saving a trip."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "好的，准备去槟城几天？",
+        "goal_status": "ready_for_confirmation",
+        "goals": ["体验自然风景"],
+        "trip_info": {
+            "origin": None,
+            "destination": "Penang",
+            "start_date": None,
+            "end_date": None,
+            "travellers": 2,
+            "budget": None,
+            "currency": "MYR",
+            "interests": ["nature"],
+            "request_text": "我想去槟城，喜欢自然风景，两个人。",
+        },
+    }, ensure_ascii=False))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+
+    response = client.post("/api/destination/consult", json={
+        "messages": [
+            {"role": "user", "content": "我想去槟城，喜欢自然风景，两个人。"}
+        ]
+    })
+
+    assert response.status_code == 200
+    assert response.json()["reply"] == "好的，准备去槟城几天？"
+    assert response.json()["trip_info"]["destination"] == "Penang"
+    assert response.json()["goal_status"] == "ready_for_confirmation"
+    assert response.json()["goals"] == ["体验自然风景"]
+    assert len(provider.messages) == 2
+    assert provider.messages[0].role == "system"
+    assert "seasonal" in provider.messages[0].content.lower()
+    assert "durian" in provider.messages[0].content.lower()
+    assert "east and west coasts" in provider.messages[0].content.lower()
+    assert "Before the user confirms clearly identified goals" in provider.messages[0].content
+    assert "without analyzing" in provider.messages[0].content
+    assert "After the user confirms" in provider.messages[0].content
+    assert "Never return or invent a final score" in provider.messages[0].content
+    assert "needs_clarification" in provider.messages[0].content
+    assert "ready_for_confirmation" in provider.messages[0].content
+    assert client.get("/api/trips").json() == []
+
+
+def test_goal_specific_weights_and_final_score_are_calculated_by_the_backend(
+    client: TestClient, monkeypatch
+) -> None:
+    """Each goal has its own weights; standalone factors remain trip-wide."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "以下是逐项目分析。",
+        "goal_status": "confirmed",
+        "goals": ["吃榴莲", "体验海岛跳岛", "体验圣诞节庆"],
+        "analysis_status": "complete",
+        "goal_analyses": [
+            {"goal": "吃榴莲", "status": "scored", "natural_score": 40, "cultural_score": 50, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "季节供给偏少。"},
+            {"goal": "体验海岛跳岛", "status": "scored", "natural_score": 90, "cultural_score": 60, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "海岛地貌适合跳岛。"},
+            {"goal": "体验圣诞节庆", "status": "scored", "natural_score": 30, "cultural_score": 95, "factor_weights": {"natural": 0.1, "cultural": 0.9}, "explanation": "节庆活动与目标高度相关。"},
+        ],
+        "factor_analyses": [
+            {"name": "weather", "status": "available", "score": 60, "explanation": "全程气象条件需另行核实。"},
+            {"name": "safety_news", "status": "unavailable", "score": None, "explanation": "没有接入实时旅行提醒。"},
+        ],
+        "trip_info": {"origin": None, "destination": "Langkawi"},
+    }, ensure_ascii=False))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "我确认以上目标。"}],
+        "selected_factors": ["weather", "safety_news"],
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["goal_analyses"][0]["score"] == 41.0
+    assert body["goal_analyses"][1]["score"] == 87.0
+    assert body["goal_analyses"][2]["score"] == 88.5
+    assert body["goal_analyses"][0]["factor_weights"] == {"natural": 0.9, "cultural": 0.1}
+    assert body["goal_analyses"][2]["factor_weights"] == {"natural": 0.1, "cultural": 0.9}
+    assert body["overall_score"] == 69.13
+    assert body["analysis_status"] == "complete"
+    assert "selected standalone factors are: weather, safety_news" in provider.messages[0].content
+    assert "Do not discuss rain, temperature" in provider.messages[0].content
+    assert "Analyze selected weather and current-affairs factors ONCE for the whole trip" in provider.messages[0].content
+
+
+def test_unanalyzable_goal_pauses_the_overall_score_until_user_decides(
+    client: TestClient, monkeypatch
+) -> None:
+    """The API asks for a goal disposition before calculating a final average."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "有一个目标暂时无法分析，请选择舍弃或保留为未评分。",
+        "goal_status": "confirmed",
+        "goals": ["吃榴莲", "不明确的私人活动"],
+        "analysis_status": "needs_goal_disposition",
+        "goal_analyses": [
+            {"goal": "吃榴莲", "status": "scored", "natural_score": 70, "cultural_score": 60, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "可按季节供给分析。"},
+            {"goal": "不明确的私人活动", "status": "unanalyzable", "natural_score": None, "cultural_score": None, "factor_weights": None, "explanation": "目标含义不明确。"},
+        ],
+        "factor_analyses": [],
+        "trip_info": {"origin": None, "destination": "Langkawi"},
+    }, ensure_ascii=False))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "我确认以上目标。"}],
+        "selected_factors": [],
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis_status"] == "needs_goal_disposition"
+    assert body["overall_score"] is None
+    assert body["goal_analyses"][1]["status"] == "unanalyzable"
+
+
+def test_consult_requires_a_new_user_turn(client: TestClient) -> None:
+    """A request ending with an assistant message is rejected before model use."""
+    response = client.post("/api/destination/consult", json={
+        "messages": [
+            {"role": "user", "content": "Plan a trip"},
+            {"role": "assistant", "content": "Where would you like to go?"},
+        ]
+    })
+
+    assert response.status_code == 422
+
+
+def test_consult_returns_a_sanitized_service_error(
+    client: TestClient, monkeypatch
+) -> None:
+    """Unavailable API configuration is exposed as a readable 503, not a 500."""
+    def fail() -> FakeLanguageProvider:
+        raise ExternalServiceError("DeepSeek", "API key is not configured")
+
+    monkeypatch.setattr(service, "get_language_provider", fail)
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "帮我规划旅行"}]
+    })
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "API key is not configured"
+
+
+def test_recalculation_removes_low_goals_and_recomputes_all_scores(client: TestClient) -> None:
+    """The backend recomputes component and final scores after goal removal."""
+    response = client.post("/api/destination/consult/recalculate", json={
+        "goal_analyses": [
+            {"goal": "吃榴莲", "status": "scored", "natural_score": 50, "cultural_score": 90, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "score": 100, "explanation": "季节不符。"},
+            {"goal": "跳岛游", "status": "scored", "natural_score": 30, "cultural_score": 50, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "score": 100, "explanation": "活动不适合。"},
+            {"goal": "体验节庆", "status": "scored", "natural_score": 80, "cultural_score": 70, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "score": 0, "explanation": "节庆期间。"},
+        ],
+        "factor_analyses": [
+            {"name": "weather", "status": "available", "score": 70, "explanation": "全程条件。"},
+            {"name": "safety_news", "status": "unavailable", "score": None, "explanation": "没有实时数据。"},
+        ],
+        "excluded_goals": ["吃榴莲", "跳岛游"],
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["excluded_goals"] == ["吃榴莲", "跳岛游"]
+    assert body["goals"] == ["体验节庆"]
+    assert [item["score"] for item in body["goal_analyses"]] == [79.0]
+    assert body["overall_score"] == 74.5
+
+
+def test_recalculation_rejects_removing_a_goal_scoring_60_or_higher(client: TestClient) -> None:
+    """Only goals whose backend-recomputed score is below 60 may be removed."""
+    response = client.post("/api/destination/consult/recalculate", json={
+        "goal_analyses": [
+            {"goal": "跳岛游", "status": "scored", "natural_score": 80, "cultural_score": 90, "factor_weights": {"natural": 0.9, "cultural": 0.1}, "score": 0, "explanation": "可行。"},
+        ],
+        "factor_analyses": [],
+        "excluded_goals": ["跳岛游"],
+    })
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "only scored goals at 60 or lower can be removed"
