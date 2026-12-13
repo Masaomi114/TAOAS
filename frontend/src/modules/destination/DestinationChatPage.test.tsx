@@ -14,6 +14,14 @@ vi.mock('../../api/client', () => ({
 }))
 vi.mock('../../api/useApi', () => ({ useApi: useApiMock }))
 
+function enterStartDate(value: string) {
+  const input = screen.getByLabelText(/Start date/)
+  const displayedValue = input.getAttribute('type') === 'date'
+    ? value
+    : `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`
+  fireEvent.change(input, { target: { value: displayedValue } })
+}
+
 const catalog = { algorithm_version: 'weighted-v1', factors: [
   { name: 'natural_attractions', category: 'natural', description: 'Nature', default_weight: 0.25, supported: false },
   { name: 'cultural_sites', category: 'cultural', description: 'Culture', default_weight: 0.25, supported: false },
@@ -167,7 +175,7 @@ describe('DestinationPage chat prototype', () => {
     fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination country or region/), { target: { value: 'Malaysia' } })
     fireEvent.change(screen.getByLabelText(/City or popular destination/), { target: { value: 'Penang' } })
-    fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2026-12-10' } })
+    enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
     fireEvent.change(screen.getByLabelText(/Goals and preferences/), { target: { value: 'Food' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
@@ -183,7 +191,7 @@ describe('DestinationPage chat prototype', () => {
     fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination country or region/), { target: { value: 'Malaysia' } })
     fireEvent.change(screen.getByLabelText(/City or popular destination/), { target: { value: 'Penang' } })
-    fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2026-12-10' } })
+    enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
     expect(screen.getByText(/Calculated end date.*2026-12-12/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/Goals and preferences/), { target: { value: 'Nature and food' } })
@@ -218,7 +226,7 @@ describe('DestinationPage chat prototype', () => {
     fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination country or region/), { target: { value: 'Malaysia' } })
     fireEvent.change(screen.getByLabelText(/City or popular destination/), { target: { value: 'Penang' } })
-    fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2026-12-10' } })
+    enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
     fireEvent.change(screen.getByLabelText(/Goals and preferences/), { target: { value: 'Food' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
