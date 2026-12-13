@@ -29,6 +29,7 @@ setting each time, so changes apply immediately.
 | `get_geocoding_provider(session)` | `.geocode(place_name)` | `GeocodingResult` or `None` (not found) |
 | `get_news_provider(session)` | `.search(location, from_date, to_date)` | `list[NewsArticle]` (may be empty) |
 | `get_route_provider(session)` | `.get_route(origin_lat, origin_lng, dest_lat, dest_lng, mode)` | `RouteResult` |
+| `get_language_provider()` | `.complete(messages, response_format, temperature, max_tokens)` | assistant text |
 
 ## Return shapes
 
@@ -41,7 +42,12 @@ All results are Pydantic models; use their attributes, or `.model_dump()` for a 
   `source`, `retrieved_at`.
 - `GeocodingResult` (`app.integrations.geocoding`): `name`, `country`, `lat`,
   `lng`, `source`, `retrieved_at`.
-- `NewsArticle` (`app.integrations.news`): `title`, `url`, `source`, `published_at`.
+- `NewsArticle` (`app.integrations.news`): `title`, `url`, `source`, optional
+  `published_at`, and optional official advisory details (`advisory_level`,
+  `advisory_label`, `regional_warning`). Time-filtered news respects the
+  requested date range; a current official travel advisory is returned as the
+  latest available guidance regardless of the planned trip dates. Advisory
+  sources must state whose government's advice it represents.
 - `RouteResult` (`app.integrations.routes`): `distance_km`, `duration_min`,
   `route_status` (`"available"` | `"unavailable"`), `source`, `retrieved_at`.
   `mode` is `"driving"`, `"walking"`, `"cycling"` or `"transit"`.
@@ -116,3 +122,9 @@ Tests never reach the internet: `tests/conftest.py` replaces the HTTP client so
 any real request fails the test, and every test starts with all services on
 `"mock"`. The mock providers return fixed, realistic data (`source` =
 `"Mock data"`), including one unavailable weather day in every five.
+
+## DeepSeek language model
+
+The language provider uses DeepSeek's OpenAI-compatible Chat Completions API. Configure `DEEPSEEK_API_KEY` in the backend environment, with optional `DEEPSEEK_MODEL` (default `deepseek-flash`) and `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`). The key is server-side only and must never be sent to the browser, logged, or committed.
+
+The DeepSeek API is stateless: callers must send the conversation history needed for each reply. The provider returns model text; modules must validate structured content before using it as application data.

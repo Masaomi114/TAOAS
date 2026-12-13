@@ -19,7 +19,7 @@ def trip_input() -> dict:
     return {
         "id": 14,
         "origin": "Ipoh",
-        "destination": "George Town",
+        "destination": "Penang",
         "start_date": "2026-12-01",
         "end_date": "2026-12-03",
         "travellers": 3,
@@ -85,16 +85,42 @@ def test_snapshot_allows_sabah_or_sarawak_timezone(trip_input):
     assert result.timezone == "Asia/Kuching"
 
 
-def test_create_defaults_do_not_guess_a_destination_timezone(trip_input):
-    """The destination catalog, rather than a global default, resolves timezone."""
+def test_snapshot_does_not_enforce_destination_module_catalog(trip_input):
+    """Shared trip snapshots accept destinations beyond the analysis catalog."""
+    result = TripInputSnapshot.model_validate({**trip_input, "destination": "Ipoh"})
+    assert result.destination == "Ipoh"
+
+
+def test_create_leaves_timezone_optional_without_restricting_destination(trip_input):
+    """Shared trip creation does not depend on the destination module catalog."""
     fields = {
         name: trip_input[name]
         for name in ("origin", "destination", "start_date", "end_date", "budget")
     }
+    fields["destination"] = "Ipoh"
     result = TripContractCreate.model_validate(fields)
+    assert result.destination == "Ipoh"
     assert result.timezone is None
     assert result.travellers == 1
     assert result.currency == "MYR"
+
+
+def test_create_preserves_an_explicit_timezone(trip_input):
+    """Shared trip schema preserves an explicit valid timezone as supplied."""
+    fields = {
+        name: trip_input[name]
+        for name in ("origin", "destination", "start_date", "end_date", "budget")
+    }
+    result = TripContractCreate.model_validate(
+        {**fields, "destination": "Penang", "timezone": "Asia/Kuching"}
+    )
+    assert result.timezone == "Asia/Kuching"
+
+
+def test_update_allows_destination_outside_analysis_catalog():
+    """Updating the shared trip's destination is not restricted by module one."""
+    result = TripContractUpdate(destination="Ipoh")
+    assert result.destination == "Ipoh"
 
 
 def test_create_rejects_client_supplied_owner(trip_input):

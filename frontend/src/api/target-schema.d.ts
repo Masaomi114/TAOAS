@@ -2193,7 +2193,7 @@ export interface components {
         };
         /**
          * TripContractCreate
-         * @description Create an owned Malaysian trip; resolve its timezone from the catalog.
+         * @description Create a trip without restricting destinations to one feature's catalog.
          */
         TripContractCreate: {
             /** Origin */
@@ -2231,7 +2231,7 @@ export interface components {
             request_text: string | null;
             /**
              * Timezone
-             * @description Omit or send null to resolve the destination's IANA timezone from the Malaysian destination catalog. An explicit value must agree with that catalog.
+             * @description Optional IANA timezone supplied by the caller.
              * @default null
              */
             timezone: ("Asia/Kuala_Lumpur" | "Asia/Kuching") | null;

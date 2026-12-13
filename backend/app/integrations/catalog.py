@@ -89,6 +89,13 @@ SERVICES: dict[str, ServiceInfo] = {
         description="Recent news about a destination, used for safety checks.",
         providers=[
             MOCK,
+            ProviderInfo("gdelt", "GDELT DOC API", requires_api_key=False, implemented=True),
+            ProviderInfo(
+                "us-travel-advisories",
+                "U.S. Department of State Advisories (U.S. travelers)",
+                requires_api_key=False,
+                implemented=True,
+            ),
             ProviderInfo("newsapi", "NewsAPI", requires_api_key=True, implemented=False),
         ],
         provider_env_var="NEWS_PROVIDER",

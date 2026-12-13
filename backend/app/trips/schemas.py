@@ -12,7 +12,6 @@ from app.core.contract_types import (
     PositiveId,
     UtcDatetime,
 )
-
 END_BEFORE_START_MESSAGE = "end_date must not be before start_date"
 
 
@@ -105,7 +104,7 @@ class _TripContractModel(BaseModel):
 
 
 class TripContractCreate(_TripContractModel):
-    """Create an owned Malaysian trip; resolve its timezone from the catalog."""
+    """Create a trip without restricting destinations to one feature's catalog."""
 
     origin: TripName
     destination: TripName
@@ -118,14 +117,12 @@ class TripContractCreate(_TripContractModel):
     request_text: str | None = None
     timezone: MalaysiaTimezone | None = Field(
         default=None,
-        description="Omit or send null to resolve the destination's IANA "
-        "timezone from the Malaysian destination catalog. An explicit value "
-        "must agree with that catalog.",
+        description="Optional IANA timezone supplied by the caller.",
     )
 
     @model_validator(mode="after")
     def check_contract_dates(self) -> Self:
-        """Allow same-day travel and reject dates in reverse order."""
+        """Validate the date range without changing destination or timezone."""
         if self.end_date < self.start_date:
             raise ValueError(END_BEFORE_START_MESSAGE)
         return self
