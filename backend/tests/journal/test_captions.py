@@ -1,29 +1,51 @@
-from unittest.mock import Mock
+from unittest.mock import create_autospec
 
-import httpx
-from pydantic import SecretStr
+import pytest
 
-from app.journal import captions
+from app.integrations import registry
+from app.integrations.base import ExternalServiceError
+from app.integrations.deepseek import ChatMessage, LanguageProvider
 
 
-def test_caption_request_and_provider_errors(client, trip, monkeypatch):
+@pytest.fixture
+def provider(monkeypatch):
+    mock = create_autospec(LanguageProvider, instance=True)
+    monkeypatch.setattr(registry, "get_language_provider", lambda: mock)
+    return mock
+
+
+def test_caption_request(client, trip, provider):
     path = f"/api/journal/trip/{trip['id']}/caption"
     data = {"place": "George Town", "details": "food, friends"}
-    request = httpx.Request("POST", "https://api.deepseek.com/chat/completions")
-    success = httpx.Response(200, request=request, json={"choices": [
-        {"message": {"content": "A night in George Town."}, "finish_reason": "stop"}
-    ]})
-    provider = Mock(side_effect=[success, httpx.Response(402, request=request)])
-    monkeypatch.setattr(captions.httpx, "post", provider)
-    monkeypatch.setattr(captions.settings, "deepseek_api_key", None)
-    assert client.post(path, json=data).status_code == 503
     assert client.post(path, json={**data, "place": " "}).status_code == 422
     assert client.post("/api/journal/trip/999999/caption", json=data).status_code == 404
-    provider.assert_not_called()
+    provider.complete.assert_not_called()
 
-    monkeypatch.setattr(captions.settings, "deepseek_api_key", SecretStr("test-key"))
+    provider.complete.return_value = " A night in George Town.\n"
     assert client.post(path, json=data).json() == {"caption": "A night in George Town."}
-    payload = provider.call_args.kwargs["json"]
-    assert payload["model"] == "deepseek-flash"
-    assert payload["messages"][1]["content"] == "Location: George Town\nDetails: food, friends"
-    assert client.post(path, json=data).status_code == 503
+    provider.complete.assert_called_once()
+    messages, = provider.complete.call_args.args
+    assert provider.complete.call_args.kwargs["max_tokens"] == 250
+    assert len(messages) == 2
+    assert messages[0].role == "system"
+    assert messages[1] == ChatMessage(role="user", content="Location: George Town\nDetails: food, friends")
+
+
+@pytest.mark.parametrize("error", ["API key is not configured", "rejected the request (HTTP 402)"])
+def test_caption_provider_error(client, trip, provider, error):
+    provider.complete.side_effect = ExternalServiceError("DeepSeek", error)
+    response = client.post(
+        f"/api/journal/trip/{trip['id']}/caption",
+        json={"place": "George Town", "details": "food, friends"},
+    )
+    assert response.status_code == 503
+    assert error not in response.text
+
+
+def test_empty_caption_is_unavailable(client, trip, provider):
+    provider.complete.return_value = "  "
+    response = client.post(
+        f"/api/journal/trip/{trip['id']}/caption",
+        json={"place": "George Town", "details": "food, friends"},
+    )
+    assert response.status_code == 503

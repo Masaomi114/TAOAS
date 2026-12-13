@@ -5,9 +5,6 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-from pydantic import SecretStr
-
-
 class Settings(BaseSettings):
     """Environment variables override values in the local .env file."""
 
@@ -28,6 +25,10 @@ class Settings(BaseSettings):
     routes_provider: str | None = None
     news_api_key: str | None = None
     routes_api_key: str | None = None
+    # Language-model integration. The key is read only by the backend.
+    deepseek_api_key: str | None = None
+    deepseek_model: str = "deepseek-flash"
+    deepseek_base_url: str = "https://api.deepseek.com"
     # Fernet key that encrypts API keys saved on the Data Sources page.
     settings_encryption_key: str | None = None
 
@@ -35,8 +36,6 @@ class Settings(BaseSettings):
     # assets/). When set, the backend also serves the web app at "/".
     # Leave it unset in development, where "npm run dev" serves the frontend.
     frontend_dist_dir: Path | None = None
-
-    deepseek_api_key: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

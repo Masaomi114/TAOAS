@@ -30,7 +30,7 @@
 | `id` | integer | 不接收 | 必填 | 正整数，由服务端生成 |
 | `user_id` | integer | 不接收 | 必填 | 正整数，当前用户；不进入结果输入快照 |
 | `origin` | string | 必填 | 必填 | 去除首尾空白后非空 |
-| `destination` | string | 必填 | 必填 | 去除首尾空白后非空；首版需匹配马来西亚支持目录 |
+| `destination` | string | 必填 | 必填 | 去除首尾空白后非空；共享行程接口不限制目的地名单，具体模块在执行自身功能时校验支持范围 |
 | `start_date` | string/date | 必填 | 必填 | 旅行第一天，包含当天 |
 | `end_date` | string/date | 必填 | 必填 | 不早于 `start_date`，包含当天 |
 | `travellers` | integer | 可省略，默认 `1` | 必填 | 至少 1 人 |
@@ -38,13 +38,13 @@
 | `currency` | string | 可省略，默认 `MYR` | 必填 | 三位大写货币代码，格式 `^[A-Z]{3}$`；服务验证是否支持该代码；不静默换汇 |
 | `interests` | array[string] | 可省略，默认 `[]` | 必填 | 每项去除首尾空白后非空 |
 | `request_text` | string 或 null | 可省略，默认 `null` | 必填，可为 null | 原始自由文字需求 |
-| `timezone` | string 或 null | 可省略或为 null，由目录解析 | 必填，不为 null | `Asia/Kuala_Lumpur` 或 `Asia/Kuching`，必须匹配目的地目录 |
+| `timezone` | string 或 null | 可省略或为 null | 必填，不为 null | 可用值为 `Asia/Kuala_Lumpur` 或 `Asia/Kuching`；创建或更新时不根据目的地名单拒绝行程，也不强制改写用户提供的时区 |
 | `created_at` | string/date-time | 不接收 | 必填 | UTC；不进入结果输入快照 |
 | `updated_at` | string/date-time | 不接收 | 必填 | UTC；保存结果时记录该值用于过期判断 |
 
 当前 DTO 校验货币代码格式；完整 ISO 4217 代码及目的地目录归属检查属于目标 service 验收项。不能把格式校验等同于已存在对应币种价格源。
 
-`TripContractUpdate` 接收创建请求字段的任意子集。省略字段表示保持原值；只有 `request_text` 可以显式设为 `null`。`timezone: null`、`budget: null` 等返回 422。只更新一个日期时，要在 service 中用另一个已存日期检查整个区间。更新目的地而未显式提供时区时，重新从目录解析时区；显式提供时区必须与新目的地一致。
+`TripContractUpdate` 接收创建请求字段的任意子集。省略字段表示保持原值；只有 `request_text` 可以显式设为 `null`。`timezone: null`、`budget: null` 等返回 422。只更新一个日期时，要在 service 中用另一个已存日期检查整个区间。目的地目录和目的地对应时区由各业务模块按其功能需求负责，不属于共享 trips 创建或更新接口的校验范围。
 
 用户请求的预算与金额继续作为 JSON number 传输；金额运算在业务实现中使用 Decimal 和统一舍入，展示时保留两位小数。响应 `1500` 和 `1500.00` 在 JSON 数值含义上相同。
 
@@ -83,7 +83,7 @@ get_trip_snapshot_for_user(
 ) -> TripInputSnapshot | None
 ```
 
-该函数由 trips 模块实现归属检查、目的地目录时区解析和公开字段投影，找不到或不属于用户时返回 `None`。各模块从该入口取得完整快照，不自行查询 `trip_plan`、复制时区目录或读取 users 表。该 service 尚待实现。目录不支持的目的地或显式时区与目录冲突时，trip 创建/修改接口返回 422。
+该函数由 trips 模块实现归属检查和公开字段投影，找不到或不属于用户时返回 `None`。各模块从该入口取得完整快照，不自行查询 `trip_plan` 或读取 users 表。该 service 尚待实现。共享 `/api/trips` 创建/修改不因某个业务模块的目的地目录而拒绝行程；业务模块在执行自身分析时负责校验其支持的目的地。
 
 ### 1.4 更新与删除的影响
 

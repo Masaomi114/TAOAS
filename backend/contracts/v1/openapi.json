@@ -6582,7 +6582,7 @@
       },
       "TripContractCreate": {
         "additionalProperties": false,
-        "description": "Create an owned Malaysian trip; resolve its timezone from the catalog.",
+        "description": "Create a trip without restricting destinations to one feature's catalog.",
         "properties": {
           "origin": {
             "minLength": 1,
@@ -6655,7 +6655,7 @@
               }
             ],
             "default": null,
-            "description": "Omit or send null to resolve the destination's IANA timezone from the Malaysian destination catalog. An explicit value must agree with that catalog.",
+            "description": "Optional IANA timezone supplied by the caller.",
             "title": "Timezone"
           }
         },

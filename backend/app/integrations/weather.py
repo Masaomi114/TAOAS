@@ -8,6 +8,7 @@ values) is still in the list, with null values and weather_status
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
 
@@ -30,6 +31,18 @@ class DailyWeather(BaseModel):
     precipitation_mm: float | None
     warnings: list[str]
     weather_status: WeatherStatus
+    source: str
+    retrieved_at: datetime
+
+
+class DailyClimateNormal(BaseModel):
+    """An estimate for a trip date based on the same dates in earlier years."""
+
+    date: date
+    temp_min_c: float
+    temp_max_c: float
+    precipitation_mm: float
+    years_sampled: int
     source: str
     retrieved_at: datetime
 
@@ -73,6 +86,12 @@ class WeatherProvider(ABC):
 
         Raises ExternalServiceError when the outside service fails as a whole.
         """
+
+    def get_climate_normals(
+        self, lat: float, lng: float, start_date: date, end_date: date
+    ) -> list[DailyClimateNormal]:
+        """Return historical same-season estimates when a future forecast is unavailable."""
+        return []
 
 
 # ---------- Weather codes and warnings ----------
@@ -150,6 +169,7 @@ class OpenMeteoProvider(WeatherProvider):
     SOURCE = "Open-Meteo"
     PROVIDER_ID = "open-meteo"
     URL = "https://api.open-meteo.com/v1/forecast"
+    ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
     # Open-Meteo forecasts up to 16 days ahead. We ask for at most 14 days so a
     # time-zone difference between our server and the destination never pushes
     # a date past the limit (Open-Meteo rejects the whole request then).
@@ -259,6 +279,85 @@ class OpenMeteoProvider(WeatherProvider):
                 retrieved_at=retrieved_at,
             )
         return days
+
+    def get_climate_normals(
+        self, lat: float, lng: float, start_date: date, end_date: date
+    ) -> list[DailyClimateNormal]:
+        """Average the same trip dates across up to five recent completed years."""
+        requested_dates = dates_between(start_date, end_date)
+        cache_params = {"lat": lat, "lng": lng, "start": start_date, "end": end_date}
+        if self.cache is not None:
+            cached = self.cache.get("weather_climate", self.PROVIDER_ID, cache_params)
+            if cached is not None:
+                return cached
+
+        retrieved_at = self.now()
+        today = retrieved_at.date()
+        samples: list[list[tuple[float, float, float]]] = [
+            [] for _ in requested_dates
+        ]
+        duration = len(requested_dates)
+
+        for year_offset in range(1, 6):
+            historical_year = today.year - year_offset
+            historical_start = _date_in_year(start_date, historical_year)
+            historical_end = historical_start + timedelta(days=duration - 1)
+            # Archive data is normally updated with a short delay.
+            if historical_end > today - timedelta(days=5):
+                continue
+            data = get_json(
+                self.SOURCE,
+                self.ARCHIVE_URL,
+                {
+                    "latitude": lat,
+                    "longitude": lng,
+                    "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
+                    "timezone": "auto",
+                    "start_date": historical_start.isoformat(),
+                    "end_date": historical_end.isoformat(),
+                },
+                client=self.http_client,
+            )
+            try:
+                daily = data["daily"]
+                mins = daily["temperature_2m_min"]
+                maxs = daily["temperature_2m_max"]
+                rain = daily["precipitation_sum"]
+            except (KeyError, TypeError):
+                raise ExternalServiceError(self.SOURCE, "sent data in an unexpected format")
+
+            if min(len(mins), len(maxs), len(rain)) != duration:
+                continue
+            for index in range(duration):
+                if None not in (mins[index], maxs[index], rain[index]):
+                    samples[index].append(
+                        (float(mins[index]), float(maxs[index]), float(rain[index]))
+                    )
+
+        result = []
+        for day, values in zip(requested_dates, samples):
+            if not values:
+                continue
+            result.append(
+                DailyClimateNormal(
+                    date=day,
+                    temp_min_c=sum(item[0] for item in values) / len(values),
+                    temp_max_c=sum(item[1] for item in values) / len(values),
+                    precipitation_mm=sum(item[2] for item in values) / len(values),
+                    years_sampled=len(values),
+                    source=f"{self.SOURCE} historical same-season average",
+                    retrieved_at=retrieved_at,
+                )
+            )
+        if self.cache is not None:
+            self.cache.set("weather_climate", self.PROVIDER_ID, cache_params, result)
+        return result
+
+
+def _date_in_year(value: date, year: int) -> date:
+    """Map a calendar date to a nearby year, clamping leap day when needed."""
+    day = min(value.day, monthrange(year, value.month)[1])
+    return date(year, value.month, day)
 
 
 # ---------- Mock data ----------
