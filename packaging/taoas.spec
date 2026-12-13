@@ -72,7 +72,6 @@ excluded_modules = [
     "numpy",
     "scipy",
     "pandas",
-    "PIL",
     "matplotlib",
     "IPython",
 ]
