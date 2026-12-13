@@ -1,8 +1,8 @@
-"""Tests for the trips module's initial Malaysian destination catalog."""
+"""Tests for the trips module's timezone mapping for trip snapshots."""
 
 import pytest
 
-from app.trips.destinations import resolve_destination_timezone
+from app.trips.timezones import resolve_destination_timezone
 
 
 @pytest.mark.parametrize(

@@ -12,8 +12,6 @@ from app.core.contract_types import (
     PositiveId,
     UtcDatetime,
 )
-from app.trips.destinations import resolve_destination_timezone
-
 END_BEFORE_START_MESSAGE = "end_date must not be before start_date"
 
 
@@ -106,7 +104,7 @@ class _TripContractModel(BaseModel):
 
 
 class TripContractCreate(_TripContractModel):
-    """Create an owned Malaysian trip; resolve its timezone from the catalog."""
+    """Create a trip without restricting destinations to one feature's catalog."""
 
     origin: TripName
     destination: TripName
@@ -119,22 +117,14 @@ class TripContractCreate(_TripContractModel):
     request_text: str | None = None
     timezone: MalaysiaTimezone | None = Field(
         default=None,
-        description="Omit or send null to resolve the destination's IANA "
-        "timezone from the Malaysian destination catalog. An explicit value "
-        "must agree with that catalog.",
+        description="Optional IANA timezone supplied by the caller.",
     )
 
     @model_validator(mode="after")
     def check_contract_dates(self) -> Self:
-        """Resolve supported destination timezone and validate the date range."""
+        """Validate the date range without changing destination or timezone."""
         if self.end_date < self.start_date:
             raise ValueError(END_BEFORE_START_MESSAGE)
-        catalog_timezone = resolve_destination_timezone(self.destination)
-        if catalog_timezone is None:
-            raise ValueError("destination is not in the supported Malaysian catalog")
-        if self.timezone is not None and self.timezone != catalog_timezone:
-            raise ValueError("timezone must match the destination catalog")
-        self.timezone = catalog_timezone
         return self
 
 
@@ -164,13 +154,6 @@ class TripContractUpdate(_TripContractModel):
             and self.end_date < self.start_date
         ):
             raise ValueError(END_BEFORE_START_MESSAGE)
-        if self.destination is not None:
-            catalog_timezone = resolve_destination_timezone(self.destination)
-            if catalog_timezone is None:
-                raise ValueError("destination is not in the supported Malaysian catalog")
-            if self.timezone is not None and self.timezone != catalog_timezone:
-                raise ValueError("timezone must match the destination catalog")
-            self.timezone = catalog_timezone
         return self
 
 
@@ -199,8 +182,6 @@ class TripInputSnapshot(_TripContractModel):
         """A saved input must describe a valid date interval."""
         if self.end_date < self.start_date:
             raise ValueError(END_BEFORE_START_MESSAGE)
-        if resolve_destination_timezone(self.destination) is None:
-            raise ValueError("destination is not in the supported Malaysian catalog")
         return self
 
 

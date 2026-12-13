@@ -67,6 +67,7 @@ from app.destination.schemas import (
     WeatherSummary,
     rounded_destination_score,
 )
+from app.destination.destinations import UnsupportedDestinationError, validate_destination
 from app.trips.schemas import TripRead
 
 DESTINATION_WEIGHT_SYSTEM_PROMPT = """You suggest factor importance weights for TAOAS destination recommendations.
@@ -767,6 +768,7 @@ def consult_destination(
             if (model_output.analysis_status == "needs_goal_disposition") != bool(unresolved):
                 raise ValueError("analysis status must match goals awaiting a user decision")
 
+        validate_destination(model_output.trip_info.destination or "")
         goal_evaluations = _apply_destination_goal_rules(
             model_output.goal_analyses,
             model_output.trip_info.destination,
@@ -805,6 +807,8 @@ def consult_destination(
             ),
             overall_score=overall_score,
         )
+    except UnsupportedDestinationError:
+        raise
     except (ValueError, ValidationError):
         raise ExternalServiceError(
             "DeepSeek", "returned an invalid consultation response; please try again"

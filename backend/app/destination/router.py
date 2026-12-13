@@ -25,6 +25,7 @@ from app.destination.schemas import (
     SuggestWeightsRequest,
     SuggestWeightsResponse,
 )
+from app.destination.destinations import UnsupportedDestinationError, validate_destination
 from app.integrations.base import ExternalServiceError
 from app.trips.schemas import TripRead
 from app.trips.service import get_trip_for_user
@@ -96,6 +97,11 @@ def consult(
     """Answer an independent consultation without creating or saving a trip."""
     try:
         return service.consult_destination(session, data)
+    except UnsupportedDestinationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
     except ExternalServiceError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -146,6 +152,13 @@ def analyze(
 ) -> AnalyzeResponse:
     """Score the trip's destination using the chosen factor weights."""
     trip = get_trip_or_404(session, data.trip_id, current_user)
+    try:
+        validate_destination(trip.destination)
+    except UnsupportedDestinationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
     return service.analyze(session, trip, data)
 
 
@@ -157,6 +170,13 @@ def alternatives(
 ) -> AlternativesResponse:
     """List destinations that score higher than the trip's destination."""
     trip = get_trip_or_404(session, data.trip_id, current_user)
+    try:
+        validate_destination(trip.destination)
+    except UnsupportedDestinationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
     return service.find_alternatives(session, trip)
 
 

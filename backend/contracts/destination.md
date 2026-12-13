@@ -12,12 +12,17 @@ returns 404 `{"detail": "Trip not found"}`. Without login they return 401.
 | Endpoint | Request | Response |
 | --- | --- | --- |
 | `POST /api/destination/suggest-weights` | `SuggestWeightsRequest` | 200, `SuggestWeightsResponse`; 503 language provider unavailable or invalid suggestions |
-| `POST /api/destination/consult` | `DestinationConsultRequest` | 200, `DestinationConsultResponse`; 401 unauthenticated; 422 invalid messages; 503 language provider unavailable |
+| `POST /api/destination/consult` | `DestinationConsultRequest` | 200, `DestinationConsultResponse`; 401 unauthenticated; 422 invalid messages or unsupported destination in confirmed planning mode; 503 language provider unavailable |
 | `POST /api/destination/consult/recalculate` | `DestinationScoreRecalculationRequest` | 200, recalculated goals and overall score; 401 unauthenticated; 422 invalid or non-low-scoring goal removal |
 | `POST /api/destination/consult/alternatives` | `DestinationAlternativePlanRequest` | 200, only complete plans with a higher recalculated score; 401 unauthenticated; 422 inconsistent trip analysis; 503 language provider unavailable or invalid model output |
-| `POST /api/destination/analyze` | `AnalyzeRequest` | 200, `AnalyzeResponse`; 404 if trip not found; 422 for invalid weights |
-| `POST /api/destination/alternatives` | `AlternativesRequest` | 200, `AlternativesResponse`; 404 if trip not found |
+| `POST /api/destination/analyze` | `AnalyzeRequest` | 200, `AnalyzeResponse`; 404 if trip not found; 422 for invalid weights or unsupported destination |
+| `POST /api/destination/alternatives` | `AlternativesRequest` | 200, `AlternativesResponse`; 404 if trip not found; 422 for unsupported destination |
 | `GET /api/destination/{trip_id}/summary` | none | 200, `DestinationSummary`; 404 if trip not found |
+
+The destination analysis module owns its supported-place check. Shared trip
+creation and updates do not apply this catalog. Planning analysis and the
+saved-trip scoring/alternatives endpoints return 422 when a place is outside
+the destination module's current catalog.
 
 All schemas are in `app/destination/schemas.py`. Field-level descriptions and
 examples are also in [openapi.json](openapi.json) and at `/docs`.

@@ -4,7 +4,7 @@ from datetime import timezone
 
 from sqlmodel import Session, select
 
-from app.trips.destinations import resolve_destination_timezone
+from app.trips.timezones import resolve_destination_timezone
 from app.trips.models import Trip, utc_now
 from app.trips.schemas import (
     END_BEFORE_START_MESSAGE,

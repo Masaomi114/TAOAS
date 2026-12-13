@@ -151,6 +151,34 @@ def test_consult_requires_a_new_user_turn(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_planning_analysis_rejects_destination_outside_its_catalog(
+    client: TestClient, monkeypatch
+) -> None:
+    """Free-form trip creation is separate from destination-module analysis support."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "Analysis complete.",
+        "goal_status": "confirmed",
+        "goals": ["Visit a museum"],
+        "analysis_status": "complete",
+        "goal_analyses": [
+            {"goal": "Visit a museum", "status": "scored", "natural_score": 70,
+             "cultural_score": 80, "factor_weights": {"natural": 0.2, "cultural": 0.8},
+             "explanation": "The destination has museums."},
+        ],
+        "factor_analyses": [],
+        "trip_info": {"origin": "Kuala Lumpur", "destination": "Ipoh"},
+    }))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "I confirm the goal."}],
+        "selected_factors": [],
+    })
+
+    assert response.status_code == 422
+    assert "currently supports" in response.json()["detail"]
+
+
 def test_consult_returns_a_sanitized_service_error(
     client: TestClient, monkeypatch
 ) -> None:

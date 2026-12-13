@@ -128,6 +128,21 @@ def test_suggest_weights_rejects_empty_text(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_trip_api_accepts_destinations_outside_module_catalog(
+    client: TestClient, make_trip
+) -> None:
+    """The shared trips endpoint accepts a place that destination analysis does not."""
+    trip = make_trip(destination="Ipoh")
+
+    response = client.post("/api/destination/analyze", json={
+        "trip_id": trip["id"],
+        "factors": [{"name": "natural_attractions", "weight": 1}],
+    })
+
+    assert response.status_code == 422
+    assert "currently supports" in response.json()["detail"]
+
+
 # ----- POST /analyze -----
 
 
