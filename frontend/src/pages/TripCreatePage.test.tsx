@@ -10,9 +10,14 @@ afterEach(() => vi.unstubAllGlobals())
 async function fillForm({ start = '2026-11-20', end = '2026-11-22', budget = '1500' } = {}) {
   await userEvent.type(screen.getByLabelText('From'), 'Kuala Lumpur')
   await userEvent.type(screen.getByLabelText('To'), 'Penang')
-  await userEvent.type(screen.getByLabelText('Start date'), start)
-  await userEvent.type(screen.getByLabelText('End date'), end)
+  await userEvent.type(screen.getByLabelText('Start date'), formatDate(start))
+  await userEvent.type(screen.getByLabelText('End date'), formatDate(end))
   await userEvent.type(screen.getByLabelText('Budget'), budget)
+}
+
+function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}/${month}/${year}`
 }
 
 describe('TripCreatePage', () => {
