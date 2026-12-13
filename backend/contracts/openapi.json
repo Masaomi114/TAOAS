@@ -688,6 +688,45 @@
         }
       }
     },
+    "/api/journal/photos/{photo_id}": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Read Photo",
+        "description": "Serve private photo bytes to the trip owner.",
+        "operationId": "read_photo_api_journal_photos__photo_id__get",
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/journal/ping": {
       "get": {
         "tags": [
@@ -2154,7 +2193,6 @@
         "properties": {
           "text": {
             "type": "string",
-            "minLength": 1,
             "title": "Text",
             "description": "Main entry text.",
             "examples": [
@@ -2182,6 +2220,22 @@
             "minLength": 1,
             "title": "Place Name",
             "description": "Name of the place visited."
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 9
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photos",
+            "description": "Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep."
           },
           "itinerary_item_id": {
             "anyOf": [
@@ -2401,6 +2455,22 @@
             ],
             "title": "Place Name",
             "description": "Optional name of the place visited."
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 9
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photos",
+            "description": "Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep."
           },
           "itinerary_item_id": {
             "anyOf": [

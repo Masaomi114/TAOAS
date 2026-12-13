@@ -64,3 +64,14 @@ PATCH keeps omitted fields and moves an entry to the requested position when
 
 The existing share endpoint returns an owner-only preview of selected
 entries. It does not publish or persist a share. Public sharing is described in the [target contract](v1/journal.md).
+
+## Private photos
+
+Entry create and update accept an optional ordered `photos` array. Include
+JPEG, PNG or WebP data URLs for new images, and include a post's existing
+private URLs to retain them when editing. Omit `photos` to leave images alone.
+Removing all photos requires non-blank text. The server validates image
+contents, strips metadata, and stores display-sized WebP bytes transactionally.
+Each post allows up to nine photos, up to 5 MiB and 24 megapixels each.
+`GET /api/journal/photos/{photo_id}` requires the trip owner. New photo URLs
+appear in `photo_paths`; no public sharing URL is created.

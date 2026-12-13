@@ -2,10 +2,10 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column
+from sqlalchemy import Column, LargeBinary
 from sqlmodel import Field, SQLModel
 
-from app.core.db_types import OracleText, PortableBoolean, PortableDateTime, PortableJSON, primary_key
+from app.core.db_types import OracleText, PortableBoolean, PortableDateTime, PortableJSON, indexed_text, primary_key
 
 
 def utc_now() -> datetime:
@@ -40,3 +40,14 @@ class JournalEntry(SQLModel, table=True):
     position: int
     created_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))
     updated_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))
+
+
+class JournalPhoto(SQLModel, table=True):
+    """One private, display-sized photo owned by a post."""
+
+    __tablename__ = "journal_photo"
+
+    id: str = Field(sa_column=Column(indexed_text(32), primary_key=True))
+    entry_id: int = Field(foreign_key="journal_entry.id", ondelete="CASCADE", index=True)
+    mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
+    contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))

@@ -316,6 +316,26 @@ export interface paths {
         patch: operations["update_item_api_itinerary__trip_id__items__item_id__patch"];
         trace?: never;
     };
+    "/api/journal/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Photo
+         * @description Serve private photo bytes to the trip owner.
+         */
+        get: operations["read_photo_api_journal_photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journal/ping": {
         parameters: {
             query?: never;
@@ -1126,6 +1146,11 @@ export interface components {
              */
             place_name: string;
             /**
+             * Photos
+             * @description Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.
+             */
+            photos?: string[] | null;
+            /**
              * Itinerary Item Id
              * @description item_id of the related itinerary item; null when the entry is not linked to one.
              * @example 2
@@ -1240,6 +1265,11 @@ export interface components {
              * @description Optional name of the place visited.
              */
             place_name?: string | null;
+            /**
+             * Photos
+             * @description Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.
+             */
+            photos?: string[] | null;
             /**
              * Itinerary Item Id
              * @description New linked itinerary item; may be null to unlink.
@@ -2765,6 +2795,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Itinerary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_api_journal_photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */

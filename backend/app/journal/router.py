@@ -1,11 +1,12 @@
 """HTTP endpoints for the journal module."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session
 
 from app.core.auth import get_current_user
 from app.core.db import get_session
 from app.journal import service
+from app.journal.photos import InvalidPost
 from app.journal.schemas import (
     EntryCreate,
     EntryRead,
@@ -33,6 +34,22 @@ def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
     return trip
+
+
+@router.get("/photos/{photo_id}", response_class=Response, responses={200: {"content": {"image/webp": {}}}})
+def read_photo(
+    photo_id: str,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> Response:
+    """Serve private photo bytes to the trip owner."""
+    photo = service.read_photo(session, current_user.id, photo_id)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    return Response(
+        photo.contents, media_type=photo.mime_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/ping", response_model=PingResponse)
@@ -82,7 +99,11 @@ def add_entry(
     current_user: UserRead = Depends(get_current_user),
 ) -> EntryRead:
     """Add an entry to the end of a journal."""
-    entry = service.add_entry(session, current_user.id, journal_id, data)
+    try:
+        entry = service.add_entry(session, current_user.id, journal_id, data)
+    except InvalidPost as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=JOURNAL_NOT_FOUND)
     return entry
@@ -107,7 +128,11 @@ def update_entry(
     current_user: UserRead = Depends(get_current_user),
 ) -> EntryRead:
     """Edit an entry, including is_shared and order."""
-    entry = service.update_entry(session, current_user.id, entry_id, data)
+    try:
+        entry = service.update_entry(session, current_user.id, entry_id, data)
+    except InvalidPost as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ENTRY_NOT_FOUND)
     return entry

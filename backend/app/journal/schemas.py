@@ -50,7 +50,7 @@ class JournalCreate(BaseModel):
 class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+    text: str = Field(
         description="Main entry text.",
         examples=["Watched the sunrise from Penang Hill."],
     )
@@ -61,6 +61,10 @@ class EntryCreate(BaseModel):
     )
     place_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = Field(
         description="Name of the place visited."
+    )
+    photos: list[str] | None = Field(
+        default=None, max_length=9,
+        description="Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.",
     )
     itinerary_item_id: int | None = Field(
         default=None,
@@ -87,6 +91,10 @@ class EntryUpdate(BaseModel):
         default=None, description="New notes; may be null.", examples=["Bring a jacket."]
     )
     place_name: str | None = Field(default=None, max_length=200, description="Optional name of the place visited.")
+    photos: list[str] | None = Field(
+        default=None, max_length=9,
+        description="Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.",
+    )
     itinerary_item_id: int | None = Field(
         default=None,
         description="New linked itinerary item; may be null to unlink.",

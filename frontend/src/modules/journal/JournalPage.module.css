@@ -28,6 +28,69 @@
   overflow-wrap: anywhere;
 }
 
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.photoDraft {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.singlePhoto {
+  max-width: var(--content-narrow-width);
+}
+
+.openPhoto {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+}
+
+.photoThumb,
+.photoLarge {
+  width: 100%;
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+}
+
+.photoThumb {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.photoLarge {
+  max-height: 55vh;
+  object-fit: contain;
+}
+
+.photoDialog {
+  max-width: min(92vw, var(--content-max-width));
+  max-height: 92vh;
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--color-separator);
+  border-radius: var(--radius-card);
+  background: var(--color-system-background);
+  color: var(--color-label);
+}
+
+.photoDialog::backdrop {
+  background: var(--color-fill-pressed);
+  backdrop-filter: blur(6px);
+}
+
+.photoDialog img {
+  max-height: 72vh;
+  object-fit: contain;
+  margin-bottom: var(--space-3);
+}
+
 .deletePost {
   color: var(--color-danger-text);
 }

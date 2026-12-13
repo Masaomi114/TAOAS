@@ -6,7 +6,8 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.journal.models import JournalBook, JournalEntry, utc_now
+from app.journal.models import JournalBook, JournalEntry, JournalPhoto, utc_now
+from app.journal.photos import InvalidPost, PHOTO_PATH, replace_photos
 from app.journal.schemas import (
     EntryCreate, EntryRead, EntryUpdate, JournalCreate, JournalRead, PingResponse, ShareRead,
 )
@@ -92,8 +93,15 @@ def add_entry(session: Session, user_id: int, journal_id: int, data: EntryCreate
     if _owned_book(session, user_id, journal_id) is None:
         return None
     _lock_book(session, journal_id)
-    entry = JournalEntry(journal_id=journal_id, position=len(_entries(session, journal_id)) + 1, **data.model_dump())
+    entry = JournalEntry(journal_id=journal_id, position=len(_entries(session, journal_id)) + 1, **data.model_dump(exclude={"photos"}))
+    if not entry.text.strip() and not data.photos:
+        raise InvalidPost("Write something or add a photo.")
     session.add(entry)
+    if data.photos is not None:
+        session.flush()
+        entry.photo_paths = replace_photos(session, entry.id, data.photos)
+    elif any(PHOTO_PATH.fullmatch(path) for path in entry.photo_paths):
+        raise InvalidPost("Use the photos field to attach managed photos.")
     session.commit()
     session.refresh(entry)
     return _entry_read(entry)
@@ -122,6 +130,17 @@ def update_entry(session: Session, user_id: int, entry_id: int, data: EntryUpdat
     if entry is None:
         return None
     changes = data.model_dump(exclude_unset=True)
+    photos = changes.pop("photos", None)
+    if photos is not None:
+        changes["photo_paths"] = replace_photos(session, entry_id, photos)
+    elif "photo_paths" in changes:
+        if any(PHOTO_PATH.fullmatch(path) for path in changes["photo_paths"]):
+            raise InvalidPost("Use the photos field to keep managed photos.")
+        replace_photos(session, entry_id, [])
+    if not changes.get("text", entry.text).strip() and not any(
+        PHOTO_PATH.fullmatch(path) for path in changes.get("photo_paths", entry.photo_paths)
+    ):
+        raise InvalidPost("Write something or add a photo.")
     order = changes.pop("order", None)
     if order is not None:
         entries = [other for other in _entries(session, entry.journal_id) if other.id != entry_id]
@@ -147,6 +166,17 @@ def delete_entry(session: Session, user_id: int, entry_id: int) -> bool:
         remaining.position = position
     session.commit()
     return True
+
+
+def read_photo(session: Session, user_id: int, photo_id: str) -> JournalPhoto | None:
+    """Return photo bytes only to the owner of the post's trip."""
+    entry_id = session.exec(
+        select(JournalPhoto.entry_id).where(JournalPhoto.id == photo_id)
+    ).one_or_none()
+    entry = session.get(JournalEntry, entry_id) if entry_id is not None else None
+    if entry is None or _owned_book(session, user_id, entry.journal_id) is None:
+        return None
+    return session.get(JournalPhoto, photo_id)
 
 
 def share_entries(session: Session, user_id: int, journal_id: int, entry_ids: list[int]) -> ShareRead | None:

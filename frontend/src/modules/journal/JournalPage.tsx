@@ -5,10 +5,15 @@ import { useApi } from '../../api/useApi'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
+import { PhotoPicker, PostPhotos } from './JournalPhotos'
 import styles from './JournalPage.module.css'
 
 type EntryCreate = Schemas['EntryCreate']
 type EntryUpdate = Schemas['EntryUpdate']
+
+function isSavedPhoto(path: string) {
+  return /^\/api\/journal\/photos\/[0-9a-f]{32}$/.test(path)
+}
 
 export function JournalPage() {
   const trip = useCurrentTrip()
@@ -37,19 +42,26 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [text, setText] = useState('')
   const [notes, setNotes] = useState('')
   const [place, setPlace] = useState('')
+  const [photos, setPhotos] = useState<string[]>([])
+  const [photosChanged, setPhotosChanged] = useState(false)
+  const [readingPhotos, setReadingPhotos] = useState(false)
+  const [pickerVersion, setPickerVersion] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deleteMessage, setDeleteMessage] = useState('')
-  const busy = saving || deleting
-  const canSave = Boolean(place.trim() && text.trim())
+  const busy = saving || readingPhotos || deleting
+  const canSave = Boolean(place.trim() && (text.trim() || photos.length))
 
   function edit(entry?: EntryRead) {
     setEditingId(entry?.entry_id ?? null)
     setText(entry?.text ?? '')
     setNotes(entry?.notes ?? '')
     setPlace(entry?.place_name ?? '')
+    setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
+    setPhotosChanged(false)
+    setPickerVersion((version) => version + 1)
     setSaveError('')
     if (entry) formRef.current?.querySelector('textarea')?.focus()
   }
@@ -64,6 +76,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       const place = entry.place_name?.trim()
       const confirmation = [
         place ? `Delete the post at ${place}?` : 'Delete this post?',
+        entry.photo_paths.length > 0 && 'Its photos will be removed.',
       ].filter(Boolean).join('\n\n')
       if (!window.confirm(confirmation)) return
 
@@ -87,6 +100,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
+      ...(photosChanged ? { photos } : {}),
     }
     try {
       if (editingId !== null) {
@@ -161,6 +175,17 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               disabled={saving}
             />
           </div>
+          <PhotoPicker
+            key={pickerVersion}
+            photos={photos}
+            disabled={busy}
+            onBusy={setReadingPhotos}
+            onChange={(nextPhotos) => {
+              setPhotos(nextPhotos)
+              setPhotosChanged(true)
+              setSaveError('')
+            }}
+          />
           {saveError && <p role="alert">{saveError}</p>}
           <div className={styles.actions}>
             <Button type="submit" variant="primary" loading={saving} disabled={!canSave || busy}>
@@ -190,6 +215,10 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                 </div>
               </header>
               {entry.text && <p className={styles.content}>{entry.text}</p>}
+              <PostPhotos photos={entry.photo_paths.filter(isSavedPhoto)} />
+              {entry.photo_paths.length > 0 && !entry.photo_paths.some(isSavedPhoto) && (
+                <p className="text-footnote text-secondary">{pluralize(entry.photo_paths.length, 'photo')}</p>
+              )}
               {entry.itinerary_item_id !== null && (
                 <p className="text-footnote text-secondary">Linked to an itinerary visit</p>
               )}
