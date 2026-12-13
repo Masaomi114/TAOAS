@@ -727,6 +727,45 @@
         }
       }
     },
+    "/api/journal/entries/{entry_id}/photos.zip": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Download Post Photos",
+        "description": "Download a ZIP of an owned post's photos.",
+        "operationId": "download_post_photos_api_journal_entries__entry_id__photos_zip_get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/journal/ping": {
       "get": {
         "tags": [
@@ -742,6 +781,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/app__journal__schemas__PingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/trip/{trip_id}/caption": {
+      "post": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Create Caption",
+        "description": "Generate an unsaved draft for an owned trip.",
+        "operationId": "create_caption_api_journal_trip__trip_id__caption_post",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1012,6 +1104,212 @@
                   "$ref": "#/components/schemas/ShareRead"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/entries/{entry_id}/share-link": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Get Post Share",
+        "operationId": "get_post_share_api_journal_entries__entry_id__share_link_get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostShareLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Create Post Share",
+        "operationId": "create_post_share_api_journal_entries__entry_id__share_link_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostShareLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Revoke Post Share",
+        "operationId": "revoke_post_share_api_journal_entries__entry_id__share_link_delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/shared/{code}": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Public Post Share",
+        "operationId": "public_post_share_api_journal_shared__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/shared/{code}/photos/{position}": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Public Post Photo",
+        "operationId": "public_post_photo_api_journal_shared__code__photos__position__get",
+        "parameters": [
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Position"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
             }
           },
           "422": {
@@ -1826,6 +2124,43 @@
         "title": "BudgetEstimate",
         "description": "Estimated trip cost compared with the trip budget."
       },
+      "CaptionRead": {
+        "properties": {
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caption"
+        ],
+        "title": "CaptionRead"
+      },
+      "CaptionRequest": {
+        "properties": {
+          "place": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place"
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "place",
+          "details"
+        ],
+        "title": "CaptionRequest",
+        "description": "Material required to generate a caption."
+      },
       "Conflict": {
         "properties": {
           "type": {
@@ -2366,6 +2701,11 @@
             "examples": [
               false
             ]
+          },
+          "share_link_active": {
+            "type": "boolean",
+            "title": "Share Link Active",
+            "default": false
           },
           "order": {
             "type": "integer",
@@ -3423,6 +3763,27 @@
         ],
         "title": "OpeningHours",
         "description": "Daily opening hours of an attraction."
+      },
+      "PostShareLink": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "PostShareLink",
+        "description": "The owner-facing path for the current share, if one exists."
       },
       "ProviderOption": {
         "properties": {

@@ -3,6 +3,7 @@
 from base64 import b64decode
 from binascii import Error as Base64Error
 from io import BytesIO
+from zipfile import ZipFile
 import re
 from uuid import uuid4
 
@@ -74,3 +75,20 @@ def replace_photos(session: Session, entry_id: int, sources: list[str]) -> list[
         if path not in paths:
             session.delete(photo)
     return paths
+
+
+def photo_archive(session: Session, entry_id: int, paths: list[str]) -> bytes:
+    """Package only this post's photos in their displayed order."""
+    matches = (PHOTO_PATH.fullmatch(path) for path in paths)
+    photo_ids = [match[1] for match in matches if match]
+    query = select(JournalPhoto).where(
+        JournalPhoto.entry_id == entry_id, JournalPhoto.id.in_(photo_ids)
+    )
+    photos = {photo.id: photo for photo in session.exec(query)}
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        for index, photo_id in enumerate(photo_ids, start=1):
+            if photo_id not in photos:
+                raise InvalidPost("A photo is no longer available.")
+            archive.writestr(f"taoas-post-{entry_id}-photo-{index:02}.webp", photos[photo_id].contents)
+    return output.getvalue()

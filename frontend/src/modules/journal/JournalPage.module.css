@@ -91,6 +91,28 @@
   margin-bottom: var(--space-3);
 }
 
+.shareActions {
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid var(--color-separator);
+}
+
+.shareActions > summary {
+  width: fit-content;
+  padding-block: var(--space-2);
+  color: var(--color-accent-text);
+  cursor: pointer;
+}
+
+.photoDownload {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--hit-target);
+  padding-inline: var(--space-2);
+}
+
+
+
 .deletePost {
   color: var(--color-danger-text);
 }

@@ -6,7 +6,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.journal.models import JournalBook, JournalEntry, JournalPhoto, utc_now
+from app.journal.models import JournalBook, JournalEntry, JournalPhoto, JournalPostShare, utc_now
 from app.journal.photos import InvalidPost, PHOTO_PATH, replace_photos
 from app.journal.schemas import (
     EntryCreate, EntryRead, EntryUpdate, JournalCreate, JournalRead, PingResponse, ShareRead,
@@ -24,7 +24,7 @@ def get_ping() -> PingResponse:
     return PingResponse()
 
 
-def _entry_read(entry: JournalEntry) -> EntryRead:
+def _entry_read(entry: JournalEntry, *, share_link_active: bool = False) -> EntryRead:
     return EntryRead(
         entry_id=entry.id,
         journal_id=entry.journal_id,
@@ -34,6 +34,7 @@ def _entry_read(entry: JournalEntry) -> EntryRead:
         itinerary_item_id=entry.itinerary_item_id,
         photo_paths=entry.photo_paths,
         is_shared=entry.is_shared,
+        share_link_active=share_link_active,
         order=entry.position,
         created_at=entry.created_at,
         updated_at=entry.updated_at,
@@ -81,9 +82,17 @@ def get_journal_for_trip(session: Session, user_id: int, trip: TripRead) -> Jour
     book = _book_for_trip(session, trip.id)
     if book is None:
         return None
+    active_shares = set(session.exec(
+        select(JournalPostShare.entry_id)
+        .join(JournalEntry, JournalEntry.id == JournalPostShare.entry_id)
+        .where(JournalEntry.journal_id == book.id)
+    ))
     return JournalRead(
         journal_id=book.id, trip_id=trip.id, title=book.title,
-        entries=[_entry_read(entry) for entry in _entries(session, book.id)],
+        entries=[
+            _entry_read(entry, share_link_active=entry.id in active_shares)
+            for entry in _entries(session, book.id)
+        ],
         created_at=book.created_at,
     )
 
@@ -151,7 +160,10 @@ def update_entry(session: Session, user_id: int, entry_id: int, data: EntryUpdat
     entry.updated_at = utc_now()
     session.commit()
     session.refresh(entry)
-    return _entry_read(entry)
+    share = session.exec(
+        select(JournalPostShare.entry_id).where(JournalPostShare.entry_id == entry_id)
+    ).first()
+    return _entry_read(entry, share_link_active=share is not None)
 
 
 def delete_entry(session: Session, user_id: int, entry_id: int) -> bool:

@@ -2,6 +2,7 @@
 
 from base64 import b64encode
 from io import BytesIO
+from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -37,6 +38,15 @@ def test_photo_only_post_keeps_and_removes_images(client: TestClient, trip: dict
         with Image.open(BytesIO(response.content)) as image:
             assert image.size == (4, 4)
 
+    download = f"/api/journal/entries/{post['entry_id']}/photos.zip"
+    archive = client.get(download)
+    assert archive.status_code == 200
+    assert archive.headers["content-type"] == "application/zip"
+    with ZipFile(BytesIO(archive.content)) as photos:
+        assert [photos.read(name) for name in photos.namelist()] == [
+            client.get(first).content, client.get(second).content,
+        ]
+
     current = client.get("/api/users/me").json()
     previous_override = app.dependency_overrides.get(get_current_user)
     app.dependency_overrides[get_current_user] = lambda: UserRead.model_validate(
@@ -44,6 +54,7 @@ def test_photo_only_post_keeps_and_removes_images(client: TestClient, trip: dict
     )
     try:
         assert client.get(first).status_code == 404
+        assert client.get(download).status_code == 404
     finally:
         if previous_override is None:
             app.dependency_overrides.pop(get_current_user)

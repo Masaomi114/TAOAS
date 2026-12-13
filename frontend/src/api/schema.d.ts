@@ -336,6 +336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal/entries/{entry_id}/photos.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Post Photos
+         * @description Download a ZIP of an owned post's photos.
+         */
+        get: operations["download_post_photos_api_journal_entries__entry_id__photos_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journal/ping": {
         parameters: {
             query?: never;
@@ -350,6 +370,26 @@ export interface paths {
         get: operations["ping_api_journal_ping_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/trip/{trip_id}/caption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Caption
+         * @description Generate an unsaved draft for an owned trip.
+         */
+        post: operations["create_caption_api_journal_trip__trip_id__caption_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -454,6 +494,59 @@ export interface paths {
          * @description Share only the selected entries.
          */
         post: operations["share_entries_api_journal__journal_id__share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/entries/{entry_id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Post Share */
+        get: operations["get_post_share_api_journal_entries__entry_id__share_link_get"];
+        put?: never;
+        /** Create Post Share */
+        post: operations["create_post_share_api_journal_entries__entry_id__share_link_post"];
+        /** Revoke Post Share */
+        delete: operations["revoke_post_share_api_journal_entries__entry_id__share_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/shared/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Post Share */
+        get: operations["public_post_share_api_journal_shared__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/shared/{code}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Post Photo */
+        get: operations["public_post_photo_api_journal_shared__code__photos__position__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -957,6 +1050,21 @@ export interface components {
              */
             estimated_at: string;
         };
+        /** CaptionRead */
+        CaptionRead: {
+            /** Caption */
+            caption: string;
+        };
+        /**
+         * CaptionRequest
+         * @description Material required to generate a caption.
+         */
+        CaptionRequest: {
+            /** Place */
+            place: string;
+            /** Details */
+            details: string;
+        };
         /**
          * Conflict
          * @description A problem in the schedule that the user should fix.
@@ -1222,6 +1330,11 @@ export interface components {
              * @example false
              */
             is_shared: boolean;
+            /**
+             * Share Link Active
+             * @default false
+             */
+            share_link_active: boolean;
             /**
              * Order
              * @description Position in the journal, 1 = first.
@@ -1841,6 +1954,14 @@ export interface components {
              * @example 17:00:00
              */
             close_time: string;
+        };
+        /**
+         * PostShareLink
+         * @description The owner-facing path for the current share, if one exists.
+         */
+        PostShareLink: {
+            /** Url */
+            url: string | null;
         };
         /**
          * ProviderOption
@@ -2839,6 +2960,37 @@ export interface operations {
             };
         };
     };
+    download_post_photos_api_journal_entries__entry_id__photos_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_api_journal_ping_get: {
         parameters: {
             query?: never;
@@ -2855,6 +3007,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__journal__schemas__PingResponse"];
+                };
+            };
+        };
+    };
+    create_caption_api_journal_trip__trip_id__caption_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3044,6 +3231,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShareRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_post_share_api_journal_entries__entry_id__share_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_post_share_api_journal_entries__entry_id__share_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_post_share_api_journal_entries__entry_id__share_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_post_share_api_journal_shared__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_post_photo_api_journal_shared__code__photos__position__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position: number;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */

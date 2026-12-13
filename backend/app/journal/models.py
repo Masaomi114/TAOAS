@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, LargeBinary
+from sqlalchemy import Column, ForeignKey, LargeBinary
 from sqlmodel import Field, SQLModel
 
 from app.core.db_types import OracleText, PortableBoolean, PortableDateTime, PortableJSON, indexed_text, primary_key
@@ -49,5 +49,29 @@ class JournalPhoto(SQLModel, table=True):
 
     id: str = Field(sa_column=Column(indexed_text(32), primary_key=True))
     entry_id: int = Field(foreign_key="journal_entry.id", ondelete="CASCADE", index=True)
+    mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
+    contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))
+
+
+class JournalPostShare(SQLModel, table=True):
+    """One active snapshot per post."""
+
+    __tablename__ = "journal_post_share"
+
+    code: str = Field(sa_column=Column(indexed_text(43), primary_key=True))
+    entry_id: int = Field(foreign_key="journal_entry.id", ondelete="CASCADE", unique=True)
+    text: str = Field(sa_column=Column(OracleText(), nullable=False))
+    place_name: str | None = Field(default=None, sa_column=Column(OracleText(), nullable=True))
+
+
+class JournalSharedPhoto(SQLModel, table=True):
+    """A photo copy that belongs only to this snapshot."""
+
+    __tablename__ = "journal_shared_photo"
+
+    share_code: str = Field(
+        sa_column=Column(indexed_text(43), ForeignKey("journal_post_share.code", ondelete="CASCADE"), primary_key=True),
+    )
+    position: int = Field(primary_key=True)
     mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
     contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))

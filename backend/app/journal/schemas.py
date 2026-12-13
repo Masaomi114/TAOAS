@@ -38,6 +38,18 @@ class PingResponse(SQLModel):
 # ---------- Requests ----------
 
 
+class CaptionRequest(BaseModel):
+    """Material required to generate a caption."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    place: str = Field(min_length=1, max_length=200)
+    details: str = Field(min_length=1, max_length=2000)
+
+
+class CaptionRead(BaseModel):
+    caption: str
+
+
 class JournalCreate(BaseModel):
     """Create a journal for a trip."""
 
@@ -126,6 +138,12 @@ class EntryUpdate(BaseModel):
         return self
 
 
+class PostShareLink(BaseModel):
+    """The owner-facing path for the current share, if one exists."""
+
+    url: str | None
+
+
 class ShareRequest(BaseModel):
     """Choose which entries to share."""
 
@@ -161,6 +179,7 @@ class EntryRead(BaseModel):
         examples=[["photos/trip-1/penang-hill-sunrise.jpg"]],
     )
     is_shared: bool = Field(description="True when the entry is shared.", examples=[False])
+    share_link_active: bool = False
     order: int = Field(ge=1, description="Position in the journal, 1 = first.", examples=[1])
     created_at: datetime = Field(
         description="When the entry was created.", examples=["2026-12-01T20:15:00Z"]
