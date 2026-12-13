@@ -849,6 +849,40 @@
       }
     },
     "/api/journal/entries/{entry_id}": {
+      "delete": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Delete Entry",
+        "description": "Permanently remove one owned post, its photos, and any share link.",
+        "operationId": "delete_entry_api_journal_entries__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "journal"
@@ -2142,6 +2176,13 @@
               "Take the first funicular at 6:30 to avoid queues."
             ]
           },
+          "place_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Place Name",
+            "description": "Name of the place visited."
+          },
           "itinerary_item_id": {
             "anyOf": [
               {
@@ -2174,7 +2215,8 @@
         },
         "type": "object",
         "required": [
-          "text"
+          "text",
+          "place_name"
         ],
         "title": "EntryCreate",
         "description": "Add an entry to a journal."
@@ -2220,6 +2262,19 @@
               "Take the first funicular at 6:30 to avoid queues.",
               null
             ]
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name",
+            "description": "Optional name of the place visited."
           },
           "itinerary_item_id": {
             "anyOf": [
@@ -2307,8 +2362,7 @@
           "text": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               },
               {
                 "type": "null"
@@ -2334,6 +2388,19 @@
             "examples": [
               "Bring a jacket."
             ]
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name",
+            "description": "Optional name of the place visited."
           },
           "itinerary_item_id": {
             "anyOf": [

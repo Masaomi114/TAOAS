@@ -1,11 +1,78 @@
-.page {
+.page,
+.form,
+.post {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page {
   gap: var(--space-6);
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.deletePost {
+  color: var(--color-danger-text);
+}
+
+.privateNotes textarea {
+  min-height: var(--hit-target);
+}
+
+.photoPreview {
+  position: relative;
+  width: 100%;
+  margin: 0;
+}
+
+.coverLabel {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-system-background);
+  color: var(--color-label);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-footnote-size);
+}
+
+.photoControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.photoOrderButton {
+  display: grid;
+  place-items: center;
+  min-width: var(--hit-target);
+  min-height: var(--hit-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  cursor: pointer;
+}
+
+.photoOrderButton:disabled {
+  color: var(--color-secondary-label);
+  opacity: 0.45;
+  cursor: default;
 }

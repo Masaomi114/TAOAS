@@ -49,7 +49,13 @@ def create_journal(
 ) -> JournalRead:
     """Create a journal for one of the current user's trips."""
     trip = get_trip_or_404(session, data.trip_id, current_user)
-    return service.create_journal(session, current_user.id, trip, data)
+    try:
+        return service.create_journal(session, current_user.id, trip, data)
+    except service.JournalAlreadyExists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Journal already exists for this trip",
+        ) from None
 
 
 @router.get("/trip/{trip_id}", response_model=JournalRead)
@@ -80,6 +86,17 @@ def add_entry(
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=JOURNAL_NOT_FOUND)
     return entry
+
+
+@router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_entry(
+    entry_id: int,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> None:
+    """Permanently remove one owned post, its photos, and any share link."""
+    if not service.delete_entry(session, current_user.id, entry_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ENTRY_NOT_FOUND)
 
 
 @router.patch("/entries/{entry_id}", response_model=EntryRead)
