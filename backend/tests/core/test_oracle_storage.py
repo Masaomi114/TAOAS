@@ -74,7 +74,8 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.upgrade(config, "head", sql=True)
     sql = config.output_buffer.getvalue()
-    assert sql.count("CREATE SEQUENCE") == 5
+    # user_account, trip_plan, datasource_setting, two journal tables and the four itin_ tables.
+    assert sql.count("CREATE SEQUENCE") == 9
     assert "CREATE SEQUENCE journal_book_seq" in sql
     assert "CREATE SEQUENCE journal_entry_seq" in sql
     assert "START WITH 2" in sql
@@ -84,6 +85,8 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     assert "BOOLEAN" not in sql
     assert "last_test_ok INTEGER" in sql
     assert "CREATE TABLE datasource_setting" in sql
+    assert "CREATE TABLE itin_version_item" in sql
+    assert "ON DELETE CASCADE" in sql
 
 
 def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +97,11 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.downgrade(config, "head:base", sql=True)
     sql = config.output_buffer.getvalue()
-    for table in ("journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account"):
+    tables = (
+        "itin_version_item", "itin_version", "itin_activity", "itin_itinerary",
+        "journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account",
+    )
+    for table in tables:
         assert f"DROP TABLE {table} PURGE" in sql
         assert f"DROP SEQUENCE {table}_seq" in sql
     assert "PURGE RECYCLEBIN" not in sql

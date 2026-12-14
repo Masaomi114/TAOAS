@@ -68,6 +68,7 @@ from app.destination.schemas import (
     rounded_destination_score,
 )
 from app.destination.destinations import UnsupportedDestinationError, validate_destination
+from app.itinerary.service import list_destination_attractions
 from app.trips.schemas import TripRead
 
 DESTINATION_WEIGHT_SYSTEM_PROMPT = """You suggest factor importance weights for TAOAS destination recommendations.
@@ -258,12 +259,22 @@ WEIGHT_KEYWORDS: dict[str, tuple[str, ...]] = {
 }
 
 # Example scores per factor name. None means "no data source yet".
+# natural_attractions and cultural_sites are not here: they are scored from the
+# itinerary module's attraction catalog (see CATALOG_FACTOR_TYPES).
 EXAMPLE_SCORES: dict[str, float | None] = {
-    "natural_attractions": 0.82,
-    "cultural_sites": 0.74,
     "weather": 0.65,
     "safety_news": None,
 }
+
+# Factors scored from the attraction catalog, and the attraction types each counts.
+CATALOG_FACTOR_TYPES: dict[str, frozenset[str]] = {
+    "natural_attractions": frozenset({"natural", "protected_area", "wildlife"}),
+    "cultural_sites": frozenset({"cultural", "historical", "market"}),
+}
+# This many matching catalog attractions (or more) count as a full score of 1.0.
+CATALOG_FULL_SCORE_COUNT = 10
+# How many example place names the explanation lists.
+CATALOG_EXAMPLE_NAMES = 3
 
 
 def utc_now() -> datetime:
@@ -472,11 +483,55 @@ def calculate_analysis_score(
     )
 
 
-def _score_factor(factor: FactorWeight, destination: str) -> FactorResult:
-    """Return an example score for one factor.
+def _score_catalog_factor(factor: FactorWeight, destination: str) -> FactorResult:
+    """Score natural_attractions or cultural_sites from the attraction catalog.
 
-    # STUB: replace with real implementation
+    The score is how many catalog attractions of the factor's types the
+    destination has, divided by CATALOG_FULL_SCORE_COUNT (capped at 1.0). A
+    destination with no catalog at all is "unavailable", never a score of 0.
     """
+    attractions = list_destination_attractions(destination)
+    if not attractions:
+        return FactorResult(
+            name=factor.name,
+            weight=factor.weight,
+            normalized_score=None,
+            status="unavailable",
+            source=None,
+            retrieved_at=None,
+            explanation=f"The attraction catalog has no places for {destination}.",
+        )
+    wanted = CATALOG_FACTOR_TYPES[factor.name]
+    matching = [place for place in attractions if place.type in wanted]
+    score = min(len(matching), CATALOG_FULL_SCORE_COUNT) / CATALOG_FULL_SCORE_COUNT
+    sources = sorted({place.source for place in attractions})
+    examples = ", ".join(place.name for place in matching[:CATALOG_EXAMPLE_NAMES])
+    explanation = (
+        f"{len(matching)} of {len(attractions)} catalog attractions for {destination} "
+        f"are {' / '.join(sorted(wanted))} places"
+        + (f", e.g. {examples}" if examples else "")
+        + f". {CATALOG_FULL_SCORE_COUNT} or more count as a full score."
+    )
+    return FactorResult(
+        name=factor.name,
+        weight=factor.weight,
+        normalized_score=round(score, 2),
+        status="available",
+        source="; ".join(sources),
+        retrieved_at=max(place.retrieved_at for place in attractions),
+        explanation=explanation,
+    )
+
+
+def _score_factor(factor: FactorWeight, destination: str) -> FactorResult:
+    """Return the score for one factor.
+
+    natural_attractions and cultural_sites come from the attraction catalog;
+    the other factors still use example scores.
+    # STUB: replace the example scores with real implementations
+    """
+    if factor.name in CATALOG_FACTOR_TYPES:
+        return _score_catalog_factor(factor, destination)
     score = EXAMPLE_SCORES.get(factor.name)
     if score is None:
         return FactorResult(
@@ -533,9 +588,9 @@ def _get_news(trip: TripRead) -> list[NewsItem]:
 def analyze(session: Session, trip: TripRead, data: AnalyzeRequest) -> AnalyzeResponse:
     """Score the trip's destination with the user's factor weights.
 
-    # STUB: replace with real implementation
-    Factor scores, weather, and news are examples; the total score uses the
-    real calculate_total_score() rule.
+    natural_attractions and cultural_sites are scored from the attraction
+    catalog. # STUB: the other factor scores, weather and news are examples;
+    the total score uses the real calculate_total_score() rule.
     """
     factors = [_score_factor(factor, trip.destination) for factor in data.factors]
     weather = _get_weather_summary(trip)

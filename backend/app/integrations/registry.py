@@ -35,7 +35,7 @@ from app.integrations.news import (
     NewsProvider,
     USStateTravelAdvisoryProvider,
 )
-from app.integrations.routes import MockRouteProvider, RouteProvider
+from app.integrations.routes import MockRouteProvider, OpenRouteServiceProvider, RouteProvider
 from app.integrations.weather import MockWeatherProvider, OpenMeteoProvider, WeatherProvider
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ def get_news_provider(session: Session) -> NewsProvider:
 def get_route_provider(session: Session) -> RouteProvider:
     """The route provider chosen right now."""
     setting = resolve_setting(session, "routes")
-    return build_route_provider(setting.provider, setting.api_key)
+    return build_route_provider(setting.provider, setting.api_key, shared_cache)
 
 
 def get_language_provider() -> LanguageProvider:
@@ -82,7 +82,7 @@ def get_language_provider() -> LanguageProvider:
 # ---------- Building providers ----------
 # resolve_setting() only returns providers that are implemented and have the
 # key they need, so "mock" at the end of each function is just a safe default.
-# api_key is unused until a provider that needs a key is added.
+# Only openrouteservice needs an api_key so far.
 
 
 def build_weather_provider(
@@ -114,9 +114,12 @@ def build_news_provider(
     return MockNewsProvider()
 
 
-def build_route_provider(provider_id: str, api_key: str | None) -> RouteProvider:
+def build_route_provider(
+    provider_id: str, api_key: str | None, cache: TTLCache | None = None
+) -> RouteProvider:
     """Create the route provider with this id."""
-    # TODO: return the real provider here once one is implemented in routes.py.
+    if provider_id == "openrouteservice" and api_key:
+        return OpenRouteServiceProvider(api_key=api_key, cache=cache)
     return MockRouteProvider()
 
 

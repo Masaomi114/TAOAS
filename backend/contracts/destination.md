@@ -19,10 +19,12 @@ returns 404 `{"detail": "Trip not found"}`. Without login they return 401.
 | `POST /api/destination/alternatives` | `AlternativesRequest` | 200, `AlternativesResponse`; 404 if trip not found; 422 for unsupported destination |
 | `GET /api/destination/{trip_id}/summary` | none | 200, `DestinationSummary`; 404 if trip not found |
 
-The destination analysis module owns its supported-place check. Shared trip
-creation and updates do not apply this catalog. Planning analysis and the
-saved-trip scoring/alternatives endpoints return 422 when a place is outside
-the destination module's current catalog.
+The destination analysis module applies the shared TAOAS destination list
+through `app.trips.service.is_supported_destination()`: every Malaysian state,
+federal territory, city, island and highland that the itinerary attraction
+catalog covers (95 names, e.g. Melaka, Ipoh, Cameron Highlands, Miri). Shared
+trip creation and updates do not apply this list. Planning analysis and the
+saved-trip scoring/alternatives endpoints return 422 when a place is outside it.
 
 All schemas are in `app/destination/schemas.py`. Field-level descriptions and
 examples are also in [openapi.json](openapi.json) and at `/docs`.
@@ -111,7 +113,14 @@ responses; do not mistake the older field set for full target compliance.
 - **Real now:** login and trip checks (401/404), weight validation (422),
   `total_score` calculation, and filtering and sorting of alternatives.
 - **Model-assisted only:** `suggest_weights` asks DeepSeek for four factor importance weights and normalizes them. These are user-editable suggestions, not destination scores or evidence-based suitability values. The form supplies destination, dates, duration and preferences; users can accept the suggestion or retain their current choices, then include or exclude factors with checkboxes. At least one factor must remain selected and selected weights are normalized to 100%.
-- **Still fake:** factor scores (a fixed table where `safety_news` is always
+- **From the attraction catalog:** in `POST /analyze`, `natural_attractions`
+  counts the destination's catalog places of type natural, protected_area or
+  wildlife, and `cultural_sites` those of type cultural, historical or market
+  (from `app.itinerary.service.list_destination_attractions()`). The score is
+  the count divided by 10, capped at 1.0; the explanation names the count and
+  examples, and `source`/`retrieved_at` are the catalog's. A destination
+  without catalog places gives `"unavailable"`, never 0.
+- **Still fake:** the other factor scores (a fixed table where `safety_news` is always
   `"unavailable"` and unknown factor names are also unavailable), weather
   (always "Partly cloudy", 31 °C), news (one made-up article), and alternatives
   (Ipoh, Langkawi and Melaka with a fixed original score of 0.68). Every fake

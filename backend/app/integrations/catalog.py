@@ -108,7 +108,7 @@ SERVICES: dict[str, ServiceInfo] = {
         providers=[
             MOCK,
             ProviderInfo(
-                "openrouteservice", "openrouteservice", requires_api_key=True, implemented=False
+                "openrouteservice", "openrouteservice", requires_api_key=True, implemented=True
             ),
         ],
         provider_env_var="ROUTES_PROVIDER",

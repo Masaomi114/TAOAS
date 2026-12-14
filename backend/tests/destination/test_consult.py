@@ -166,7 +166,7 @@ def test_planning_analysis_rejects_destination_outside_its_catalog(
              "explanation": "The destination has museums."},
         ],
         "factor_analyses": [],
-        "trip_info": {"origin": "Kuala Lumpur", "destination": "Ipoh"},
+        "trip_info": {"origin": "Kuala Lumpur", "destination": "Bangkok"},
     }))
     monkeypatch.setattr(service, "get_language_provider", lambda: provider)
 

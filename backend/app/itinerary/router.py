@@ -1,20 +1,32 @@
-"""HTTP endpoints for the itinerary module."""
+"""HTTP endpoints for the itinerary module (contracts/v1/itinerary.md)."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlmodel import Session
 
 from app.core.auth import get_current_user
 from app.core.db import get_session
 from app.itinerary import service
-from app.itinerary.schemas import GenerateRequest, Itinerary, ItemUpdate, PingResponse
+from app.itinerary.schemas import (
+    AttractionPage,
+    GenerateSnapshotRequest,
+    ItemSnapshotCreate,
+    ItemSnapshotUpdate,
+    ItinerarySnapshot,
+    ItineraryVersionPage,
+    PingResponse,
+)
 from app.trips.schemas import TripRead
-from app.trips.service import get_trip_for_user
+from app.trips.service import (
+    UnsupportedDestinationError,
+    get_trip_for_user,
+    get_trip_snapshot_for_user,
+)
 from app.users.schemas import UserRead
 
 router = APIRouter(prefix="/api/itinerary", tags=["itinerary"])
 
 TRIP_NOT_FOUND = "Trip not found"
-ITEM_NOT_FOUND = "Itinerary item not found"
+VERSION_NOT_FOUND = "Itinerary version not found"
 
 
 def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
@@ -25,52 +37,168 @@ def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
     return trip
 
 
+def validation_error(location: list[str | int], message: str) -> HTTPException:
+    """A 422 error in the same shape as FastAPI's own validation errors."""
+    return HTTPException(
+        status_code=422,
+        detail=[{"type": "value_error", "loc": location, "msg": message}],
+    )
+
+
+def conflict(message: str) -> HTTPException:
+    """A 409 error with the contract's detail text."""
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=message)
+
+
 @router.get("/ping", response_model=PingResponse)
 def ping() -> PingResponse:
     """Confirm that the itinerary router is available."""
     return service.get_ping()
 
 
-@router.post("/generate", response_model=Itinerary)
-def generate(
-    data: GenerateRequest,
+# Registered before "/{trip_id}" so "attractions" is never read as a trip ID.
+@router.get("/attractions", response_model=AttractionPage)
+def list_attractions(
+    trip_id: int = Query(ge=1, description="The trip whose destination's catalog to list."),
+    limit: int = Query(default=20, ge=1, le=100, description="Page size."),
+    cursor: str | None = Query(
+        default=None, min_length=1, description="next_cursor from the previous page."
+    ),
     session: Session = Depends(get_session),
     current_user: UserRead = Depends(get_current_user),
-) -> Itinerary:
-    """Create a day-by-day itinerary from the chosen attractions."""
-    trip = get_trip_or_404(session, data.trip_id, current_user)
-    return service.generate_itinerary(session, trip, data.attractions)
+) -> AttractionPage:
+    """List the catalog attractions of the trip's destination, by name."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        return service.list_attraction_page(trip, limit, cursor)
+    except service.InvalidCursorError as error:
+        raise validation_error(["query", "cursor"], str(error))
 
 
-@router.get("/{trip_id}", response_model=Itinerary)
+@router.post("/generate", response_model=ItinerarySnapshot)
+def generate(
+    data: GenerateSnapshotRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Plan the trip and save the result as a new version (locked items are kept)."""
+    try:
+        trip = get_trip_snapshot_for_user(session, data.trip_id, current_user.id)
+    except UnsupportedDestinationError as error:
+        raise validation_error(["body", "trip_id"], str(error))
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    try:
+        return service.generate_itinerary(session, trip, data)
+    except service.UnknownAttractionError as error:
+        raise validation_error(["body", "attractions", error.index, "attraction_id"], str(error))
+    except (service.VersionConflictError, service.LockedItemsConflictError) as error:
+        raise conflict(str(error))
+
+
+@router.get("/{trip_id}", response_model=ItinerarySnapshot)
 def get_itinerary(
     trip_id: int,
     session: Session = Depends(get_session),
     current_user: UserRead = Depends(get_current_user),
-) -> Itinerary:
-    """Return the trip's current itinerary."""
+) -> ItinerarySnapshot:
+    """Return the current saved itinerary; 404 when none was generated yet."""
     trip = get_trip_or_404(session, trip_id, current_user)
-    return service.get_itinerary(session, trip)
+    try:
+        return service.get_itinerary(session, trip)
+    except service.ItineraryNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 
 
-@router.patch("/{trip_id}/items/{item_id}", response_model=Itinerary)
+@router.get("/{trip_id}/versions", response_model=ItineraryVersionPage)
+def list_versions(
+    trip_id: int,
+    limit: int = Query(default=20, ge=1, le=100, description="Page size."),
+    cursor: str | None = Query(
+        default=None, min_length=1, description="next_cursor from the previous page."
+    ),
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItineraryVersionPage:
+    """List saved versions, newest first; empty before the first generation."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        return service.list_version_page(session, trip, limit, cursor)
+    except service.InvalidCursorError as error:
+        raise validation_error(["query", "cursor"], str(error))
+
+
+@router.get("/{trip_id}/versions/{version}", response_model=ItinerarySnapshot)
+def get_version(
+    trip_id: int,
+    version: int = Path(ge=1, description="Version number, 1 or higher."),
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Return one saved version exactly as it was saved."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    snapshot = service.get_itinerary_version(session, trip, version)
+    if snapshot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=VERSION_NOT_FOUND)
+    return snapshot
+
+
+@router.patch("/{trip_id}/items/{item_id}", response_model=ItinerarySnapshot)
 def update_item(
     trip_id: int,
     item_id: int,
-    data: ItemUpdate,
+    data: ItemSnapshotUpdate,
     session: Session = Depends(get_session),
     current_user: UserRead = Depends(get_current_user),
-) -> Itinerary:
-    """Move, re-time, or lock one item; conflicts are checked again."""
+) -> ItinerarySnapshot:
+    """Move, re-time or lock one item and save the result as a new version."""
     trip = get_trip_or_404(session, trip_id, current_user)
     try:
-        itinerary = service.update_item(session, trip, item_id, data)
-    except service.DayOutsideTripError as error:
-        # Same shape as FastAPI's own 422 validation errors.
-        raise HTTPException(
-            status_code=422,
-            detail=[{"type": "value_error", "loc": ["body", "day"], "msg": str(error)}],
-        )
-    if itinerary is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ITEM_NOT_FOUND)
-    return itinerary
+        return service.update_item(session, trip, item_id, data)
+    except (service.ItineraryNotFoundError, service.ItemNotFoundError) as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except (service.VersionConflictError, service.TripChangedError) as error:
+        raise conflict(str(error))
+    except service.InvalidItemChangeError as error:
+        raise validation_error(["body", error.field_name], str(error))
+
+
+@router.post("/{trip_id}/items", response_model=ItinerarySnapshot)
+def add_item(
+    trip_id: int,
+    data: ItemSnapshotCreate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Add one catalog attraction as a locked visit and save a new version."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        return service.add_item(session, trip, data)
+    except service.ItineraryNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except (
+        service.VersionConflictError,
+        service.TripChangedError,
+        service.AttractionAlreadyPlannedError,
+    ) as error:
+        raise conflict(str(error))
+    except service.InvalidItemChangeError as error:
+        raise validation_error(["body", error.field_name], str(error))
+
+
+@router.delete("/{trip_id}/items/{item_id}", response_model=ItinerarySnapshot)
+def remove_item(
+    trip_id: int,
+    item_id: int,
+    expected_version: int = Query(ge=1, description="The current version number."),
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Remove one visit and save the result as a new version."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        return service.remove_item(session, trip, item_id, expected_version)
+    except (service.ItineraryNotFoundError, service.ItemNotFoundError) as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except (service.VersionConflictError, service.TripChangedError) as error:
+        raise conflict(str(error))

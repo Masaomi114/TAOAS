@@ -31,6 +31,7 @@ def test_upgrade_downgrade_upgrade(test_engine: Engine) -> None:
         "updated_by_user_id",
     }
 
+    # A named revision, so later migrations on top do not change this test.
     command.downgrade(config, "0002_trip_plan")
     tables = inspect(test_engine).get_table_names()
     assert "datasource_setting" not in tables

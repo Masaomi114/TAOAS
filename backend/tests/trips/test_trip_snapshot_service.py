@@ -47,7 +47,18 @@ def test_existing_trip_with_unsupported_destination_raises(
     client: TestClient, test_engine: Engine, make_trip: Any
 ) -> None:
     """An unsupported destination is not confused with a missing trip."""
-    trip = make_trip(destination="Ipoh")
+    trip = make_trip(destination="Tokyo")
     with Session(test_engine) as session:
         with pytest.raises(UnsupportedDestinationError):
             get_trip_snapshot_for_user(session, trip["id"], 1)
+
+
+def test_itinerary_catalog_destinations_get_a_snapshot(
+    client: TestClient, test_engine: Engine, make_trip: Any
+) -> None:
+    """Destinations beyond the first six, such as Melaka and Miri, get a timezone."""
+    melaka = make_trip(destination="Melaka, Malaysia")
+    miri = make_trip(destination="Miri")
+    with Session(test_engine) as session:
+        assert get_trip_snapshot_for_user(session, melaka["id"], 1).timezone == "Asia/Kuala_Lumpur"
+        assert get_trip_snapshot_for_user(session, miri["id"], 1).timezone == "Asia/Kuching"
