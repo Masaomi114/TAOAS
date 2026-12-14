@@ -4,6 +4,15 @@ The web app for TAOAS, built with **Vite + React + TypeScript**. It talks to
 the FastAPI backend in `../backend` and has a small design system (colours,
 text styles, shared components) so every page looks and feels the same.
 
+The design system follows **Material Design 3** (seed colour sunset orange
+`#8B5000`, Roboto Flex, light and dark themes). The whole app is being moved
+to it in ten pull requests. Read the
+[Material 3 design guide](docs/md3-design.md) (Chinese) for the timeline, the
+old → new token and component mapping and the rules, and open
+[md3-preview.html](docs/md3-preview.html) in a browser to see the target look.
+Until the migration is finished, the old tokens and components still work,
+but new code uses the Material 3 ones as soon as they are merged.
+
 These steps are written for **Windows** (PowerShell). They work the same way
 on macOS and Linux.
 
@@ -113,7 +122,10 @@ the live API client continues to use `schema.d.ts` until its endpoints adopt the
 Open <http://localhost:5173/design>. It shows every colour, text style and
 shared component, with a **System / Light / Dark** switch at the top. Use it
 to find the right component and to check that things look right in both
-themes. (It is not linked from the menu; type the address.)
+themes. (It is not linked from the menu; type the address.) From the
+Material 3 components pull request on, it shows the Material 3 colour roles,
+type scale and components in all their states (enabled, hover, focus,
+pressed, disabled); it is the reference for how every screen should look.
 
 You can also switch the theme for the whole app from the account menu (your
 initials, top right).
@@ -134,10 +146,10 @@ src/
   api/client.ts        the ONLY place that calls fetch (apiGet, apiPost, ...)
   api/useApi.ts        load data in a page with loading and error states
   api/schema.d.ts      generated types — do not edit
-  styles/tokens.css    all colours, sizes, spacing, radii and motion
-  styles/global.css    base styles and text-style classes (.text-title2, ...)
+  styles/tokens.css    all colours, sizes, spacing, shapes and motion (Material 3: --md-sys-*)
+  styles/global.css    base styles and text-style classes (.md-title-large, ...)
   theme/               light / dark mode
-  components/          shared components (Button, GroupedList, ...)
+  components/          shared Material 3 components (FilledButton, ListItem, TopAppBar, ...)
   lib/format.ts        date, time, money and number formatting
   pages/               shared pages (My Trips, New Trip, trip page, Data Sources, /design)
   modules/destination/ M1 — Destination page
@@ -171,43 +183,69 @@ start from it.
 
    For a button that sends something (save, share), call `apiPost` /
    `apiPatch` in the click handler and catch `ApiError`.
-3. **Build the screen from shared components.** Import them from
-   `../../components`: `GroupedList` + `GroupedListRow` for lists and details,
-   `Card` for a score or summary, `Button`, the form fields (`TextField`,
-   `NumberField`, `DateField`, `TextArea`), `Badge`, `EmptyState`.
-4. **Style with your own `<Module>Page.module.css`**, using only tokens:
-   `color: var(--color-secondary-label)`, `gap: var(--space-4)`,
-   `border-radius: var(--radius-row)`. Text sizes come from tokens too
-   (`var(--text-footnote-size)`) or the classes `text-title2`,
-   `text-footnote`, `text-secondary`, `tabular-nums`.
+3. **Build the screen from shared Material 3 components.** Import them from
+   `../../components`: `List` + `ListItem` for lists and details,
+   `FilledCard` / `OutlinedCard` for a score or summary, one `FilledButton`
+   for the main action and `FilledTonalButton` / `OutlinedButton` /
+   `TextButton` for the others, `OutlinedTextField` for form fields,
+   `SegmentedButton`, chips, `Badge`, `EmptyState`. The guide's
+   [component mapping](docs/md3-design.md#6-组件对照表旧--新) says which old
+   component each one replaces and when to use which variant.
+4. **Style with your own `<Module>Page.module.css`**, using only Material 3
+   tokens: `color: var(--md-sys-color-on-surface-variant)`,
+   `background: var(--md-sys-color-surface-container-low)`,
+   `gap: var(--space-4)`, `border-radius: var(--md-sys-shape-corner-medium)`.
+   Text sizes come from the type scale
+   (`var(--md-sys-typescale-body-small-size)`) or the classes
+   `md-title-large`, `md-body-small`, `tabular-nums`. The guide's
+   [token mapping](docs/md3-design.md#5-token-对照表旧--新) lists the
+   replacement for every old `--color-…`, `--text-…` and `--radius-…` token.
 5. **Add a test** next to every new component: `<Name>.test.tsx`. Look at
    `ItineraryPage.test.tsx` for how to fake the backend with `vi.stubGlobal('fetch', ...)`.
-6. **Check it on `/design` and on your page, in light AND dark mode, on a
-   wide window and a narrow one** (about 375 px; use your browser's device
-   toolbar).
+6. **Check it on `/design` and on your page, in light AND dark mode, at
+   375 px, 768 px and 1280 px wide** (use your browser's device toolbar). On
+   a phone width the trip's four modules sit in a bottom navigation bar; from
+   600 px they move to a navigation rail on the left. Press Tab through the
+   page: every clickable thing must show a focus ring.
 
 ### The design rules in plain words
 
+These follow Material Design 3. The [design guide](docs/md3-design.md#7-md3-设计规则白话版)
+explains each one in more detail.
+
 - **No colours in your code.** No `#hex`, `rgb()`, `hsl()` or colour names
-  like `red`. Use the `--color-…` tokens. A test fails if you forget.
+  like `red`. Use the `--md-sys-color-…` tokens. A test fails if you forget.
   If no token fits, ask the integration lead.
-- **No made-up sizes for text or spacing.** Use `--text-…` and `--space-…`.
-- **Quiet design.** Hierarchy comes from size, weight and grey levels, not
-  from many colours. The blue accent is only for the main action, the
-  selected item and links. No gradients, heavy shadows, emoji icons or big
-  coloured backgrounds. Icons come from `lucide-react` with `strokeWidth={1.75}`.
+- **No made-up sizes for text, spacing or corners.** Use
+  `--md-sys-typescale-…`, `--space-…` and `--md-sys-shape-corner-…`.
+- **Colours come in pairs.** Text and icons on a `X` background use `on-X`:
+  `on-surface` on `surface`, `on-primary-container` on `primary-container`.
+- **Use the primary colour sparingly.** The orange `primary` is only for the
+  one main action (`FilledButton`), the selected item and links. Large areas
+  use `surface` and the `surface-container` levels; depth comes from those
+  levels, not from shadows. Only menus, dialogs and the FAB float with an
+  elevation shadow.
+- **Let the components handle states.** Hover, focus and pressed effects
+  (state layers) are built into the shared components; do not recolour
+  buttons in your page.
+- **Two font weights only:** 400 and 500 (Roboto Flex). No gradients, emoji
+  icons or extra colours. Icons come from `lucide-react`, 24 px by default.
 - **Missing data:** show it with `<UnavailableValue>` — a neutral grey
   "Unavailable", never red or green.
 - **Estimates:** show `<EstimatedBadge>` when `is_estimate` is true, plus the
-  source.
+  source. It uses the amber `caution` colour with an icon and the word
+  "Estimated", so it never depends on colour alone and never looks like the
+  orange primary colour.
 - **External information** (weather, news, prices): show `<SourceInfo>` with
   the source and the time.
 - **Money:** always `<Money amount={...} currency={trip.currency} />`.
 - **Accessibility:** every input has a label, every icon-only button has a
-  `label`, and anything clickable is at least 44 px tall. Use real headings
+  `label`, and anything clickable is at least 48 px tall and wide
+  (`--md-sys-touch-target`). Use real headings
   (`h2`, `h3`) in order.
 - **Do not change** shared components, tokens, other modules or `App.tsx`.
   Need a change there? Ask the integration lead (pull request reviewed by
-  them).
+  them). While the integration lead is moving your module to Material 3,
+  pause style changes in your folder (see the guide's timeline).
 - **Never import from another module's folder.** Need another module's data?
   Use the backend API.

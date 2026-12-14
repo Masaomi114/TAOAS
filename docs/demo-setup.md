@@ -98,6 +98,9 @@ failures; use the connection-test result to check connectivity.
 - [ ] The Langkawi trip opens and each tab (Destination, Budget, Itinerary,
       Journal) loads.
 - [ ] Light and dark mode both look right (account menu, Appearance).
+- [ ] Once the Material 3 navigation is released: in a narrow window the
+      trip's four modules switch from the bottom navigation bar, and in a
+      wide window from the navigation rail on the left.
 - [ ] The browser's zoom and the screen resolution suit the projector.
 - [ ] Power settings: the laptop does not sleep during the demo.
 - [ ] Backup: the zip on a USB stick, and a few screenshots in case the

@@ -39,12 +39,15 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 | Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
 | Users and login (`/api/users`) | Sign in, sign up, current user | Real | integration lead |
 | Data sources and integrations | Weather, places, news, routes through one layer | Real (news and routes mock) | integration lead |
-| Frontend shell, design system, Windows app | App layout, shared components, packaging | Real | integration lead |
+| Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real (Material 3 migration in progress) | integration lead |
 
 ## Documentation
 
 - [Backend README](backend/README.md): set up, run and test the API.
 - [Frontend README](frontend/README.md): run the web app and build your module page.
+- [Material 3 design guide](frontend/docs/md3-design.md) (Chinese): the move of
+  the whole frontend to Material Design 3, its timeline, token and component
+  mapping, and rules; [visual preview](frontend/docs/md3-preview.html).
 - [API contract index](backend/contracts/README.md): current running interfaces
   and the separate [target v1 design](backend/contracts/v1/README.md).
 - [Database design guide](backend/docs/database-design.md): existing tables and

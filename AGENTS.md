@@ -37,7 +37,7 @@ These rules apply to everything in `frontend/`. See [frontend/README.md](fronten
 2. Each folder in `src/modules/` is owned by that module's teammate. A module must never import from another module's folder.
 3. Call the backend only through `src/api/client.ts` with the generated types. Never call `fetch` directly in a page or component.
 4. After the backend contract changes, run `npm run gen:api` and commit the updated `src/api/schema.d.ts`. After a target (v1) contract change, run `npm run gen:api:target` and commit `src/api/target-schema.d.ts`.
-5. Never hard-code colours, font sizes or spacing; use the tokens in `src/styles/tokens.css`. Every screen must work in both light and dark mode; check it on `/design` and on your own page.
+5. The app follows Material Design 3; see [frontend/docs/md3-design.md](frontend/docs/md3-design.md). Never hard-code colours, font sizes or spacing; use the Material 3 tokens (`--md-sys-*`) in `src/styles/tokens.css` and do not add new uses of the old `--color-*`, `--text-*`, `--radius-*` or `--shadow-*` tokens. Every screen must work in both light and dark mode; check it on `/design` and on your own page.
 6. Always use `UnavailableValue`, `EstimatedBadge` and `SourceInfo` for missing data, estimates and external information.
 7. Every new component needs a test next to it (`<Name>.test.tsx`).
 
