@@ -68,9 +68,10 @@ The frontend calls relative URLs such as `/api/trips`. Vite forwards every
 `vite.config.ts`), so you never write the backend address in your code.
 
 If the page says *"Could not reach the server"*, the backend is not running.
-Every page except `/login` needs a signed-in account; without one you are sent
-to `/login`. With `FAKE_AUTH=true` in `backend/.env` the backend creates the
-development accounts (for example `test@taoas.local`), all with password `123456`.
+Every page except `/login` and `/register` needs a signed-in account; without
+one you are sent to `/login`. The backend creates the team accounts and the
+demo account `test@taoas.local` on every start, all with the password `123456`;
+anyone can also create an account on `/register`.
 
 ## 4. Check your work
 

@@ -22,7 +22,7 @@
 
 除 ping、公共分享读取和公共分享照片外，所有接口依赖 `get_current_user`。目标 owner 请求通过 `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 验证日志所属 trip；不能仅凭 `journal_id`、`entry_id`、`photo_id` 或 `share_id` 判断权限。当前示例服务使用 `get_trip_for_user`。
 
-owner 资源不存在和不属于当前用户统一返回 404，不透露真实 owner。当前 `FAKE_AUTH=true` 只用于开发，不代表真实登录或多用户授权已经完成。
+owner 资源不存在和不属于当前用户统一返回 404，不透露真实 owner。所有请求都需要登录（签名 cookie），每个账号只能访问自己的资源。
 
 | 标识 | 类型与范围 | 规则 |
 | --- | --- | --- |

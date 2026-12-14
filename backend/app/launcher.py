@@ -9,7 +9,7 @@ What it does, in order:
 
 1. Picks the per-user data folder (%LOCALAPPDATA%\\TAOAS on Windows) that holds
    the database (taoas.db), the settings file (.env) and the logs/ folder.
-2. On the first run, creates that .env with FAKE_AUTH=true, the default data
+2. On the first run, creates that .env with the default data
    sources and a newly generated SETTINGS_ENCRYPTION_KEY (one key per computer).
 3. Loads the .env into the environment, then runs the Alembic migrations.
 4. Starts the web server on 127.0.0.1 (this computer only), port 8000 or the
@@ -59,8 +59,8 @@ ENV_FILE_TEMPLATE = """\
 # Edit with Notepad, then close and start TAOAS again.
 # Never share this file: it contains this computer's encryption key.
 
-# Temporary development login: everyone is "Test User". Keep it true for now.
-FAKE_AUTH=true
+# Everyone signs in. The team accounts and the demo account test@taoas.local
+# are created on every start; anyone can also register on the sign-in page.
 
 # Which provider each outside service uses. A choice saved on the app's
 # Data Sources page wins over these values. Options: weather = mock | open-meteo,

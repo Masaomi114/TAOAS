@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.main import app
-from app.users.dev_accounts import DEV_PASSWORD
+from app.users.builtin_accounts import INITIAL_PASSWORD
 
 OWNER = "jitianjiao@student.usm.my"
 OTHER = "linhuajian@student.usm.my"
@@ -30,7 +30,7 @@ def clients() -> Generator[tuple[TestClient, TestClient], None, None]:
         other = TestClient(app)
         for client, email in ((owner, OWNER), (other, OTHER)):
             response = client.post(
-                "/api/users/login", json={"email": email, "password": DEV_PASSWORD}
+                "/api/users/login", json={"email": email, "password": INITIAL_PASSWORD}
             )
             assert response.status_code == 200, response.text
         yield owner, other
@@ -93,5 +93,5 @@ def test_signing_out_and_in_as_someone_else_switches_the_data(
 
     assert owner.post("/api/users/logout").status_code == 204
     assert owner.get("/api/trips").status_code == 401
-    owner.post("/api/users/login", json={"email": OTHER, "password": DEV_PASSWORD})
+    owner.post("/api/users/login", json={"email": OTHER, "password": INITIAL_PASSWORD})
     assert owner.get("/api/trips").json() == []

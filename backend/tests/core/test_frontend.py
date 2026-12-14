@@ -119,7 +119,7 @@ from app.main import app
 
 results = {}
 with TestClient(app) as client:
-    # Startup seeded the development accounts; sign in as the test account.
+    # Startup seeded the built-in accounts; sign in as the test account.
     client.post("/api/users/login", json={"email": "test@taoas.local", "password": "123456"})
     for path in ["/", "/trips/1/journal", "/health", "/api/users/me", "/api/nope", "/docs"]:
         response = client.get(path)
@@ -130,7 +130,7 @@ print(json.dumps(results))
 
 def run_real_app(tmp_path: Path, frontend_dist_dir: Path | None) -> dict[str, list]:
     """Import app.main in a new process with the given FRONTEND_DIST_DIR and query it."""
-    env = {**os.environ, "DATABASE_URL": f"sqlite:///{(tmp_path / 'real.db').as_posix()}", "FAKE_AUTH": "true"}
+    env = {**os.environ, "DATABASE_URL": f"sqlite:///{(tmp_path / 'real.db').as_posix()}"}
     env.pop("FRONTEND_DIST_DIR", None)
     if frontend_dist_dir is not None:
         env["FRONTEND_DIST_DIR"] = str(frontend_dist_dir)

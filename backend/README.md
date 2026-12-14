@@ -154,7 +154,6 @@ ORACLE_THICK_MODE=true
 ORACLE_CLIENT_LIB_DIR=C:/Oracle/your-compatible-client
 # 可选：
 # ORACLE_CLIENT_CONFIG_DIR=C:/Oracle/network/admin
-FAKE_AUTH=true
 ```
 
 Windows 路径可在 dotenv 中用正斜线，或在 PowerShell 中使用单引号字符串。
@@ -192,7 +191,7 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
 ```
 
 Oracle 启动和 seed_demo **只检查 Alembic head，不执行 create_all 补表**；
-漏迁移会报错。FAKE_AUTH 仍创建固定开发用户 ID=1，不修改已有冲突账户。
+漏迁移会报错。每次启动都会补建缺少的团队账号和 demo 账号（test@taoas.local 固定为 ID=1），不修改已有账户；ID=1 被其他账户占用时启动失败。
 不要盲目 stamp，也不要执行 seed_demo --reset 清理已有旅行。
 
 桌面启动器 `python -m app.launcher` 仍优先读取进程环境，其次
@@ -383,23 +382,25 @@ The available endpoints are:
 | `/api/itinerary/...` | Day-by-day plans (stub); see [itinerary contract](contracts/itinerary.md) |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
 | `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
-| `POST /api/users/login`, `POST /api/users/logout` | Sign in (sets an HttpOnly cookie) and sign out |
+| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/logout` | Create an account, sign in (sets an HttpOnly cookie) and sign out |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 | `/api/datasources/...` | Data source settings for the integration lead; see [datasources contract](contracts/datasources.md) |
 
 Health and ping routes are public availability checks. `/api/users/me` uses
 `Depends(get_current_user)` from `app.core.auth` and never returns a password
-hash. Everyone signs in on the web app's `/login` page (or `POST /api/users/login`).
-`.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
-requires Oracle migrations to be at head, then creates the development accounts
-(Test User `test@taoas.local` as ID `1`, and `jitianjiao`, `linhuajian` and
-`lingenping` `@student.usm.my`), all with password `123456`.
+hash. Everyone signs in on the web app's `/login` page (or `POST /api/users/login`),
+and anyone can create an account on `/register` (only the email format is checked).
+On every start (Oracle migrations must be at head first) the backend creates the
+missing team accounts and the demo account (`test@taoas.local` as ID `1`, and
+`jitianjiao`, `linhuajian`, `lingenping` and `jinleyan` `@student.usm.my`), all
+with the password `123456`.
 Only the legacy SQLite/PostgreSQL path creates tables automatically.
 Existing account data is preserved on restart; a different account at ID 1
 causes startup to fail.
 
-`FAKE_AUTH` no longer skips login; it only creates the development accounts.
-Set it to `false` in any environment that must not have them. Without signing in,
+`FAKE_AUTH` was removed: nothing skips signing in, and an old `FAKE_AUTH` line in
+`.env` is ignored. Use an admin account or the demo account to change shared
+settings. Without signing in,
 user and feature routes return 401; data-source administration is limited to
 `ADMIN_EMAILS` (403 for everyone else). See the [root README's dependency
 example](../README.md#temporary-authentication) and [users contract](contracts/users.md)
@@ -499,7 +500,7 @@ discover `SQLModel.metadata`. For a new module, register its models there too.
 For database endpoints, inject a session with FastAPI's `Depends(get_session)`;
 the dependency closes the session after each request.
 
-Oracle schemas must be migrated before startup, regardless of `FAKE_AUTH`.
+Oracle schemas must be migrated before startup.
 The existing chain is:
 
 ```text
@@ -772,5 +773,6 @@ You can also choose providers in `backend/.env` (`WEATHER_PROVIDER=open-meteo`,
 see `.env.example`). A choice saved on the Data Sources page wins over `.env`;
 the page shows where each value comes from ("Saved here", "From .env",
 "Default"). Only the integration lead may change data sources: accounts listed
-in `ADMIN_EMAILS` (by default `jitianjiao@student.usm.my` and `test@taoas.local`);
+in `ADMIN_EMAILS` (by default `jitianjiao`, `linhuajian` and `lingenping`
+`@student.usm.my`, and `test@taoas.local`);
 everyone else sees that they have no access.

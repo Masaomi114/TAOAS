@@ -182,7 +182,6 @@ def main() -> int:
         )
         environment["ORACLE_THICK_MODE"] = "true"
         environment["ORACLE_CLIENT_LIB_DIR"] = config["client_lib_dir"]
-        environment["FAKE_AUTH"] = "true"
         # Vite serves the frontend separately during development.
         environment.pop("FRONTEND_DIST_DIR", None)
         return run_services(environment, node, vite)

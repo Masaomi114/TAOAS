@@ -407,7 +407,7 @@ def test_missing_encryption_key_with_a_saved_key(
 def test_require_admin_rejects_accounts_not_in_admin_emails(client: TestClient) -> None:
     """A signed-in account that is not in ADMIN_EMAILS gets 403 on every endpoint."""
     response = client.post(
-        "/api/users/login", json={"email": "linhuajian@student.usm.my", "password": "123456"}
+        "/api/users/login", json={"email": "jinleyan@student.usm.my", "password": "123456"}
     )
     assert response.status_code == 200
 

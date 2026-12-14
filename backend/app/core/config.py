@@ -14,15 +14,14 @@ class Settings(BaseSettings):
     oracle_client_lib_dir: str | None = None
     oracle_client_config_dir: str | None = None
 
-    # Development accounts: when true, startup creates the accounts in
-    # app/users/dev_accounts.py (all with the development password). Sign-in is
-    # always required. Off unless FAKE_AUTH=true is set.
-    fake_auth: bool = False
     # Signs login cookies. When empty, a new random key is used at each start
     # (everyone then signs in again after a restart).
     auth_secret_key: str | None = None
     # Comma-separated emails that may change shared settings (Data Sources).
-    admin_emails: str = "jitianjiao@student.usm.my,test@taoas.local"
+    admin_emails: str = (
+        "jitianjiao@student.usm.my,linhuajian@student.usm.my,"
+        "lingenping@student.usm.my,test@taoas.local"
+    )
 
     # Data sources. A provider saved on the Data Sources page wins over these;
     # when neither is set, the provider is "mock". See app/datasources/.
