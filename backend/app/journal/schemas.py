@@ -38,6 +38,18 @@ class PingResponse(SQLModel):
 # ---------- Requests ----------
 
 
+class CaptionRequest(BaseModel):
+    """Material required to generate a caption."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    place: str = Field(min_length=1, max_length=200)
+    details: str = Field(min_length=1, max_length=2000)
+
+
+class CaptionRead(BaseModel):
+    caption: str
+
+
 class JournalCreate(BaseModel):
     """Create a journal for a trip."""
 
@@ -50,7 +62,7 @@ class JournalCreate(BaseModel):
 class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+    text: str = Field(
         description="Main entry text.",
         examples=["Watched the sunrise from Penang Hill."],
     )
@@ -61,6 +73,10 @@ class EntryCreate(BaseModel):
     )
     place_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = Field(
         description="Name of the place visited."
+    )
+    photos: list[str] | None = Field(
+        default=None, max_length=9,
+        description="Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.",
     )
     itinerary_item_id: int | None = Field(
         default=None,
@@ -87,6 +103,10 @@ class EntryUpdate(BaseModel):
         default=None, description="New notes; may be null.", examples=["Bring a jacket."]
     )
     place_name: str | None = Field(default=None, max_length=200, description="Optional name of the place visited.")
+    photos: list[str] | None = Field(
+        default=None, max_length=9,
+        description="Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.",
+    )
     itinerary_item_id: int | None = Field(
         default=None,
         description="New linked itinerary item; may be null to unlink.",
@@ -116,6 +136,12 @@ class EntryUpdate(BaseModel):
             if field_name in self.model_fields_set and getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} cannot be null")
         return self
+
+
+class PostShareLink(BaseModel):
+    """The owner-facing path for the current share, if one exists."""
+
+    url: str | None
 
 
 class ShareRequest(BaseModel):
@@ -153,6 +179,7 @@ class EntryRead(BaseModel):
         examples=[["photos/trip-1/penang-hill-sunrise.jpg"]],
     )
     is_shared: bool = Field(description="True when the entry is shared.", examples=[False])
+    share_link_active: bool = False
     order: int = Field(ge=1, description="Position in the journal, 1 = first.", examples=[1])
     created_at: datetime = Field(
         description="When the entry was created.", examples=["2026-12-01T20:15:00Z"]

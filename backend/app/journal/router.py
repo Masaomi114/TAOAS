@@ -1,18 +1,24 @@
 """HTTP endpoints for the journal module."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi.responses import HTMLResponse
+from sqlmodel import Session, select
 
 from app.core.auth import get_current_user
 from app.core.db import get_session
-from app.journal import service
+from app.journal import captions, service, shares
+from app.journal.models import JournalPostShare, JournalSharedPhoto
+from app.journal.photos import InvalidPost, photo_archive
 from app.journal.schemas import (
+    CaptionRead,
+    CaptionRequest,
     EntryCreate,
     EntryRead,
     EntryUpdate,
     JournalCreate,
     JournalRead,
     PingResponse,
+    PostShareLink,
     ShareRead,
     ShareRequest,
 )
@@ -35,10 +41,70 @@ def get_trip_or_404(session: Session, trip_id: int, user: UserRead) -> TripRead:
     return trip
 
 
+@router.get("/photos/{photo_id}", response_class=Response, responses={200: {"content": {"image/webp": {}}}})
+def read_photo(
+    photo_id: str,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> Response:
+    """Serve private photo bytes to the trip owner."""
+    photo = service.read_photo(session, current_user.id, photo_id)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    return Response(
+        photo.contents, media_type=photo.mime_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.get(
+    "/entries/{entry_id}/photos.zip",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}},
+)
+def download_post_photos(
+    entry_id: int,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> Response:
+    """Download a ZIP of an owned post's photos."""
+    entry = service.owned_entry(session, current_user.id, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    try:
+        archive = photo_archive(session, entry_id, entry.photo_paths)
+    except InvalidPost:
+        raise HTTPException(status_code=404, detail="A photo is no longer available.") from None
+    return Response(
+        archive,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="taoas-post-{entry_id}-photos.zip"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.get("/ping", response_model=PingResponse)
 def ping() -> PingResponse:
     """Confirm that the journal router is available."""
     return service.get_ping()
+
+
+@router.post("/trip/{trip_id}/caption", response_model=CaptionRead)
+def create_caption(
+    trip_id: int,
+    data: CaptionRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> CaptionRead:
+    """Generate an unsaved draft for an owned trip."""
+    get_trip_or_404(session, trip_id, current_user)
+    session.rollback()
+    try:
+        return CaptionRead(caption=captions.generate_caption(data.place, data.details))
+    except captions.CaptionUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
 
 
 @router.post("", response_model=JournalRead, status_code=status.HTTP_201_CREATED)
@@ -82,7 +148,11 @@ def add_entry(
     current_user: UserRead = Depends(get_current_user),
 ) -> EntryRead:
     """Add an entry to the end of a journal."""
-    entry = service.add_entry(session, current_user.id, journal_id, data)
+    try:
+        entry = service.add_entry(session, current_user.id, journal_id, data)
+    except InvalidPost as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=JOURNAL_NOT_FOUND)
     return entry
@@ -107,7 +177,11 @@ def update_entry(
     current_user: UserRead = Depends(get_current_user),
 ) -> EntryRead:
     """Edit an entry, including is_shared and order."""
-    entry = service.update_entry(session, current_user.id, entry_id, data)
+    try:
+        entry = service.update_entry(session, current_user.id, entry_id, data)
+    except InvalidPost as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=ENTRY_NOT_FOUND)
     return entry
@@ -130,3 +204,85 @@ def share_entries(
             detail=f"{JOURNAL_NOT_FOUND} or {ENTRY_NOT_FOUND.lower()}",
         )
     return share
+
+
+@router.get("/entries/{entry_id}/share-link", response_model=PostShareLink)
+def get_post_share(
+    entry_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    result = shares.owner_share(session, user.id, entry_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    _, share = result
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/shared/{share.code}" if share else None)
+
+
+@router.post("/entries/{entry_id}/share-link", response_model=PostShareLink)
+def create_post_share(
+    entry_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    result = shares.owner_share(session, user.id, entry_id, lock=True)
+    if result is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    entry, share = result
+    if share is None:
+        share = shares.create_share(session, entry)
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/shared/{share.code}")
+
+
+@router.delete("/entries/{entry_id}/share-link", status_code=204)
+def revoke_post_share(
+    entry_id: int, session: Session = Depends(get_session),
+    user: UserRead = Depends(get_current_user),
+) -> None:
+    result = shares.owner_share(session, user.id, entry_id, lock=True)
+    if result is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    _, share = result
+    if share is not None:
+        session.delete(share)
+        session.commit()
+
+
+PUBLIC_SHARE_HEADERS = {
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+}
+
+
+def share_not_found() -> HTTPException:
+    return HTTPException(status_code=404, detail="Share not found", headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/shared/{code}", response_class=HTMLResponse)
+def public_post_share(
+    code: str = Path(pattern=r"^[A-Za-z0-9_-]{43}$"), session: Session = Depends(get_session),
+) -> HTMLResponse:
+    share = session.get(JournalPostShare, code)
+    if share is None:
+        raise share_not_found()
+    positions = list(session.exec(
+        select(JournalSharedPhoto.position)
+        .where(JournalSharedPhoto.share_code == code)
+        .order_by(JournalSharedPhoto.position)
+    ))
+    return HTMLResponse(shares.render_share(share, positions), headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/shared/{code}/photos/{position}", response_class=Response,
+            responses={200: {"content": {"image/webp": {}}}})
+def public_post_photo(
+    position: int, code: str = Path(pattern=r"^[A-Za-z0-9_-]{43}$"),
+    session: Session = Depends(get_session),
+) -> Response:
+    photo = session.get(JournalSharedPhoto, (code, position))
+    if photo is None:
+        raise share_not_found()
+    return Response(photo.contents, media_type=photo.mime_type, headers=PUBLIC_SHARE_HEADERS)

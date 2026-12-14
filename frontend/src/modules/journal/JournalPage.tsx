@@ -1,14 +1,20 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { BookOpen, Lock } from 'lucide-react'
+import { BookOpen, Lock, Share2, Sparkles } from 'lucide-react'
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost, type EntryRead, type Itinerary, type JournalRead, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
+import { PhotoPicker, PostPhotos } from './JournalPhotos'
+import { JournalShareActions } from './JournalShareActions'
 import styles from './JournalPage.module.css'
 
 type EntryCreate = Schemas['EntryCreate']
 type EntryUpdate = Schemas['EntryUpdate']
+
+function isSavedPhoto(path: string) {
+  return /^\/api\/journal\/photos\/[0-9a-f]{32}$/.test(path)
+}
 
 export function JournalPage() {
   const trip = useCurrentTrip()
@@ -34,22 +40,33 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const placesId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [shareStatuses, setShareStatuses] = useState<Record<number, boolean>>({})
   const [text, setText] = useState('')
+  const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [place, setPlace] = useState('')
+  const [photos, setPhotos] = useState<string[]>([])
+  const [photosChanged, setPhotosChanged] = useState(false)
+  const [readingPhotos, setReadingPhotos] = useState(false)
+  const [pickerVersion, setPickerVersion] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deleteMessage, setDeleteMessage] = useState('')
-  const busy = saving || deleting
-  const canSave = Boolean(place.trim() && text.trim())
+  const [generating, setGenerating] = useState(false)
+  const busy = saving || readingPhotos || deleting || generating
+  const canSave = Boolean(place.trim() && (text.trim() || photos.length))
 
   function edit(entry?: EntryRead) {
     setEditingId(entry?.entry_id ?? null)
     setText(entry?.text ?? '')
+    setTextBeforeGeneration(null)
     setNotes(entry?.notes ?? '')
     setPlace(entry?.place_name ?? '')
+    setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
+    setPhotosChanged(false)
+    setPickerVersion((version) => version + 1)
     setSaveError('')
     if (entry) formRef.current?.querySelector('textarea')?.focus()
   }
@@ -61,20 +78,41 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     setDeleteMessage('')
     try {
       const entryPath = `/api/journal/entries/${entry.entry_id}` as const
+      const share = await apiGet<Schemas['PostShareLink']>(`${entryPath}/share-link`)
       const place = entry.place_name?.trim()
       const confirmation = [
         place ? `Delete the post at ${place}?` : 'Delete this post?',
+        entry.photo_paths.length > 0 && 'Its photos will be removed.',
+        share.url && 'Its share link will stop working.',
       ].filter(Boolean).join('\n\n')
       if (!window.confirm(confirmation)) return
 
       await apiDelete(entryPath)
       if (editingId === entry.entry_id) edit()
       setDeleteMessage('Post deleted.')
+      setShareStatuses({})
       reload()
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : 'Could not delete the post.')
     } finally {
       setDeleting(false)
+    }
+  }
+
+  async function generateCaption() {
+    setGenerating(true)
+    setSaveError('')
+    try {
+      const draft = await apiPost<Schemas['CaptionRead'], Schemas['CaptionRequest']>(
+        `/api/journal/trip/${tripId}/caption`,
+        { place: place.trim(), details: text.trim() },
+      )
+      setTextBeforeGeneration(text)
+      setText(draft.caption)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not generate a caption.')
+    } finally {
+      setGenerating(false)
     }
   }
 
@@ -87,6 +125,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
+      ...(photosChanged ? { photos } : {}),
     }
     try {
       if (editingId !== null) {
@@ -107,6 +146,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
         await apiPost<EntryRead, EntryCreate>(`/api/journal/${book.journal_id}/entries`, fields)
       }
       edit()
+      setShareStatuses({})
       reload()
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not save the post.')
@@ -146,11 +186,38 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
           )}
           <TextArea
             label="Post"
+            hint="Write your post here, or enter a place and describe your trip in up to 2,000 characters to generate a caption."
             value={text}
             onChange={setText}
             maxLength={50000}
             disabled={busy}
           />
+          <div className={styles.actions}>
+            <Button
+              icon={Sparkles}
+              size="small"
+              disabled={busy || !place.trim() || !text.trim() || text.trim().length > 2000}
+              loading={generating}
+              onClick={generateCaption}
+            >
+              Generate from details
+            </Button>
+            {textBeforeGeneration !== null && (
+              <Button
+                size="small"
+                variant="plain"
+                disabled={busy}
+                aria-label="Undo caption generation"
+                onClick={() => {
+                  setText(textBeforeGeneration)
+                  setTextBeforeGeneration(null)
+                  setSaveError('')
+                }}
+              >
+                Undo
+              </Button>
+            )}
+          </div>
           <div className={styles.privateNotes}>
             <TextArea
               label="Private notes (optional)"
@@ -161,6 +228,17 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               disabled={saving}
             />
           </div>
+          <PhotoPicker
+            key={pickerVersion}
+            photos={photos}
+            disabled={busy}
+            onBusy={setReadingPhotos}
+            onChange={(nextPhotos) => {
+              setPhotos(nextPhotos)
+              setPhotosChanged(true)
+              setSaveError('')
+            }}
+          />
           {saveError && <p role="alert">{saveError}</p>}
           <div className={styles.actions}>
             <Button type="submit" variant="primary" loading={saving} disabled={!canSave || busy}>
@@ -186,10 +264,14 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <time className="text-footnote text-secondary" dateTime={entry.created_at}>
                     {formatDateTime(entry.created_at)}
                   </time>
-                  <Badge icon={Lock}>Private</Badge>
+                  {(shareStatuses[entry.entry_id] ?? entry.share_link_active) ? <Badge tone="accent" icon={Share2}>Share link active</Badge> : <Badge icon={Lock}>Private</Badge>}
                 </div>
               </header>
               {entry.text && <p className={styles.content}>{entry.text}</p>}
+              <PostPhotos photos={entry.photo_paths.filter(isSavedPhoto)} />
+              {entry.photo_paths.length > 0 && !entry.photo_paths.some(isSavedPhoto) && (
+                <p className="text-footnote text-secondary">{pluralize(entry.photo_paths.length, 'photo')}</p>
+              )}
               {entry.itinerary_item_id !== null && (
                 <p className="text-footnote text-secondary">Linked to an itinerary visit</p>
               )}
@@ -199,6 +281,16 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <p className={styles.content}>{entry.notes}</p>
                 </div>
               )}
+              <JournalShareActions
+                key={entry.updated_at}
+                postId={entry.entry_id}
+                onShareStatusChange={(active) => setShareStatuses((current) => ({
+                  ...current, [entry.entry_id]: active,
+                }))}
+                text={entry.text}
+                place={entry.place_name}
+                photos={entry.photo_paths.filter(isSavedPhoto)}
+              />
               <div className={styles.actions}>
                 <Button size="small" disabled={busy} onClick={() => edit(entry)} aria-label={`Edit post ${entry.order}`}>Edit</Button>
                 <Button

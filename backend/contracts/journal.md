@@ -64,3 +64,30 @@ PATCH keeps omitted fields and moves an entry to the requested position when
 
 The existing share endpoint returns an owner-only preview of selected
 entries. It does not publish or persist a share. Public sharing is described in the [target contract](v1/journal.md).
+
+## Private photos
+
+Entry create and update accept an optional ordered `photos` array. Include
+JPEG, PNG or WebP data URLs for new images, and include a post's existing
+private URLs to retain them when editing. Omit `photos` to leave images alone.
+Removing all photos requires non-blank text. The server validates image
+contents, strips metadata, and stores display-sized WebP bytes transactionally.
+Each post allows up to nine photos, up to 5 MiB and 24 megapixels each.
+`GET /api/journal/photos/{photo_id}` requires the trip owner. New photo URLs
+appear in `photo_paths`; no public sharing URL is created.
+
+
+## Single-post share links
+
+The trip owner can GET, POST or DELETE `/api/journal/entries/{entry_id}/share-link`.
+GET returns the current relative URL or null. POST creates a snapshot of the
+saved text, optional place and managed photos, or returns the already active
+link. DELETE revokes it. A post has at most one active link.
+
+Anyone with the link can open `/api/journal/shared/{code}` and its scoped
+photo URLs. The snapshot omits notes, owner IDs, trip details and other posts.
+Editing the source post does not change the snapshot. Revocation deletes it
+and its photo copies. During local preview, the URL is reachable only from
+the computer hosting TAOAS.
+
+Deleting a post also removes its photos and revokes its share link.
