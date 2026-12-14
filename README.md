@@ -10,10 +10,27 @@ a React + TypeScript frontend.
 
 **Current version: v0.1.0 EA (Early Access)**, the "foundation" release. The
 app, the shared trips API, the data-source layer and the Windows app are
-ready; the four module features still return example (stub) data. The `dev`
-branch additionally contains Oracle 11g support and the target v1 contracts;
-these changes do not mean the original release zip contains them. See the
-[changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.1.0-ea.md).
+ready; in that release the four module features still return example (stub)
+data.
+
+The `dev` branch has moved on since the release; none of this is in the
+original release zip:
+
+- **Itinerary (M3)** is complete: day-by-day plans from a Malaysia-wide
+  catalog of 435 attractions (100 on Penang Island) for 95 destination names
+  (states, federal territories, cities, islands and highlands, in English and
+  Malay), saved versions, manual edits, and real travel times from
+  openrouteservice once its API key is set (estimates otherwise).
+- **Journal (M4)** is complete: posts tied to a place, photos, AI captions,
+  revocable share links and ZIP photo downloads. AI features need a DeepSeek
+  API key (`DEEPSEEK_API_KEY`).
+- **Destination (M1)** has an AI travel consultant (DeepSeek) at
+  `/destination`, weight suggestions and attraction scores from the itinerary
+  catalog; weather, news and the other factor scores are still examples.
+- Real sign-in and sign-up with per-user data, Oracle 11g support and the
+  target v1 contracts.
+
+See the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.1.0-ea.md).
 
 ## Download the Windows app
 
@@ -30,16 +47,16 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Owner |
-| --- | --- | --- | --- |
-| Destination (`/api/destination`) | Scores the destination, suggests alternatives | Stub | M1–M4 teammates |
-| Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | M1–M4 teammates |
-| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub (implemented after the release: saved versions, manual edits, nationwide catalog; see [CHANGELOG](CHANGELOG.md)) | M1–M4 teammates |
-| Journal (`/api/journal`) | Travel journal entries and sharing | Stub | M1–M4 teammates |
-| Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
-| Users and login (`/api/users`) | Sign in, sign up, current user | Real | integration lead |
-| Data sources and integrations | Weather, places, news, routes through one layer | Real (news and routes mock) | integration lead |
-| Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real (Material 3 migration in progress) | integration lead |
+| Module | What it does | Status in v0.1.0 EA | Status on `dev` | Owner |
+| --- | --- | --- | --- | --- |
+| Destination (`/api/destination`) | AI consultation, scores the destination, suggests alternatives | Stub | Partly real: DeepSeek consultation and weight suggestions, attraction scores from the itinerary catalog; weather, news and other factor scores are examples | M1–M4 teammates |
+| Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | Unchanged: stub prices, real totals | M1–M4 teammates |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | Real: 435 attractions for 95 destinations, priorities, saved versions, manual edits, travel times (openrouteservice or estimates) | M1–M4 teammates |
+| Journal (`/api/journal`) | Travel journal entries and sharing | Stub | Real: posts, photos, AI captions, share links, ZIP downloads | M1–M4 teammates |
+| Trips (`/api/trips`) | The shared trip data used by every module | Real | Real; also publishes the shared 95-name destination list | integration lead |
+| Users and login (`/api/users`) | Sign in, sign up, current user | Fake login | Real: password sign-in, sign-up, per-user data | integration lead |
+| Data sources and integrations | Weather, places, news, routes, language model through one layer | Real (news and routes mock) | Real; routes through openrouteservice (with an API key, otherwise mock), DeepSeek language model (`DEEPSEEK_API_KEY`); news mock | integration lead |
+| Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real | Real (Material 3 migration in progress) | integration lead |
 
 ## Documentation
 
