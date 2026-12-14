@@ -74,7 +74,9 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.upgrade(config, "head", sql=True)
     sql = config.output_buffer.getvalue()
-    assert sql.count("CREATE SEQUENCE") == 3
+    assert sql.count("CREATE SEQUENCE") == 5
+    assert "CREATE SEQUENCE journal_book_seq" in sql
+    assert "CREATE SEQUENCE journal_entry_seq" in sql
     assert "START WITH 2" in sql
     assert "NCLOB" in sql and "TIMESTAMP" in sql and "BINARY_DOUBLE" in sql
     assert "IDENTITY" not in sql
@@ -92,7 +94,7 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.downgrade(config, "head:base", sql=True)
     sql = config.output_buffer.getvalue()
-    for table in ("datasource_setting", "trip_plan", "user_account"):
+    for table in ("journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account"):
         assert f"DROP TABLE {table} PURGE" in sql
         assert f"DROP SEQUENCE {table}_seq" in sql
     assert "PURGE RECYCLEBIN" not in sql

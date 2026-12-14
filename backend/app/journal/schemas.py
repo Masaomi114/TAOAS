@@ -8,7 +8,7 @@ adding an optional field is allowed (see AGENTS.md rule 4).
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlmodel import SQLModel
 
 from app.core.contract_types import PositiveId, UtcDatetime
@@ -50,8 +50,7 @@ class JournalCreate(BaseModel):
 class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
-    text: str = Field(
-        min_length=1,
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
         description="Main entry text.",
         examples=["Watched the sunrise from Penang Hill."],
     )
@@ -59,6 +58,9 @@ class EntryCreate(BaseModel):
         default=None,
         description="Private extra notes; null when there are none.",
         examples=["Take the first funicular at 6:30 to avoid queues."],
+    )
+    place_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = Field(
+        description="Name of the place visited."
     )
     itinerary_item_id: int | None = Field(
         default=None,
@@ -78,13 +80,13 @@ class EntryUpdate(BaseModel):
 
     text: str | None = Field(
         default=None,
-        min_length=1,
         description="New entry text; cannot be null.",
         examples=["Watched a beautiful sunrise from Penang Hill."],
     )
     notes: str | None = Field(
         default=None, description="New notes; may be null.", examples=["Bring a jacket."]
     )
+    place_name: str | None = Field(default=None, max_length=200, description="Optional name of the place visited.")
     itinerary_item_id: int | None = Field(
         default=None,
         description="New linked itinerary item; may be null to unlink.",
@@ -142,6 +144,7 @@ class EntryRead(BaseModel):
         description="Private extra notes; null when there are none.",
         examples=["Take the first funicular at 6:30 to avoid queues.", None],
     )
+    place_name: str | None = Field(default=None, max_length=200, description="Optional name of the place visited.")
     itinerary_item_id: int | None = Field(
         description="Related itinerary item; null when not linked.", examples=[2, None]
     )

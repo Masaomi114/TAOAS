@@ -1,0 +1,101 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { EntryRead, JournalRead, TripRead } from '../../api/client'
+import { JournalPage } from './JournalPage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+it('creates the journal, edits a post, and deletes it only after confirmation', async () => {
+  const trip = { id: 7, destination: 'Penang' } as TripRead
+  const entries: EntryRead[] = []
+  const stamp = '2026-11-20T08:00:00Z'
+  const book: JournalRead = { journal_id: 8, trip_id: 7, title: 'Penang', entries, created_at: stamp }
+  let hasJournal = false
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  const fetchMock = vi.fn(async (path: string, request: RequestInit) => {
+    if (path === '/api/journal/trip/7' && request.method === 'GET') {
+      return hasJournal ? reply(book) : reply({ detail: 'Journal not found' }, 404)
+    }
+    if (path === '/api/journal/entries/1' && request.method === 'DELETE') {
+      entries.splice(0, 1)
+      return new Response(null, { status: 204 })
+    }
+    if (path === '/api/itinerary/7') {
+      return reply({ days: [{ items: [{ attraction: { name: 'George Town' } }] }] })
+    }
+    const fields = JSON.parse(String(request.body))
+    if (path === '/api/journal' && request.method === 'POST') {
+      hasJournal = true
+      return reply(book, 201)
+    }
+    if (path === '/api/journal/8/entries' && request.method === 'POST') {
+      const entry = {
+        ...fields, entry_id: entries.length + 1, journal_id: 8, order: entries.length + 1,
+        photo_paths: [], is_shared: false, itinerary_item_id: null, created_at: stamp, updated_at: stamp,
+      }
+      entries.push(entry)
+      return reply(entry, 201)
+    }
+    if (path === '/api/journal/entries/1' && request.method === 'PATCH') {
+      Object.assign(entries[0], fields)
+      return reply(entries[0])
+    }
+    throw new Error(`Unexpected request to ${path}`)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<Outlet context={{ trip }} />}>
+          <Route index element={<JournalPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+  const user = userEvent.setup()
+  await screen.findByText('No posts yet')
+  expect(screen.queryByRole('button', { name: 'Polish text' })).toBeNull()
+  await user.type(screen.getByLabelText('Post'), 'Morning walk')
+  expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled()
+  await user.type(screen.getByLabelText('Place'), 'Penang Hill')
+  await user.click(screen.getByRole('button', { name: 'Post' }))
+  await screen.findByText('Morning walk', { selector: 'p' })
+  const post = screen.getByLabelText('Post')
+  const placeField = await screen.findByRole('combobox', { name: 'Place' })
+  const options = document.getElementById(placeField.getAttribute('list') ?? '')
+  expect(options?.querySelector('option[value="George Town"]')).toBeInTheDocument()
+  await user.type(placeField, 'George Town')
+  await user.type(post, 'Night market')
+  expect(screen.getByLabelText('Post')).toHaveValue('Night market')
+  await user.click(screen.getByRole('button', { name: 'Post' }))
+  await screen.findByText('Night market', { selector: 'p' })
+
+  await user.click(screen.getByRole('button', { name: 'Edit post 1' }))
+  const editForm = screen.getByRole('form', { name: 'Edit post' })
+  const text = within(editForm).getByLabelText('Post')
+  await user.clear(text)
+  await user.type(text, 'Sunrise walk')
+  await user.click(within(editForm).getByRole('button', { name: 'Save changes' }))
+
+  expect(await screen.findByText('Sunrise walk', { selector: 'p' })).toBeInTheDocument()
+  expect(screen.getByText('Night market', { selector: 'p' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Penang Hill' })).toBeInTheDocument()
+  expect(fetchMock.mock.calls.filter(([path]) => path === '/api/journal')).toHaveLength(1)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  try {
+    await user.click(screen.getByRole('button', { name: 'Delete post 2' }))
+    await waitFor(() => expect(confirm).toHaveBeenNthCalledWith(1, 'Delete the post at George Town?'))
+    expect(screen.getByText('Sunrise walk', { selector: 'p' })).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([path, request]) => request.method === 'DELETE' && !path.endsWith('/share-link'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Delete post 1' }))
+    expect(await screen.findByText('Post deleted.')).toBeInTheDocument()
+    expect(screen.queryByText('Sunrise walk', { selector: 'p' })).toBeNull()
+    expect(screen.getByText('Night market', { selector: 'p' })).toBeInTheDocument()
+    expect(confirm).toHaveBeenNthCalledWith(2, 'Delete the post at Penang Hill?')
+  } finally {
+    confirm.mockRestore()
+  }
+})

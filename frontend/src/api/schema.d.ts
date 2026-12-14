@@ -506,7 +506,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Entry
+         * @description Permanently remove one owned post, its photos, and any share link.
+         */
+        delete: operations["delete_entry_api_journal_entries__entry_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -1509,6 +1513,11 @@ export interface components {
              */
             notes?: string | null;
             /**
+             * Place Name
+             * @description Name of the place visited.
+             */
+            place_name: string;
+            /**
              * Itinerary Item Id
              * @description item_id of the related itinerary item; null when the entry is not linked to one.
              * @example 2
@@ -1554,6 +1563,11 @@ export interface components {
              * @example null
              */
             notes: string | null;
+            /**
+             * Place Name
+             * @description Optional name of the place visited.
+             */
+            place_name?: string | null;
             /**
              * Itinerary Item Id
              * @description Related itinerary item; null when not linked.
@@ -1613,6 +1627,11 @@ export interface components {
              * @example Bring a jacket.
              */
             notes?: string | null;
+            /**
+             * Place Name
+             * @description Optional name of the place visited.
+             */
+            place_name?: string | null;
             /**
              * Itinerary Item Id
              * @description New linked itinerary item; may be null to unlink.
@@ -3439,6 +3458,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EntryRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_api_journal_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

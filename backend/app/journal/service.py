@@ -1,193 +1,163 @@
-"""Business logic for the journal module.
+"""Read and write journals through their owning trip."""
 
-Functions marked "# STUB: replace with real implementation" do not use the
-database. They return example data with FIXED ids (see contracts/journal.md):
-the example journal has journal_id 1 with entries 1, 2 and 3, and a newly
-added entry always gets entry_id 4. Nothing is saved between requests.
+from uuid import uuid4
 
-Each function already receives the database session and the user ID so the
-real implementation can save data and check ownership without changing the
-router.
-"""
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
 
-from datetime import datetime, timezone
-
-from sqlmodel import Session
-
+from app.journal.models import JournalBook, JournalEntry, utc_now
 from app.journal.schemas import (
-    EntryCreate,
-    EntryRead,
-    EntryUpdate,
-    JournalCreate,
-    JournalRead,
-    PingResponse,
-    ShareRead,
+    EntryCreate, EntryRead, EntryUpdate, JournalCreate, JournalRead, PingResponse, ShareRead,
 )
 from app.trips.schemas import TripRead
-
-# Fixed example ids used by the stub.
-STUB_JOURNAL_ID = 1
-STUB_NEW_ENTRY_ID = 4
-STUB_SHARE_ID = "share-example-1"
+from app.trips.service import get_trip_for_user
 
 
-def utc_now() -> datetime:
-    """Return the current UTC time."""
-    return datetime.now(timezone.utc)
+class JournalAlreadyExists(Exception):
+    """The trip already has a journal."""
 
 
 def get_ping() -> PingResponse:
-    """Return this module's availability response."""
+    """Confirm the journal service is available."""
     return PingResponse()
 
 
-def _example_entries(destination: str) -> list[EntryRead]:
-    """Return the three example entries of the example journal.
-
-    # STUB: replace with real implementation
-    """
-    now = utc_now()
-    texts = [
-        (f"Arrived in {destination} and checked in.", None, None, []),
-        (
-            f"Walked through the old town of {destination}.",
-            "Wear comfortable shoes.",
-            1,
-            ["photos/example/old-town.jpg"],
-        ),
-        ("Tried the local night market.", "Bring cash.", 5, []),
-    ]
-    entries = []
-    for index, (text, notes, item_id, photos) in enumerate(texts, start=1):
-        entries.append(
-            EntryRead(
-                entry_id=index,
-                journal_id=STUB_JOURNAL_ID,
-                text=text,
-                notes=notes,
-                itinerary_item_id=item_id,
-                photo_paths=photos,
-                is_shared=False,
-                order=index,
-                created_at=now,
-                updated_at=now,
-            )
-        )
-    return entries
-
-
-def create_journal(
-    session: Session, user_id: int, trip: TripRead, data: JournalCreate
-) -> JournalRead:
-    """Create an empty journal for a trip.
-
-    # STUB: replace with real implementation
-    Always returns journal_id 1 and saves nothing.
-    """
-    return JournalRead(
-        journal_id=STUB_JOURNAL_ID,
-        trip_id=trip.id,
-        title=data.title,
-        entries=[],
-        created_at=utc_now(),
-    )
-
-
-def get_journal_for_trip(
-    session: Session, user_id: int, trip: TripRead
-) -> JournalRead | None:
-    """Return the trip's journal with its entries, or None if it has none.
-
-    # STUB: replace with real implementation
-    Always returns the example journal (journal_id 1, entries 1-3).
-    """
-    return JournalRead(
-        journal_id=STUB_JOURNAL_ID,
-        trip_id=trip.id,
-        title=f"My trip to {trip.destination}",
-        entries=_example_entries(trip.destination),
-        created_at=utc_now(),
-    )
-
-
-def _new_entry(journal_id: int, data: EntryCreate) -> EntryRead:
-    """Build the entry the stub returns for a newly added entry (ID 4).
-
-    # STUB: replace with real implementation
-    """
-    now = utc_now()
+def _entry_read(entry: JournalEntry) -> EntryRead:
     return EntryRead(
-        entry_id=STUB_NEW_ENTRY_ID,
-        journal_id=journal_id,
-        text=data.text,
-        notes=data.notes,
-        itinerary_item_id=data.itinerary_item_id,
-        photo_paths=data.photo_paths,
-        is_shared=False,
-        order=STUB_NEW_ENTRY_ID,
-        created_at=now,
-        updated_at=now,
+        entry_id=entry.id,
+        journal_id=entry.journal_id,
+        text=entry.text,
+        notes=entry.notes,
+        place_name=entry.place_name,
+        itinerary_item_id=entry.itinerary_item_id,
+        photo_paths=entry.photo_paths,
+        is_shared=entry.is_shared,
+        order=entry.position,
+        created_at=entry.created_at,
+        updated_at=entry.updated_at,
     )
 
 
-def add_entry(
-    session: Session, user_id: int, journal_id: int, data: EntryCreate
-) -> EntryRead | None:
-    """Add an entry at the end of a journal.
+def _entries(session: Session, journal_id: int) -> list[JournalEntry]:
+    query = select(JournalEntry).where(JournalEntry.journal_id == journal_id)
+    return list(session.exec(query.order_by(JournalEntry.position, JournalEntry.id)).all())
 
-    Returns None when the journal does not exist or is not the user's.
-    # STUB: replace with real implementation
-    Only journal_id 1 exists; the new entry always gets entry_id 4.
-    """
-    if journal_id != STUB_JOURNAL_ID:
+
+def _book_for_trip(session: Session, trip_id: int) -> JournalBook | None:
+    return session.exec(select(JournalBook).where(JournalBook.trip_id == trip_id)).one_or_none()
+
+
+def _owned_book(session: Session, user_id: int, journal_id: int) -> JournalBook | None:
+    book = session.get(JournalBook, journal_id)
+    if book is None or get_trip_for_user(session, book.trip_id, user_id) is None:
         return None
-    return _new_entry(journal_id, data)
+    return book
 
 
-def _find_example_entry(entry_id: int) -> EntryRead | None:
-    """Return the example entry with this ID, including the "new" entry 4.
-
-    # STUB: replace with real implementation
-    """
-    entries = _example_entries("your destination")
-    entries.append(_new_entry(STUB_JOURNAL_ID, EntryCreate(text="A new journal entry.")))
-    return next((entry for entry in entries if entry.entry_id == entry_id), None)
+def _lock_book(session: Session, journal_id: int) -> None:
+    # A write locks the book for concurrent appends/reordering, including on SQLite.
+    session.execute(update(JournalBook).where(JournalBook.id == journal_id).values(id=journal_id))
 
 
-def update_entry(
-    session: Session, user_id: int, entry_id: int, data: EntryUpdate
-) -> EntryRead | None:
-    """Change the fields sent in data.
+def create_journal(session: Session, user_id: int, trip: TripRead, data: JournalCreate) -> JournalRead:
+    """Create a journal for a trip authorized by the router."""
+    book = JournalBook(trip_id=trip.id, title=data.title)
+    session.add(book)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        if _book_for_trip(session, trip.id) is not None:
+            raise JournalAlreadyExists from None
+        raise
+    session.refresh(book)
+    return JournalRead(journal_id=book.id, trip_id=trip.id, title=book.title, entries=[], created_at=book.created_at)
 
-    Returns None when the entry does not exist or is not the user's.
-    # STUB: replace with real implementation
-    Only entries 1-4 exist; changes are not saved.
-    """
-    entry = _find_example_entry(entry_id)
+
+def get_journal_for_trip(session: Session, user_id: int, trip: TripRead) -> JournalRead | None:
+    """Return an authorized trip's journal without creating one on read."""
+    book = _book_for_trip(session, trip.id)
+    if book is None:
+        return None
+    return JournalRead(
+        journal_id=book.id, trip_id=trip.id, title=book.title,
+        entries=[_entry_read(entry) for entry in _entries(session, book.id)],
+        created_at=book.created_at,
+    )
+
+
+def add_entry(session: Session, user_id: int, journal_id: int, data: EntryCreate) -> EntryRead | None:
+    """Append a private post to the owner's journal."""
+    if _owned_book(session, user_id, journal_id) is None:
+        return None
+    _lock_book(session, journal_id)
+    entry = JournalEntry(journal_id=journal_id, position=len(_entries(session, journal_id)) + 1, **data.model_dump())
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    return _entry_read(entry)
+
+
+def owned_entry(
+    session: Session, user_id: int, entry_id: int, *, lock: bool = False,
+) -> JournalEntry | None:
+    """Authorize a post and optionally serialize a write with other journal writes."""
+    entry = session.get(JournalEntry, entry_id)
+    if entry is None or _owned_book(session, user_id, entry.journal_id) is None:
+        return None
+    if not lock:
+        return entry
+    journal_id, created_at = entry.journal_id, entry.created_at
+    _lock_book(session, journal_id)
+    current = session.get(JournalEntry, entry_id, populate_existing=True)
+    if current is None or current.journal_id != journal_id or current.created_at != created_at:
+        return None
+    return current
+
+
+def update_entry(session: Session, user_id: int, entry_id: int, data: EntryUpdate) -> EntryRead | None:
+    """Update the supplied fields and move the post when order is supplied."""
+    entry = owned_entry(session, user_id, entry_id, lock=True)
     if entry is None:
         return None
     changes = data.model_dump(exclude_unset=True)
-    updated = entry.model_copy(update=changes)
-    updated.updated_at = utc_now()
-    return updated
+    order = changes.pop("order", None)
+    if order is not None:
+        entries = [other for other in _entries(session, entry.journal_id) if other.id != entry_id]
+        entries.insert(order - 1, entry)
+        for position, item in enumerate(entries, start=1):
+            item.position = position
+    entry.sqlmodel_update(changes)
+    entry.updated_at = utc_now()
+    session.commit()
+    session.refresh(entry)
+    return _entry_read(entry)
 
 
-def share_entries(
-    session: Session, user_id: int, journal_id: int, entry_ids: list[int]
-) -> ShareRead | None:
-    """Share only the selected entries and mark them as shared.
+def delete_entry(session: Session, user_id: int, entry_id: int) -> bool:
+    """Delete a post and its dependent photos and shares, then close the order gap."""
+    entry = owned_entry(session, user_id, entry_id, lock=True)
+    if entry is None:
+        return False
+    journal_id = entry.journal_id
+    session.delete(entry)
+    session.flush()
+    for position, remaining in enumerate(_entries(session, journal_id), start=1):
+        remaining.position = position
+    session.commit()
+    return True
 
-    Returns None when the journal or any selected entry is not found.
-    # STUB: replace with real implementation
-    Uses the example journal (entries 1-3) and always returns share-example-1.
-    """
-    if journal_id != STUB_JOURNAL_ID:
+
+def share_entries(session: Session, user_id: int, journal_id: int, entry_ids: list[int]) -> ShareRead | None:
+    """Preserve the existing owner-only preview of selected posts."""
+    if _owned_book(session, user_id, journal_id) is None:
         return None
-    entries_by_id = {entry.entry_id: entry for entry in _example_entries("your destination")}
-    if any(entry_id not in entries_by_id for entry_id in entry_ids):
+    entries = {entry.id: entry for entry in _entries(session, journal_id)}
+    if any(entry_id not in entries for entry_id in entry_ids):
         return None
-
-    selected = []
-    for entry_id in dict.fromkeys(entry_ids):  # keeps order, drops duplicates
-        selected.append(entries_by_id[entry_id].model_copy(update={"is_shared": True}))
-    return ShareRead(share_id=STUB_SHARE_ID, entries=selected, created_at=utc_now())
+    selected = [
+        _entry_read(entries[entry_id]).model_copy(update={"is_shared": True})
+        for entry_id in dict.fromkeys(entry_ids)
+    ]
+    return ShareRead(share_id=str(uuid4()), entries=selected, created_at=utc_now())

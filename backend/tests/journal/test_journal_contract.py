@@ -1,19 +1,18 @@
-"""Contract tests for /api/journal.
-
-The stub uses fixed IDs, so these tests always take IDs from earlier
-responses instead of guessing them. That way they keep passing after the
-stub logic in app/journal/service.py is replaced with a real database.
-"""
+"""Contract tests for persistent trip journals."""
 
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.journal.models import JournalEntry
 
 from app.journal.schemas import EntryRead, JournalRead, ShareRead
 from tests.contract_helpers import assert_matches_schema
 
 ENTRY = {
+    "place_name": "Penang Hill",
     "text": "Watched the sunrise from Penang Hill.",
     "notes": "Take the first funicular to avoid queues.",
     "itinerary_item_id": 2,
@@ -87,16 +86,17 @@ def test_add_entry(client: TestClient, trip: dict[str, Any]) -> None:
     assert entry.is_shared is False
 
 
-def test_add_entry_with_only_text(client: TestClient, trip: dict[str, Any]) -> None:
+def test_add_entry_with_text_and_place(client: TestClient, trip: dict[str, Any]) -> None:
     """notes, itinerary_item_id and photo_paths are optional."""
     journal = create_journal(client, trip)
 
     response = client.post(
-        f"/api/journal/{journal.journal_id}/entries", json={"text": "Short note."}
+        f"/api/journal/{journal.journal_id}/entries", json={"text": "Short note.", "place_name": "  George Town  "}
     )
 
     assert response.status_code == 201
     entry = assert_matches_schema(response.json(), EntryRead)
+    assert entry.place_name == "George Town"
     assert entry.notes is None
     assert entry.itinerary_item_id is None
     assert entry.photo_paths == []
@@ -129,11 +129,6 @@ def test_update_entry(client: TestClient, trip: dict[str, Any]) -> None:
     assert updated.order == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Stub does not store data; the real journal implementation must keep "
-    "fields that were not sent in PATCH. Remove this marker when implemented.",
-)
 def test_update_entry_keeps_fields_not_sent(
     client: TestClient, trip: dict[str, Any]
 ) -> None:
@@ -267,3 +262,48 @@ def test_endpoints_require_login(client: TestClient, logged_out: None) -> None:
     for method, url, body in requests:
         assert client.request(method, url, json=body).status_code == 401, url
     assert client.get("/api/journal/ping").status_code == 200
+
+
+def test_posts_persist_and_can_be_edited_independently(
+    client: TestClient, trip: dict[str, Any],
+) -> None:
+    """Read again after each write, using a fresh API request."""
+    path = f"/api/journal/trip/{trip['id']}"
+    assert client.get(path).status_code == 404
+    book = create_journal(client, trip)
+    duplicate = client.post("/api/journal", json={"trip_id": trip["id"], "title": "Another"})
+    assert duplicate.status_code == 409
+    first = add_entry(client, book.journal_id, text="Morning walk", place_name="Penang Hill")
+    second = add_entry(client, book.journal_id, text="Night market", place_name="George Town")
+    entries = JournalRead.model_validate(client.get(path).json()).entries
+    assert entries == [first, second]
+    assert first.entry_id != second.entry_id
+    assert not first.is_shared and not second.is_shared
+
+    edited = client.patch(f"/api/journal/entries/{first.entry_id}", json={"text": "Sunrise walk"})
+    assert edited.status_code == 200
+    entries = JournalRead.model_validate(client.get(path).json()).entries
+    assert entries[0].text == "Sunrise walk"
+    assert entries[0].place_name == "Penang Hill"
+    assert entries[1] == second
+
+    assert client.delete(f"/api/trips/{trip['id']}").status_code == 204
+    assert client.get(path).status_code == 404
+    assert client.patch(f"/api/journal/entries/{first.entry_id}", json={"text": "Gone"}).status_code == 404
+
+
+def test_new_posts_require_place_but_legacy_posts_remain_readable(client, trip, test_engine):
+    journal = create_journal(client, trip)
+    path = f"/api/journal/{journal.journal_id}/entries"
+    for payload in ({"text": "Missing"}, {"text": "Blank", "place_name": "  "},
+                    {"text": "Null", "place_name": None}):
+        assert client.post(path, json=payload).status_code == 422
+
+    with Session(test_engine) as session:
+        session.add(JournalEntry(journal_id=journal.journal_id, text="Old post", position=1))
+        session.commit()
+    response = client.get(f"/api/journal/trip/{trip['id']}")
+    assert response.status_code == 200
+    entry = response.json()["entries"][0]
+    assert entry["text"] == "Old post"
+    assert entry["place_name"] is None
