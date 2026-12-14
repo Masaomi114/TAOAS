@@ -11,6 +11,14 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 
 ### Added
 
+- Sign-in: a Material 3 `/login` page, `POST /api/users/login` and
+  `/logout` with a signed HttpOnly cookie and salted PBKDF2 password hashes.
+  Every page needs a signed-in account; each account sees only its own data
+  (a test checks this across trips, destination, budget, itinerary and journal).
+  With `FAKE_AUTH=true` startup creates four development accounts (password
+  `123456`). Data sources are limited to `ADMIN_EMAILS`. `FAKE_AUTH` no longer
+  skips login.
+
 - Oracle 11g Thick-mode support, portable storage types and sequence-backed
   keys for the three existing tables; Oracle setup, seed and acceptance-test helpers.
 - `start-dev.cmd` starts migrations, FastAPI and Vite in one console with a

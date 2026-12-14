@@ -16,6 +16,8 @@ from app.core.config import settings
 from app.integrations import base
 from app.integrations.cache import shared_cache
 from app.main import app
+from app.users import security
+from app.users.dev_accounts import DEV_PASSWORD, TEST_ACCOUNT
 from app.users.models import User
 from app.users.schemas import UserRead
 
@@ -31,6 +33,8 @@ def test_engine(
     db.enable_sqlite_foreign_keys(engine)
     monkeypatch.setattr(settings, "database_url", database_url)
     monkeypatch.setattr(settings, "fake_auth", True)
+    # Real password hashing is slow on purpose; tests only need it to work.
+    monkeypatch.setattr(security, "PBKDF2_ITERATIONS", 1_000)
     monkeypatch.setattr(db, "engine", engine)
     try:
         yield engine
@@ -88,10 +92,19 @@ EXAMPLE_TRIP: dict[str, Any] = {
 }
 
 
+def sign_in(test_client: TestClient, email: str = TEST_ACCOUNT.email) -> None:
+    """Sign a test client in as a development account (sets the login cookie)."""
+    response = test_client.post(
+        "/api/users/login", json={"email": email, "password": DEV_PASSWORD}
+    )
+    assert response.status_code == 200, response.text
+
+
 @pytest.fixture
 def client(test_engine: Engine) -> Generator[TestClient, None, None]:
-    """Start the app, which seeds the fake-auth test user (ID 1)."""
+    """Start the app (which seeds the development accounts) signed in as Test User (ID 1)."""
     with TestClient(app) as test_client:
+        sign_in(test_client)
         yield test_client
     app.dependency_overrides.clear()
 
@@ -137,6 +150,6 @@ def other_users_trip_id(client: TestClient, test_engine: Engine) -> int:
 
 @pytest.fixture
 def logged_out(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Turn fake authentication off, so protected endpoints return 401."""
-    monkeypatch.setattr(settings, "fake_auth", False)
+    """Sign the client out, so protected endpoints return 401."""
+    client.cookies.clear()
 

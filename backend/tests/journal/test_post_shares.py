@@ -27,8 +27,9 @@ def test_share_snapshot_is_private_until_created_and_can_be_revoked(client: Test
     assert client.get(journal).json()["entries"][1]["share_link_active"] is True
     assert client.post(management).json()["url"] == url
 
-    with monkeypatch.context() as scoped:
-        scoped.setattr(settings, "fake_auth", False)
+    signed_in_cookies = dict(client.cookies)
+    client.cookies.clear()
+    try:
         assert client.get(management).status_code == 401
         assert client.get(post["photo_paths"][0]).status_code == 401
         page = client.get(url)
@@ -45,6 +46,8 @@ def test_share_snapshot_is_private_until_created_and_can_be_revoked(client: Test
         assert image.headers["content-type"] == "image/webp"
         assert "no-store" in image.headers["cache-control"]
         assert client.get(f"{url}/photos/2").status_code == 404
+    finally:
+        client.cookies.update(signed_in_cookies)
 
     assert client.patch(post_path, json={"text": "New private wording", "photos": []}).status_code == 200
     assert client.get(post["photo_paths"][0]).status_code == 404

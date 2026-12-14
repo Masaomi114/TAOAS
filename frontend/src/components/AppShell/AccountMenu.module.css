@@ -140,6 +140,21 @@
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
+/* "Sign Out" is a button that looks like the links above. */
+button.menuLink {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.menuLink:disabled {
+  color: var(--color-secondary-label);
+  cursor: default;
+}
+
 .menuLink:hover {
   background-color: var(--color-fill);
   text-decoration: none;

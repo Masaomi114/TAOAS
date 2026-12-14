@@ -70,17 +70,23 @@ pull request, and "Windows app" builds and checks `TAOAS.exe`.
 
 ## Temporary authentication
 
-`backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
-fake authentication is off. With it on, at startup the backend creates the
-development tables if needed (Oracle requires Alembic migrations first) and seeds a fixed account: ID `1`, name
-`Test User`, email `test@taoas.local`. Repeated startups reuse that account.
-`GET /api/users/me` returns its public details, including `created_at`, without
-`password_hash`. This flag bypasses login for local development; disable it in
-any environment that must require real authentication.
+Everyone signs in on the `/login` page; each account sees only its own trips and
+module data. `backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not
+set at all, it is off. With it on, at startup the backend creates the
+development tables if needed (Oracle requires Alembic migrations first) and the
+development accounts, all with password `123456`:
 
-Set `FAKE_AUTH=false` in `backend/.env` (or the environment) and restart to make
-protected endpoints return `401 Unauthorized`. Real JWT login is still a TODO.
-Existing public health and ping endpoints remain available.
+| Name | Email |
+| --- | --- |
+| Test User (ID 1) | `test@taoas.local` |
+| Ji Tianjiao | `jitianjiao@student.usm.my` |
+| Lin Huajian | `linhuajian@student.usm.my` |
+| Lin Genping | `lingenping@student.usm.my` |
+
+Repeated startups reuse these accounts. Set `FAKE_AUTH=false` in any
+environment that must not have them; sign-in is still required. `AUTH_SECRET_KEY`
+signs the login cookie, and `ADMIN_EMAILS` lists who may change data sources.
+Public health and ping endpoints remain available without signing in.
 
 Other modules should inject the current user through the shared dependency:
 

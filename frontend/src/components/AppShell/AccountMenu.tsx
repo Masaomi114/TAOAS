@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Database } from 'lucide-react'
+import { ChevronDown, ChevronRight, Database, LogOut } from 'lucide-react'
 import { Link } from 'react-router'
-import { apiGet, type UserRead } from '../../api/client'
-import { useApi } from '../../api/useApi'
+import { apiPost } from '../../api/client'
+import { useCurrentUser } from '../RequireAuth/currentUser'
 import { APP_DISPLAY_NAME } from '../../lib/version'
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher'
 import styles from './AccountMenu.module.css'
@@ -16,16 +16,17 @@ function initialsOf(name: string): string {
 
 /**
  * The account button on the right of the navigation bar. It shows the
- * current user (from GET /api/users/me) and opens a small panel with the
- * user's details, a link to the Data Sources settings, the
- * System / Light / Dark switch and the app version ("TAOAS v0.1.0 EA").
+ * signed-in user (from RequireAuth) and opens a small panel with the user's
+ * details, a link to the Data Sources settings, the System / Light / Dark
+ * switch, "Sign Out" and the app version ("TAOAS v0.1.0 EA").
  */
 export function AccountMenu() {
   const [isOpen, setIsOpen] = useState(false)
   const panelId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const { data: user, error, isLoading } = useApi('current-user', () => apiGet<UserRead>('/api/users/me'))
+  const user = useCurrentUser()
+  const [isSigningOut, setIsSigningOut] = useState(false)
 
   // Close the panel with Escape or by clicking anywhere outside it.
   useEffect(() => {
@@ -51,7 +52,17 @@ export function AccountMenu() {
     }
   }, [isOpen])
 
-  const displayName = user?.name ?? (isLoading ? 'Loading…' : 'Not signed in')
+  const displayName = user?.name ?? 'Not signed in'
+
+  /** Sign out, then reload on the sign-in page so no data of this user stays in memory. */
+  async function signOut() {
+    setIsSigningOut(true)
+    try {
+      await apiPost('/api/users/logout', {})
+    } finally {
+      window.location.assign('/login')
+    }
+  }
 
   return (
     <div className={styles.container} ref={containerRef}>
@@ -81,7 +92,6 @@ export function AccountMenu() {
             <div className={styles.userText}>
               <p className={styles.userName}>{displayName}</p>
               {user && <p className={styles.userEmail}>{user.email}</p>}
-              {error && <p className={styles.userEmail}>{error.message}</p>}
             </div>
           </div>
           <div className={styles.linkSection}>
@@ -94,6 +104,12 @@ export function AccountMenu() {
           <div className={styles.section}>
             <p className={styles.sectionLabel}>Appearance</p>
             <ThemeSwitcher fullWidth />
+          </div>
+          <div className={styles.linkSection}>
+            <button type="button" className={styles.menuLink} onClick={signOut} disabled={isSigningOut}>
+              <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />
+              <span>{isSigningOut ? 'Signing Out…' : 'Sign Out'}</span>
+            </button>
           </div>
           <p className={styles.versionNote}>{APP_DISPLAY_NAME}</p>
         </div>

@@ -31,40 +31,6 @@
       }
     },
     "/api/trips": {
-      "get": {
-        "tags": [
-          "trips"
-        ],
-        "summary": "List owned trips, oldest first",
-        "operationId": "get_api_trips",
-        "x-implementation-status": "planned",
-        "x-authentication": "get_current_user",
-        "responses": {
-          "200": {
-            "description": "Target successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TripContractRead"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "See the module contract for HTTP 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContractErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "trips"
@@ -111,6 +77,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TripContractCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List owned trips, oldest first",
+        "operationId": "get_api_trips",
+        "x-implementation-status": "planned",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripContractRead"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
               }
             }
           }
@@ -404,14 +404,24 @@
         "x-authentication": "public"
       }
     },
-    "/api/users/me": {
-      "get": {
+    "/api/users/login": {
+      "post": {
         "tags": [
           "users"
         ],
-        "summary": "Read Current User",
-        "description": "Return the authenticated account's public details.",
-        "operationId": "read_current_user_api_users_me_get",
+        "summary": "Login",
+        "description": "Check email and password, then set the HttpOnly login cookie.",
+        "operationId": "login_api_users_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -419,6 +429,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user"
+      }
+    },
+    "/api/users/logout": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Logout",
+        "description": "Remove the login cookie. Works even when nobody is signed in.",
+        "operationId": "logout_api_users_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user"
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Read Current User",
+        "description": "Return the signed-in account's public details.",
+        "operationId": "read_current_user_api_users_me_get",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5554,6 +5643,19 @@
         "title": "GenerateSnapshotRequest",
         "type": "object"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -6081,6 +6183,32 @@
         ],
         "title": "Location",
         "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Email",
+            "examples": [
+              "test@taoas.local"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "description": "Email and password sent by the sign-in page."
       },
       "OpeningHoursSnapshot": {
         "additionalProperties": false,
@@ -7100,6 +7228,46 @@
         ],
         "title": "UserRead",
         "description": "Account details safe to return to API clients and other modules."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       },
       "WeatherCoverage": {
         "additionalProperties": false,

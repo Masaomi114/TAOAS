@@ -110,7 +110,7 @@ ensure_test_user(session: Session) -> None
 
 前者用于取得公开账号资料；后者只由启用假认证的应用启动与集成脚本使用。它创建固定测试账号，但不能用测试账号覆盖已有不同账号。
 
-当前开发认证 `FAKE_AUTH=true` 使用固定测试用户；`FAKE_AUTH=false` 时 `/api/users/me` 返回 401。生产注册、登录、JWT 签发和团队角色系统尚未实现。目标 OpenAPI 使用 `x-authentication: get_current_user` 标明身份依赖；本契约未定义 `/login` 或 `/register` 路由。
+登录由 `POST /api/users/login` 完成（签名的 HttpOnly cookie，密码以加盐 PBKDF2 哈希保存），`POST /api/users/logout` 退出；未登录时 `/api/users/me` 返回 401。`FAKE_AUTH=true` 只负责在启动时创建开发账号（密码 123456），不再跳过登录。注册和团队角色系统尚未实现，管理员由 `ADMIN_EMAILS` 配置。目标 OpenAPI 使用 `x-authentication: get_current_user` 标明身份依赖；本契约未定义 `/login` 或 `/register` 路由。
 
 ## 3. 数据源设置：datasources
 
