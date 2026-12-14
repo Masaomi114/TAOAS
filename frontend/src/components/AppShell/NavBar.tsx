@@ -5,9 +5,10 @@ import { useNavTitle } from './navTitleContext'
 import styles from './NavBar.module.css'
 
 /**
- * The sticky, translucent bar at the top of every page: app name, a link to
- * My Trips, the page title (once the large title scrolls away) and the
- * account menu with the theme switcher. Rendered by AppShell.
+ * The sticky, translucent bar at the top of every page: app name, links to
+ * My Trips and the Destination assistant, the page title (once the large
+ * title scrolls away) and the account menu with the theme switcher.
+ * Rendered by AppShell.
  */
 export function NavBar() {
   const { title, isVisible } = useNavTitle()
@@ -25,6 +26,12 @@ export function NavBar() {
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
           >
             My Trips
+          </NavLink>
+          <NavLink
+            to="/destination"
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+          >
+            Destination
           </NavLink>
         </div>
         <div className={`${styles.title} ${title && isVisible ? styles.titleVisible : ''}`} aria-hidden="true">

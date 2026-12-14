@@ -26,6 +26,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to="/trips" replace />} />
+          {/* Destination consultation happens before a trip exists, so it has its own page. */}
+          <Route path="destination" element={<DestinationPage />} />
           <Route path="trips" element={<TripsListPage />} />
           <Route path="trips/new" element={<TripCreatePage />} />
           <Route path="trips/:tripId" element={<TripDetailPage />}>
