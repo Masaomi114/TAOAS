@@ -757,6 +757,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description Create an account with the chosen password and sign it in.
+         *
+         *     No email is sent: the address is only checked to look like an email (422).
+         *     An email that already has an account gives 409.
+         */
+        post: operations["register_api_users_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/logout": {
         parameters: {
             query?: never;
@@ -2523,6 +2546,19 @@ export interface components {
             requires_api_key: boolean;
             /** Implemented */
             implemented: boolean;
+        };
+        /**
+         * RegisterRequest
+         * @description Email and the password the new user chooses on the sign-up page.
+         */
+        RegisterRequest: {
+            /**
+             * Email
+             * @example jinleyan@student.usm.my
+             */
+            email: string;
+            /** Password */
+            password: string;
         };
         /**
          * ReminderNote
@@ -4468,6 +4504,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_api_users_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

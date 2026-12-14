@@ -71,21 +71,25 @@ pull request, and "Windows app" builds and checks `TAOAS.exe`.
 ## Temporary authentication
 
 Everyone signs in on the `/login` page; each account sees only its own trips and
-module data. `backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not
-set at all, it is off. With it on, at startup the backend creates the
-development tables if needed (Oracle requires Alembic migrations first) and the
-development accounts, all with password `123456`:
+module data. Anyone can create an account on `/register`: enter an email (only
+its format is checked, no email is sent), then choose a password.
 
-| Name | Email |
-| --- | --- |
-| Test User (ID 1) | `test@taoas.local` |
-| Ji Tianjiao | `jitianjiao@student.usm.my` |
-| Lin Huajian | `linhuajian@student.usm.my` |
-| Lin Genping | `lingenping@student.usm.my` |
+`backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
+it is off. With it on, at startup the backend creates the tables if needed
+(Oracle requires Alembic migrations first) and these team accounts, all with the
+password `123456`:
 
-Repeated startups reuse these accounts. Set `FAKE_AUTH=false` in any
-environment that must not have them; sign-in is still required. `AUTH_SECRET_KEY`
-signs the login cookie, and `ADMIN_EMAILS` lists who may change data sources.
+| Name | Email | Data Sources admin |
+| --- | --- | --- |
+| Test User (ID 1) | `test@taoas.local` | yes |
+| Ji Tianjiao | `jitianjiao@student.usm.my` | yes |
+| Lin Huajian | `linhuajian@student.usm.my` | yes |
+| Lin Genping | `lingenping@student.usm.my` | yes |
+| Jin Leyan | `jinleyan@student.usm.my` | no |
+
+Repeated startups reuse these accounts. Registered accounts are never admins.
+Sign-in is required whether `FAKE_AUTH` is on or off. `AUTH_SECRET_KEY` signs
+the login cookie, and `ADMIN_EMAILS` lists who may change data sources.
 Public health and ping endpoints remain available without signing in.
 
 Other modules should inject the current user through the shared dependency:

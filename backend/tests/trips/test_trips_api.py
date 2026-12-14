@@ -35,7 +35,7 @@ def make_trip_payload(**overrides: Any) -> dict[str, Any]:
 
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
-    """Start the app (which seeds the development accounts) signed in as Test User (ID 1)."""
+    """Start the app (which seeds the built-in accounts) signed in as Test User (ID 1)."""
     with TestClient(app) as test_client:
         response = test_client.post(
             "/api/users/login", json={"email": "test@taoas.local", "password": "123456"}

@@ -15,9 +15,12 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   `/logout` with a signed HttpOnly cookie and salted PBKDF2 password hashes.
   Every page needs a signed-in account; each account sees only its own data
   (a test checks this across trips, destination, budget, itinerary and journal).
-  With `FAKE_AUTH=true` startup creates four development accounts (password
+  With `FAKE_AUTH=true` startup creates five team accounts (password
   `123456`). Data sources are limited to `ADMIN_EMAILS`. `FAKE_AUTH` no longer
   skips login.
+- Sign-up: a two-step Material 3 `/register` page (email, then password twice)
+  and `POST /api/users/register`. Only the email format is checked; no email
+  is sent. New accounts are signed in at once and are never admins.
 - Curated M3 attraction supplements across Malaysia (`CURATED_ATTRACTIONS_BY_REGION`
   and an expanded 100-place `PENANG_ATTRACTIONS` focused on Penang Island in
   `app/itinerary/catalog_data.py`, growing the nationwide catalog from 244 to

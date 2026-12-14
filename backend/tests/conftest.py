@@ -17,7 +17,7 @@ from app.integrations import base
 from app.integrations.cache import shared_cache
 from app.main import app
 from app.users import security
-from app.users.dev_accounts import DEV_PASSWORD, TEST_ACCOUNT
+from app.users.builtin_accounts import INITIAL_PASSWORD, TEST_ACCOUNT
 from app.users.models import User
 from app.users.schemas import UserRead
 
@@ -93,16 +93,16 @@ EXAMPLE_TRIP: dict[str, Any] = {
 
 
 def sign_in(test_client: TestClient, email: str = TEST_ACCOUNT.email) -> None:
-    """Sign a test client in as a development account (sets the login cookie)."""
+    """Sign a test client in as a built-in account (sets the login cookie)."""
     response = test_client.post(
-        "/api/users/login", json={"email": email, "password": DEV_PASSWORD}
+        "/api/users/login", json={"email": email, "password": INITIAL_PASSWORD}
     )
     assert response.status_code == 200, response.text
 
 
 @pytest.fixture
 def client(test_engine: Engine) -> Generator[TestClient, None, None]:
-    """Start the app (which seeds the development accounts) signed in as Test User (ID 1)."""
+    """Start the app (which seeds the built-in accounts) signed in as Test User (ID 1)."""
     with TestClient(app) as test_client:
         sign_in(test_client)
         yield test_client

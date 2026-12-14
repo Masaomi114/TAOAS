@@ -119,7 +119,7 @@ from app.main import app
 
 results = {}
 with TestClient(app) as client:
-    # Startup seeded the development accounts; sign in as the test account.
+    # Startup seeded the built-in accounts; sign in as the test account.
     client.post("/api/users/login", json={"email": "test@taoas.local", "password": "123456"})
     for path in ["/", "/trips/1/journal", "/health", "/api/users/me", "/api/nope", "/docs"]:
         response = client.get(path)
