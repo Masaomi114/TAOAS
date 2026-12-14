@@ -22,16 +22,16 @@ from app.itinerary.router import router as itinerary_router
 from app.journal.router import router as journal_router
 from app.trips.router import router as trips_router
 from app.users.router import router as users_router
-from app.users.service import ensure_test_user
+from app.users.service import ensure_dev_accounts
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Prepare the development account before accepting requests."""
+    """Prepare the development accounts before accepting requests."""
     if settings.fake_auth:
         db.create_db_and_tables()
         with Session(db.engine) as session:
-            ensure_test_user(session)
+            ensure_dev_accounts(session)
     yield
 
 

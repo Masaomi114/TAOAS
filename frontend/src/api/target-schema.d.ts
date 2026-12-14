@@ -141,6 +141,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login
+         * @description Check email and password, then set the HttpOnly login cookie.
+         */
+        post: operations["login_api_users_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Remove the login cookie. Works even when nobody is signed in.
+         */
+        post: operations["logout_api_users_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -150,7 +190,7 @@ export interface paths {
         };
         /**
          * Read Current User
-         * @description Return the authenticated account's public details.
+         * @description Return the signed-in account's public details.
          */
         get: operations["read_current_user_api_users_me_get"];
         put?: never;
@@ -1746,6 +1786,11 @@ export interface components {
             /** Expected Version */
             expected_version: number;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /**
          * HealthResponse
          * @description Response contract for the application-level health check.
@@ -2043,6 +2088,19 @@ export interface components {
              * @example 100.3288
              */
             lng: number;
+        };
+        /**
+         * LoginRequest
+         * @description Email and password sent by the sign-in page.
+         */
+        LoginRequest: {
+            /**
+             * Email
+             * @example test@taoas.local
+             */
+            email: string;
+            /** Password */
+            password: string;
         };
         /**
          * OpeningHoursSnapshot
@@ -2557,6 +2615,19 @@ export interface components {
              */
             created_at: string;
         };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
         /**
          * WeatherCoverage
          * @description Show how much of the trip can actually be described by the forecast.
@@ -2992,12 +3063,65 @@ export interface operations {
             };
         };
     };
-    read_current_user_api_users_me_get: {
+    login_api_users_login_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_users_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_current_user_api_users_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3017,6 +3141,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

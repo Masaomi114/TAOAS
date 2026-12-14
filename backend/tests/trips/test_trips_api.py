@@ -35,8 +35,12 @@ def make_trip_payload(**overrides: Any) -> dict[str, Any]:
 
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
-    """Start the app, which seeds the fake-auth test user (ID 1)."""
+    """Start the app (which seeds the development accounts) signed in as Test User (ID 1)."""
     with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/users/login", json={"email": "test@taoas.local", "password": "123456"}
+        )
+        assert response.status_code == 200, response.text
         yield test_client
     app.dependency_overrides.clear()
 
@@ -305,10 +309,8 @@ def test_user_cannot_access_another_users_trip(
 def test_trip_endpoints_require_login(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without authentication every trip endpoint returns 401."""
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "fake_auth", False)
+    """Without signing in every trip endpoint returns 401."""
+    client.cookies.clear()
 
     assert client.post("/api/trips", json=make_trip_payload()).status_code == 401
     assert client.get("/api/trips").status_code == 401

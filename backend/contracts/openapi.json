@@ -28,30 +28,6 @@
       }
     },
     "/api/trips": {
-      "get": {
-        "tags": [
-          "trips"
-        ],
-        "summary": "List Trips",
-        "description": "List the current user's trips.",
-        "operationId": "list_trips_api_trips_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TripRead"
-                  },
-                  "type": "array",
-                  "title": "Response List Trips Api Trips Get"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": [
           "trips"
@@ -59,15 +35,33 @@
         "summary": "Create Trip",
         "description": "Create a trip owned by the current user.",
         "operationId": "create_trip_api_trips_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TripCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -76,6 +70,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TripRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "List Trips",
+        "description": "List the current user's trips.",
+        "operationId": "list_trips_api_trips_get",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripRead"
+                  },
+                  "title": "Response List Trips Api Trips Get"
                 }
               }
             }
@@ -109,6 +155,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -150,6 +212,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -202,6 +280,22 @@
               "type": "integer",
               "title": "Trip Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -229,15 +323,33 @@
         "summary": "Translate Display",
         "description": "Translate displayed user-authored text without changing analysis input.",
         "operationId": "translate_display_api_destination_translate_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DestinationTranslationRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -293,6 +405,24 @@
         "summary": "Get Factors",
         "description": "Return the destination scoring factor catalog.",
         "operationId": "get_factors_api_destination_factors_get",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -300,6 +430,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FactorCatalog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -315,15 +455,33 @@
         "summary": "Suggest Weights",
         "description": "Suggest scoring factors and weights from the user's request text.",
         "operationId": "suggest_weights_api_destination_suggest_weights_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SuggestWeightsRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -357,15 +515,33 @@
         "summary": "Consult",
         "description": "Answer an independent consultation without creating or saving a trip.",
         "operationId": "consult_api_destination_consult_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DestinationConsultRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -399,15 +575,33 @@
         "summary": "Recalculate Consultation",
         "description": "Recalculate a consultation after the user removes low-scoring goals.",
         "operationId": "recalculate_consultation_api_destination_consult_recalculate_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DestinationScoreRecalculationRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -441,15 +635,33 @@
         "summary": "Consult Alternatives",
         "description": "Suggest stateless, score-improving trip changes without editing goals.",
         "operationId": "consult_alternatives_api_destination_consult_alternatives_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DestinationAlternativePlanRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -483,15 +695,33 @@
         "summary": "Analyze",
         "description": "Score the trip's destination using the chosen factor weights.",
         "operationId": "analyze_api_destination_analyze_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AnalyzeRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -525,15 +755,33 @@
         "summary": "Alternatives",
         "description": "List destinations that score higher than the trip's destination.",
         "operationId": "alternatives_api_destination_alternatives_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AlternativesRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -575,6 +823,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -632,15 +896,33 @@
         "summary": "Estimate",
         "description": "Estimate transport and accommodation costs for a trip.",
         "operationId": "estimate_api_budget_estimate_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EstimateRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -682,6 +964,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -784,6 +1082,22 @@
               "title": "Cursor"
             },
             "description": "next_cursor from the previous page."
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -818,15 +1132,33 @@
         "summary": "Generate",
         "description": "Plan the trip and save the result as a new version (locked items are kept).",
         "operationId": "generate_api_itinerary_generate_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GenerateSnapshotRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -868,6 +1200,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -945,6 +1293,22 @@
               "title": "Cursor"
             },
             "description": "next_cursor from the previous page."
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1000,6 +1364,22 @@
               "title": "Version"
             },
             "description": "Version number, 1 or higher."
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1051,6 +1431,22 @@
             "schema": {
               "type": "integer",
               "title": "Item Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1124,6 +1520,22 @@
               "title": "Expected Version"
             },
             "description": "The current version number."
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1166,6 +1578,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1220,6 +1648,22 @@
               "type": "string",
               "title": "Photo Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1258,6 +1702,22 @@
             "schema": {
               "type": "integer",
               "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1320,6 +1780,22 @@
               "type": "integer",
               "title": "Trip Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "requestBody": {
@@ -1364,15 +1840,33 @@
         "summary": "Create Journal",
         "description": "Create a journal for one of the current user's trips.",
         "operationId": "create_journal_api_journal_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/JournalCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1414,6 +1908,22 @@
             "schema": {
               "type": "integer",
               "title": "Trip Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1457,6 +1967,22 @@
             "schema": {
               "type": "integer",
               "title": "Journal Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1511,6 +2037,22 @@
               "type": "integer",
               "title": "Entry Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1544,6 +2086,22 @@
             "schema": {
               "type": "integer",
               "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1598,6 +2156,22 @@
               "type": "integer",
               "title": "Journal Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "requestBody": {
@@ -1650,6 +2224,22 @@
               "type": "integer",
               "title": "Entry Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1690,6 +2280,22 @@
               "type": "integer",
               "title": "Entry Id"
             }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
           }
         ],
         "responses": {
@@ -1729,6 +2335,22 @@
             "schema": {
               "type": "integer",
               "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1840,14 +2462,24 @@
         }
       }
     },
-    "/api/users/me": {
-      "get": {
+    "/api/users/login": {
+      "post": {
         "tags": [
           "users"
         ],
-        "summary": "Read Current User",
-        "description": "Return the authenticated account's public details.",
-        "operationId": "read_current_user_api_users_me_get",
+        "summary": "Login",
+        "description": "Check email and password, then set the HttpOnly login cookie.",
+        "operationId": "login_api_users_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1855,6 +2487,81 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/logout": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Logout",
+        "description": "Remove the login cookie. Works even when nobody is signed in.",
+        "operationId": "logout_api_users_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Read Current User",
+        "description": "Return the signed-in account's public details.",
+        "operationId": "read_current_user_api_users_me_get",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1870,17 +2577,45 @@
         "summary": "List Data Sources",
         "description": "List every service with its providers, current choice and last test.",
         "operationId": "list_data_sources_api_datasources_get",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/DataSourceRead"
                   },
-                  "type": "array",
                   "title": "Response List Data Sources Api Datasources Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1904,6 +2639,22 @@
             "schema": {
               "type": "string",
               "title": "Service Name"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -1957,6 +2708,22 @@
             "schema": {
               "type": "string",
               "title": "Service Name"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
             }
           }
         ],
@@ -5368,6 +6135,32 @@
         ],
         "title": "Location",
         "description": "Map position of the accommodation."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Email",
+            "examples": [
+              "test@taoas.local"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "description": "Email and password sent by the sign-in page."
       },
       "NewsItem": {
         "properties": {

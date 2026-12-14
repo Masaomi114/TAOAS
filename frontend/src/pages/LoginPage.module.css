@@ -1,0 +1,386 @@
+/*
+ * Sign-in page, following Material 3:
+ * - window size classes: compact (< 600 px) fills the screen, medium is one
+ *   column on a card, expanded (>= 840 px) puts the intro and form side by side;
+ * - outlined text fields (56 px, 4 px corners, floating label, 2 px focus outline);
+ * - filled button (40 px, fully rounded, label-large) and a standard icon button;
+ * - state layers (hover 8 %, focus and pressed 10 %) and a 3 px focus indicator.
+ * Every value comes from the --m3-* tokens in src/styles/tokens.css.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--m3-surface-container);
+  color: var(--m3-on-surface);
+  font-family: var(--m3-font-family);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--m3-pane-compact-width);
+  padding: var(--space-10) var(--space-10) var(--space-8);
+  overflow: hidden;
+  border-radius: var(--m3-shape-extra-large);
+  background-color: var(--m3-surface-container-lowest);
+}
+
+/* ---------- Intro: logo, headline and supporting text ---------- */
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--m3-shape-full);
+  background-color: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+}
+
+.headline {
+  margin: var(--space-6) 0 0;
+  font-size: var(--m3-headline-large-size);
+  line-height: var(--m3-headline-large-line);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0;
+}
+
+.supporting {
+  margin: var(--space-4) 0 0;
+  color: var(--m3-on-surface-variant);
+  font-size: var(--m3-body-large-size);
+  line-height: var(--m3-body-large-line);
+  letter-spacing: var(--m3-body-large-tracking);
+}
+
+/* ---------- Form ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldBox {
+  position: relative;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--m3-text-field-height);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--m3-shape-extra-small);
+  background: transparent;
+  color: var(--m3-on-surface);
+  caret-color: var(--m3-primary);
+  font-family: inherit;
+  font-size: var(--m3-body-large-size);
+  line-height: var(--m3-body-large-line);
+  letter-spacing: var(--m3-body-large-tracking);
+  outline: none;
+  transition:
+    border-color var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    box-shadow var(--m3-motion-duration-short) var(--m3-motion-emphasized);
+}
+
+.fieldWithTrailing .input {
+  padding-right: calc(var(--m3-icon-button-size) + var(--space-3));
+}
+
+.input:hover {
+  border-color: var(--m3-on-surface);
+}
+
+/* Focused: a 2 px outline in the primary colour (1 px border + 1 px inset). */
+.input:focus {
+  border-color: var(--m3-primary);
+  box-shadow: inset 0 0 0 1px var(--m3-primary);
+}
+
+/* The label sits inside the box and floats onto the outline when needed. */
+.label {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  padding: 0 var(--space-1);
+  max-width: calc(100% - var(--space-8));
+  overflow: hidden;
+  background-color: var(--m3-surface-container-lowest);
+  color: var(--m3-on-surface-variant);
+  font-size: var(--m3-body-large-size);
+  line-height: var(--m3-body-large-line);
+  letter-spacing: var(--m3-body-large-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    font-size var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    color var(--m3-motion-duration-short) var(--m3-motion-emphasized);
+}
+
+.input:focus + .label,
+.input:not(:placeholder-shown) + .label,
+.input:autofill + .label {
+  top: 0;
+  font-size: var(--m3-body-small-size);
+  line-height: var(--m3-body-small-line);
+  letter-spacing: var(--m3-body-small-tracking);
+}
+
+.input:focus + .label {
+  color: var(--m3-primary);
+}
+
+/* Error state: outline, label and supporting text use the error colour. */
+.fieldError .input,
+.fieldError .input:hover,
+.fieldError .input:focus {
+  border-color: var(--m3-error);
+}
+
+.fieldError .input:focus {
+  box-shadow: inset 0 0 0 1px var(--m3-error);
+}
+
+.fieldError .input {
+  caret-color: var(--m3-error);
+}
+
+.fieldError .label,
+.fieldError .input:focus + .label {
+  color: var(--m3-error);
+}
+
+.supportingText {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--m3-error);
+  font-size: var(--m3-body-small-size);
+  line-height: var(--m3-body-small-line);
+  letter-spacing: var(--m3-body-small-tracking);
+}
+
+.supportingText svg {
+  flex: none;
+}
+
+.trailing {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+}
+
+/* ---------- Buttons ---------- */
+
+.iconButton,
+.filledButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* State layer: the content colour at a low opacity on top of the container. */
+.iconButton::before,
+.filledButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--m3-motion-duration-short) linear;
+}
+
+.iconButton:hover::before,
+.filledButton:hover:enabled::before {
+  opacity: var(--m3-state-hover);
+}
+
+.iconButton:focus-visible::before,
+.filledButton:focus-visible::before {
+  opacity: var(--m3-state-focus);
+}
+
+.iconButton:active::before,
+.filledButton:active:enabled::before {
+  opacity: var(--m3-state-pressed);
+}
+
+.iconButton:focus-visible,
+.filledButton:focus-visible {
+  outline: 3px solid var(--m3-secondary);
+  outline-offset: 2px;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: var(--m3-icon-button-size);
+  height: var(--m3-icon-button-size);
+  padding: 0;
+  border-radius: var(--m3-shape-full);
+  background: transparent;
+  color: var(--m3-on-surface-variant);
+}
+
+.fieldError .iconButton {
+  color: var(--m3-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.filledButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--space-16) + var(--space-8));
+  height: var(--m3-button-height);
+  padding: 0 var(--space-6);
+  border-radius: var(--m3-shape-full);
+  background-color: var(--m3-primary);
+  color: var(--m3-on-primary);
+  font-size: var(--m3-label-large-size);
+  line-height: var(--m3-label-large-line);
+  letter-spacing: var(--m3-label-large-tracking);
+  font-weight: var(--font-weight-medium);
+}
+
+.filledButton:disabled {
+  background-color: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--m3-on-surface) 38%, transparent);
+  cursor: default;
+}
+
+/* An error that belongs to no field (for example the server is down). */
+.formError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--m3-shape-medium);
+  background-color: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+  font-size: var(--m3-body-medium-size);
+  line-height: var(--m3-body-medium-line);
+  letter-spacing: var(--m3-body-medium-tracking);
+}
+
+.formError svg {
+  flex: none;
+}
+
+/* ---------- Linear progress indicator (indeterminate) ---------- */
+
+.progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--m3-progress-height);
+  overflow: hidden;
+  background-color: var(--m3-primary-container);
+}
+
+.progressBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background-color: var(--m3-primary);
+  animation: indeterminate 1.4s var(--m3-motion-emphasized) infinite;
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBar {
+    width: 100%;
+    animation: none;
+  }
+}
+
+.footer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--m3-pane-compact-width);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-6);
+  color: var(--m3-on-surface-variant);
+  font-size: var(--m3-body-small-size);
+  line-height: var(--m3-body-small-line);
+  letter-spacing: var(--m3-body-small-tracking);
+}
+
+/* ---------- Window size classes ---------- */
+
+/* Expanded: intro on the left, form on the right. */
+@media (min-width: 840px) {
+  .card,
+  .footer {
+    max-width: var(--m3-pane-expanded-width);
+  }
+
+  .card {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-12);
+    padding: var(--space-10);
+  }
+
+  .form {
+    padding-top: calc(var(--space-12) + var(--space-6));
+  }
+}
+
+/* Compact: the card becomes the whole screen. */
+@media (max-width: 599px) {
+  .page {
+    justify-content: flex-start;
+    padding: 0;
+    background-color: var(--m3-surface-container-lowest);
+  }
+
+  .card {
+    max-width: none;
+    padding: var(--space-12) var(--space-6) var(--space-6);
+    border-radius: 0;
+  }
+}

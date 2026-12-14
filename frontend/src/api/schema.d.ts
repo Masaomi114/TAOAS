@@ -737,6 +737,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login
+         * @description Check email and password, then set the HttpOnly login cookie.
+         */
+        post: operations["login_api_users_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Remove the login cookie. Works even when nobody is signed in.
+         */
+        post: operations["logout_api_users_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -746,7 +786,7 @@ export interface paths {
         };
         /**
          * Read Current User
-         * @description Return the authenticated account's public details.
+         * @description Return the signed-in account's public details.
          */
         get: operations["read_current_user_api_users_me_get"];
         put?: never;
@@ -2397,6 +2437,19 @@ export interface components {
             lng: number;
         };
         /**
+         * LoginRequest
+         * @description Email and password sent by the sign-in page.
+         */
+        LoginRequest: {
+            /**
+             * Email
+             * @example test@taoas.local
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
          * NewsItem
          * @description A news article relevant to travelling to the destination.
          */
@@ -3017,7 +3070,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3030,6 +3085,15 @@ export interface operations {
                     "application/json": components["schemas"]["TripRead"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_trip_api_trips_post: {
@@ -3037,7 +3101,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3072,7 +3138,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3103,7 +3171,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3132,7 +3202,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3165,7 +3237,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3218,7 +3292,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3231,6 +3307,15 @@ export interface operations {
                     "application/json": components["schemas"]["FactorCatalog"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     suggest_weights_api_destination_suggest_weights_post: {
@@ -3238,7 +3323,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3271,7 +3358,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3304,7 +3393,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3337,7 +3428,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3370,7 +3463,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3403,7 +3498,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3438,7 +3535,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3487,7 +3586,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3522,7 +3623,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3578,7 +3681,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3607,7 +3712,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3642,7 +3749,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3678,7 +3787,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3711,7 +3822,9 @@ export interface operations {
                 /** @description Version number, 1 or higher. */
                 version: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3746,7 +3859,9 @@ export interface operations {
                 trip_id: number;
                 item_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3778,7 +3893,9 @@ export interface operations {
                 trip_id: number;
                 item_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3813,7 +3930,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3848,7 +3967,9 @@ export interface operations {
             path: {
                 photo_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3879,7 +4000,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3930,7 +4053,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3963,7 +4088,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3998,7 +4125,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4029,7 +4158,9 @@ export interface operations {
             path: {
                 journal_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -4064,7 +4195,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4093,7 +4226,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -4128,7 +4263,9 @@ export interface operations {
             path: {
                 journal_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -4163,7 +4300,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4194,7 +4333,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4225,7 +4366,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4310,12 +4453,65 @@ export interface operations {
             };
         };
     };
-    read_current_user_api_users_me_get: {
+    login_api_users_login_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_users_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_current_user_api_users_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4328,6 +4524,15 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_data_sources_api_datasources_get: {
@@ -4335,7 +4540,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4348,6 +4555,15 @@ export interface operations {
                     "application/json": components["schemas"]["DataSourceRead"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     update_data_source_api_datasources__service_name__patch: {
@@ -4357,7 +4573,9 @@ export interface operations {
             path: {
                 service_name: string;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -4392,7 +4610,9 @@ export interface operations {
             path: {
                 service_name: string;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {

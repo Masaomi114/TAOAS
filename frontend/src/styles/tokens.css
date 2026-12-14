@@ -155,6 +155,75 @@
   --duration-normal: 200ms;
   --duration-slow: 250ms;
   --press-scale: 0.98;
+
+  /* ---------- Material 3 (sign-in page only) ----------
+   * Colour roles from a Material 3 tonal palette with a blue seed, plus the
+   * Material 3 type scale, shapes, state layers and component sizes.
+   * Only the sign-in page uses these; the rest of the app follows the HIG. */
+  --m3-primary: #0061a4;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: #d1e4ff;
+  --m3-on-primary-container: #001d36;
+  --m3-surface: #f8f9ff;
+  --m3-surface-container-lowest: #ffffff;
+  --m3-surface-container: #eceef4;
+  --m3-on-surface: #191c20;
+  --m3-on-surface-variant: #43474e;
+  --m3-outline: #73777f;
+  --m3-outline-variant: #c3c7cf;
+  --m3-error: #ba1a1a;
+  --m3-on-error: #ffffff;
+  --m3-error-container: #ffdad6;
+  --m3-on-error-container: #410002;
+  --m3-secondary: #535f70;
+  /* Disabled content and containers use on-surface at these opacities. */
+  --m3-disabled-content-opacity: 0.38;
+  --m3-disabled-container-opacity: 0.12;
+
+  /* Material 3 typography (Roboto where installed, otherwise the app font). */
+  --m3-font-family: Roboto, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --m3-headline-large-size: 32px;
+  --m3-headline-large-line: 40px;
+  --m3-title-medium-size: 16px;
+  --m3-title-medium-line: 24px;
+  --m3-title-medium-tracking: 0.15px;
+  --m3-body-large-size: 16px;
+  --m3-body-large-line: 24px;
+  --m3-body-large-tracking: 0.5px;
+  --m3-body-medium-size: 14px;
+  --m3-body-medium-line: 20px;
+  --m3-body-medium-tracking: 0.25px;
+  --m3-body-small-size: 12px;
+  --m3-body-small-line: 16px;
+  --m3-body-small-tracking: 0.4px;
+  --m3-label-large-size: 14px;
+  --m3-label-large-line: 20px;
+  --m3-label-large-tracking: 0.1px;
+
+  /* Material 3 shapes. */
+  --m3-shape-extra-small: 4px;
+  --m3-shape-medium: 12px;
+  --m3-shape-extra-large: 28px;
+  --m3-shape-full: 999px;
+
+  /* Material 3 state layers (opacity of the content colour over a surface). */
+  --m3-state-hover: 0.08;
+  --m3-state-focus: 0.1;
+  --m3-state-pressed: 0.1;
+
+  /* Material 3 component sizes. */
+  --m3-text-field-height: 56px;
+  --m3-button-height: 40px;
+  --m3-icon-button-size: 40px;
+  --m3-icon-size: 24px;
+  --m3-progress-height: 4px;
+  /* Window size classes: compact < 600 px <= medium < 840 px <= expanded. */
+  --m3-pane-compact-width: 448px;
+  --m3-pane-expanded-width: 1040px;
+  --m3-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --m3-motion-duration-short: 150ms;
+  --m3-motion-duration-medium: 300ms;
+
 }
 
 /* Hairlines are 0.5 px on retina screens, where they still look crisp. */
@@ -218,6 +287,27 @@
 
   --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
+
+  /* Material 3 colour roles, dark scheme. */
+  --m3-primary: #9ecaff;
+  --m3-on-primary: #003258;
+  --m3-primary-container: #00497d;
+  --m3-on-primary-container: #d1e4ff;
+  --m3-surface: #111418;
+  --m3-surface-container-lowest: #0c0e13;
+  --m3-surface-container: #1d2024;
+  --m3-on-surface: #e1e2e8;
+  --m3-on-surface-variant: #c3c7cf;
+  --m3-outline: #8d9199;
+  --m3-outline-variant: #43474e;
+  --m3-error: #ffb4ab;
+  --m3-on-error: #690005;
+  --m3-error-container: #93000a;
+  --m3-on-error-container: #ffdad6;
+  --m3-secondary: #bbc7db;
+  --m3-disabled-content-opacity: 0.38;
+  --m3-disabled-container-opacity: 0.12;
+
 }
 
 /* ---------- Dark theme, following the OS when the user chose "System" ---------- */
@@ -269,6 +359,27 @@
 
     --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
     --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
+
+    /* Material 3 colour roles, dark scheme. */
+    --m3-primary: #9ecaff;
+    --m3-on-primary: #003258;
+    --m3-primary-container: #00497d;
+    --m3-on-primary-container: #d1e4ff;
+    --m3-surface: #111418;
+    --m3-surface-container-lowest: #0c0e13;
+    --m3-surface-container: #1d2024;
+    --m3-on-surface: #e1e2e8;
+    --m3-on-surface-variant: #c3c7cf;
+    --m3-outline: #8d9199;
+    --m3-outline-variant: #43474e;
+    --m3-error: #ffb4ab;
+    --m3-on-error: #690005;
+    --m3-error-container: #93000a;
+    --m3-on-error-container: #ffdad6;
+    --m3-secondary: #bbc7db;
+    --m3-disabled-content-opacity: 0.38;
+    --m3-disabled-container-opacity: 0.12;
+
   }
 }
 

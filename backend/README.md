@@ -383,20 +383,25 @@ The available endpoints are:
 | `/api/itinerary/...` | Day-by-day plans (stub); see [itinerary contract](contracts/itinerary.md) |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
 | `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
+| `POST /api/users/login`, `POST /api/users/logout` | Sign in (sets an HttpOnly cookie) and sign out |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 | `/api/datasources/...` | Data source settings for the integration lead; see [datasources contract](contracts/datasources.md) |
 
 Health and ping routes are public availability checks. `/api/users/me` uses
 `Depends(get_current_user)` from `app.core.auth` and never returns a password
-hash. `.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
-requires Oracle migrations to be at head, then seeds ID `1`, `Test User`,
-`test@taoas.local`. Only the legacy SQLite/PostgreSQL path creates tables automatically.
-Existing test account data is preserved on restart; a different account at ID 1
+hash. Everyone signs in on the web app's `/login` page (or `POST /api/users/login`).
+`.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
+requires Oracle migrations to be at head, then creates the development accounts
+(Test User `test@taoas.local` as ID `1`, and `jitianjiao`, `linhuajian` and
+`lingenping` `@student.usm.my`), all with password `123456`.
+Only the legacy SQLite/PostgreSQL path creates tables automatically.
+Existing account data is preserved on restart; a different account at ID 1
 causes startup to fail.
 
-`FAKE_AUTH` bypasses login for development. Set it to `false` and restart in any
-environment that must require authentication. User and feature routes return
-401; data-source administration returns 403 until real authentication and roles are implemented. See the [root README's dependency
+`FAKE_AUTH` no longer skips login; it only creates the development accounts.
+Set it to `false` in any environment that must not have them. Without signing in,
+user and feature routes return 401; data-source administration is limited to
+`ADMIN_EMAILS` (403 for everyone else). See the [root README's dependency
 example](../README.md#temporary-authentication) and [users contract](contracts/users.md)
 for how feature modules should use the dependency without depending on user tables.
 
@@ -766,6 +771,6 @@ save them again).
 You can also choose providers in `backend/.env` (`WEATHER_PROVIDER=open-meteo`,
 see `.env.example`). A choice saved on the Data Sources page wins over `.env`;
 the page shows where each value comes from ("Saved here", "From .env",
-"Default"). Only the integration lead may change data sources: while
-`FAKE_AUTH=true` the development user counts as the integration lead; with
-`FAKE_AUTH=false` the page shows that you have no access.
+"Default"). Only the integration lead may change data sources: accounts listed
+in `ADMIN_EMAILS` (by default `jitianjiao@student.usm.my` and `test@taoas.local`);
+everyone else sees that they have no access.

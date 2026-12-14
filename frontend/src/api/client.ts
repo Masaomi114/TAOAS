@@ -92,7 +92,7 @@ function detailText(body: unknown): string | null {
 function errorFromResponse(status: number, body: unknown): ApiError {
   if (status === 401) {
     return new ApiError(
-      'You are not signed in. Check that FAKE_AUTH=true is set in backend/.env and restart the backend.',
+      'You are not signed in, or your session has ended. Please sign in again.',
       status,
       'unauthorized',
     )

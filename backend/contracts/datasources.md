@@ -7,10 +7,10 @@ service uses, save API keys and test connections. It is infrastructure owned by
 the integration lead and used by the frontend's Data Sources page
 (`/settings/data-sources`).
 
-Every endpoint uses `Depends(require_admin)` from `app.core.auth`. While
-`FAKE_AUTH=true`, the development user counts as admin. With `FAKE_AUTH=false`
-every request gets **403** `{"detail": "Only the integration lead can change data sources."}`
-until real authentication with roles exists.
+Every endpoint uses `Depends(require_admin)` from `app.core.auth`. Only signed-in
+accounts listed in `ADMIN_EMAILS` are admins; everyone else gets **403**
+`{"detail": "Only the integration lead can change data sources."}` (and 401 when
+not signed in).
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
