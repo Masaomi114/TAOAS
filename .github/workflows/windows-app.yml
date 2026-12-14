@@ -96,7 +96,7 @@ jobs:
             }
 
             # Every API call needs a signed-in account: check that, then sign in
-            # as the development test account (FAKE_AUTH=true creates it).
+            # as the demo account (created on every start).
             $anonymous = Invoke-WebRequest "$base/api/users/me" -SkipHttpErrorCheck
             if ($anonymous.StatusCode -ne 401) { throw "/api/users/me without signing in returned $($anonymous.StatusCode), expected 401." }
             Write-Host "OK  /api/users/me without signing in -> 401"

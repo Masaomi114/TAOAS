@@ -29,7 +29,7 @@ When `TAOAS.exe` starts, `backend/app/launcher.py`:
 
 1. uses `%LOCALAPPDATA%\TAOAS` as the data folder (database `taoas.db`,
    settings `.env`, `logs\`);
-2. on the first run creates `.env` with `FAKE_AUTH=true`, mock data sources
+2. on the first run creates `.env` with mock data sources
    and a newly generated `SETTINGS_ENCRYPTION_KEY` (each computer gets its
    own key);
 3. loads that `.env` without overriding process environment variables; defaults

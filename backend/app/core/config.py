@@ -14,10 +14,6 @@ class Settings(BaseSettings):
     oracle_client_lib_dir: str | None = None
     oracle_client_config_dir: str | None = None
 
-    # When true, startup creates the team accounts in app/users/builtin_accounts.py
-    # (and the database tables on SQLite). Sign-in is always required; anyone
-    # can also register. Off unless FAKE_AUTH=true is set.
-    fake_auth: bool = False
     # Signs login cookies. When empty, a new random key is used at each start
     # (everyone then signs in again after a restart).
     auth_secret_key: str | None = None

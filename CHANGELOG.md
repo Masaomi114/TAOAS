@@ -15,9 +15,9 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   `/logout` with a signed HttpOnly cookie and salted PBKDF2 password hashes.
   Every page needs a signed-in account; each account sees only its own data
   (a test checks this across trips, destination, budget, itinerary and journal).
-  With `FAKE_AUTH=true` startup creates five team accounts (password
-  `123456`). Data sources are limited to `ADMIN_EMAILS`. `FAKE_AUTH` no longer
-  skips login.
+  Every start creates the team accounts and the demo account
+  `test@taoas.local` (password `123456`). Data sources are limited to
+  `ADMIN_EMAILS` (the admins and the demo account).
 - Sign-up: a two-step Material 3 `/register` page (email, then password twice)
   and `POST /api/users/register`. Only the email format is checked; no email
   is sent. New accounts are signed in at once and are never admins.
@@ -119,6 +119,11 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   reported. Before, an attraction kept with overflow "keep" that did not fit
   could be placed in the evening (e.g. 18:56-19:56 for an 18:00 day end)
   without any warning. The `Conflict.type` enum gains this value.
+
+### Removed
+
+- `FAKE_AUTH`: there is no way to skip signing in. An old `FAKE_AUTH` value
+  in `.env` is ignored, and the Windows app no longer writes it.
 
 ## [0.1.0-ea] – v0.1.0 EA (Early Access)
 

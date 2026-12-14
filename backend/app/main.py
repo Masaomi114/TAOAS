@@ -27,11 +27,15 @@ from app.users.service import ensure_builtin_accounts
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Prepare the built-in accounts before accepting requests."""
-    if settings.fake_auth:
-        db.create_db_and_tables()
-        with Session(db.engine) as session:
-            ensure_builtin_accounts(session)
+    """Prepare the database and the team and demo accounts before accepting requests.
+
+    SQLite/PostgreSQL tables are created if needed; Oracle must already be
+    migrated to head. Missing team and demo accounts (app/users/builtin_accounts.py)
+    are created on every start; existing accounts are never changed.
+    """
+    db.create_db_and_tables()
+    with Session(db.engine) as session:
+        ensure_builtin_accounts(session)
     yield
 
 

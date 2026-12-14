@@ -130,7 +130,7 @@ print(json.dumps(results))
 
 def run_real_app(tmp_path: Path, frontend_dist_dir: Path | None) -> dict[str, list]:
     """Import app.main in a new process with the given FRONTEND_DIST_DIR and query it."""
-    env = {**os.environ, "DATABASE_URL": f"sqlite:///{(tmp_path / 'real.db').as_posix()}", "FAKE_AUTH": "true"}
+    env = {**os.environ, "DATABASE_URL": f"sqlite:///{(tmp_path / 'real.db').as_posix()}"}
     env.pop("FRONTEND_DIST_DIR", None)
     if frontend_dist_dir is not None:
         env["FRONTEND_DIST_DIR"] = str(frontend_dist_dir)

@@ -71,7 +71,7 @@ def ensure_test_user(session: Session) -> None:
     user = session.get(User, 1)
     if user is not None:
         if user.name != TEST_ACCOUNT.name or user.email != TEST_ACCOUNT.email:
-            raise ValueError("FAKE_AUTH requires user ID 1 to be the test account")
+            raise ValueError("User ID 1 must be the demo account test@taoas.local")
         if not user.password_hash:
             user.password_hash = hash_password(INITIAL_PASSWORD)
             session.add(user)
@@ -93,7 +93,7 @@ def ensure_test_user(session: Session) -> None:
 def ensure_builtin_accounts(session: Session) -> None:
     """Create every built-in account in builtin_accounts.py that is missing.
 
-    Used at startup only when FAKE_AUTH=true. Existing accounts keep their data;
+    Used at every startup. Existing accounts keep their data;
     one without a password gets the initial password.
     """
     ensure_test_user(session)

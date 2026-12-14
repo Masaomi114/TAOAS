@@ -156,7 +156,6 @@ def main() -> int:
             arguments = ["-m", "pytest", "tests/core/test_oracle_live.py", "-q", "-s", "--tb=short"]
         else:
             environment["DATABASE_URL"] = url
-            environment["FAKE_AUTH"] = "true"
             if args.action == "migrate":
                 arguments = ["-m", "alembic", "upgrade", "head"]
             elif args.action == "seed":

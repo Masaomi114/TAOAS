@@ -90,13 +90,13 @@ def test_bundle_dir_from_source_is_the_backend_folder() -> None:
 # ----- First-run settings file -----
 
 
-def test_first_run_creates_env_with_fake_auth_and_a_new_key(tmp_path: Path) -> None:
-    """The first start writes .env with FAKE_AUTH, mock providers and a valid key."""
+def test_first_run_creates_env_with_mock_providers_and_a_new_key(tmp_path: Path) -> None:
+    """The first start writes .env with mock providers and a valid key, and no FAKE_AUTH."""
     env_file = tmp_path / "TAOAS" / ".env"
     assert launcher.ensure_env_file(env_file) is True
 
     values = dotenv_values(env_file)
-    assert values["FAKE_AUTH"] == "true"
+    assert "FAKE_AUTH" not in values
     for name in ("WEATHER_PROVIDER", "GEOCODING_PROVIDER", "NEWS_PROVIDER", "ROUTES_PROVIDER"):
         assert values[name] == "mock"
     key = values["SETTINGS_ENCRYPTION_KEY"]
@@ -129,7 +129,7 @@ def test_prepare_environment_loads_env_and_points_the_database_to_the_data_folde
     environ: dict[str, str] = {}
     launcher.prepare_environment(tmp_path, tmp_path / "dist", environ)
 
-    assert environ["FAKE_AUTH"] == "true"
+    assert "FAKE_AUTH" not in environ
     assert environ["SETTINGS_ENCRYPTION_KEY"]
     assert environ["DATABASE_URL"] == f"sqlite:///{(tmp_path / 'taoas.db').resolve().as_posix()}"
     assert environ["FRONTEND_DIST_DIR"] == str(tmp_path / "dist")

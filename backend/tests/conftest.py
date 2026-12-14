@@ -32,7 +32,6 @@ def test_engine(
     # Enforce foreign keys like the app does, so missing references fail here too.
     db.enable_sqlite_foreign_keys(engine)
     monkeypatch.setattr(settings, "database_url", database_url)
-    monkeypatch.setattr(settings, "fake_auth", True)
     # Real password hashing is slow on purpose; tests only need it to work.
     monkeypatch.setattr(security, "PBKDF2_ITERATIONS", 1_000)
     monkeypatch.setattr(db, "engine", engine)

@@ -1,4 +1,4 @@
-"""Create demo trips for the fake-auth test user (ID 1).
+"""Create demo trips for the demo account test@taoas.local (ID 1).
 
 Run from the backend/ folder:
 
@@ -29,7 +29,7 @@ from app.trips.schemas import TripCreate, TripRead, TripUpdate
 from app.trips.service import create_trip, delete_trip, list_trips, update_trip
 from app.users.service import ensure_test_user
 
-# The fake-auth test account created by ensure_test_user().
+# The demo account created at startup by ensure_test_user().
 TEST_USER_ID = 1
 
 
@@ -173,7 +173,7 @@ def format_summary(summary: SeedSummary) -> str:
             f"{trip.start_date.isoformat()} to {trip.end_date.isoformat()}, "
             f"{trip.travellers} traveller(s), {trip.currency} {trip.budget:,.0f}"
         )
-    lines.append("Open the app and sign in as Test User (FAKE_AUTH=true) to see them.")
+    lines.append("Open the app and sign in as test@taoas.local to see them.")
     return "\n".join(lines)
 
 

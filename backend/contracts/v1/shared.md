@@ -110,7 +110,7 @@ ensure_test_user(session: Session) -> None
 
 前者用于取得公开账号资料；后者只由启用假认证的应用启动与集成脚本使用。它创建固定测试账号，但不能用测试账号覆盖已有不同账号。
 
-登录由 `POST /api/users/login` 完成（签名的 HttpOnly cookie，密码以加盐 PBKDF2 哈希保存），`POST /api/users/logout` 退出；未登录时 `/api/users/me` 返回 401。`POST /api/users/register` 注册新账号（只检查邮箱格式，不发验证邮件，注册后直接登录，不是管理员）。`FAKE_AUTH=true` 只负责在启动时创建团队账号（密码 123456），不再跳过登录。团队角色系统尚未实现，管理员由 `ADMIN_EMAILS` 配置。目标 OpenAPI 使用 `x-authentication: get_current_user` 标明身份依赖；本契约未定义 `/login` 或 `/register` 路由。
+登录由 `POST /api/users/login` 完成（签名的 HttpOnly cookie，密码以加盐 PBKDF2 哈希保存），`POST /api/users/logout` 退出；未登录时 `/api/users/me` 返回 401。`POST /api/users/register` 注册新账号（只检查邮箱格式，不发验证邮件，注册后直接登录，不是管理员）。已移除 `FAKE_AUTH`：每次启动补建团队账号和 demo 账号 `test@taoas.local`（密码 123456），没有任何跳过登录的方式。团队角色系统尚未实现，管理员由 `ADMIN_EMAILS` 配置。目标 OpenAPI 使用 `x-authentication: get_current_user` 标明身份依赖；本契约未定义 `/login` 或 `/register` 路由。
 
 ## 3. 数据源设置：datasources
 

@@ -1,11 +1,12 @@
-"""Team accounts that exist from the start, created at startup when FAKE_AUTH=true.
+"""Team accounts and the demo account, created at every startup if missing.
 
 Each one is a normal account: it signs in with INITIAL_PASSWORD like any
 password a user sets when registering. Other people create their own account
-on the sign-up page (POST /api/users/register).
+on the sign-up page (POST /api/users/register). Use an admin account
+(ADMIN_EMAILS) or the demo account to change shared settings.
 
-The test account must stay first: it keeps user ID 1, which older data and
-scripts (scripts/seed_demo.py) expect.
+The demo account (test@taoas.local) must stay first: it keeps user ID 1, which
+older data and scripts (scripts/seed_demo.py) expect.
 """
 
 from dataclasses import dataclass
@@ -22,6 +23,7 @@ class BuiltinAccount:
     email: str
 
 
+# The demo account. Its name and email stay as before so existing data keeps working.
 TEST_ACCOUNT = BuiltinAccount(name="Test User", email="test@taoas.local")
 
 BUILTIN_ACCOUNTS: tuple[BuiltinAccount, ...] = (

@@ -22,12 +22,12 @@ after a restart.
 **Registered accounts.** A registered account is named after the part of the
 email before "@", stores the email in lower case and is never an admin.
 
-**Team accounts.** With `FAKE_AUTH=true`, startup creates the accounts in
-`app/users/builtin_accounts.py`, all with the password `123456`: Test User
-(`test@taoas.local`, always ID 1), Ji Tianjiao (`jitianjiao@student.usm.my`),
-Lin Huajian (`linhuajian@student.usm.my`), Lin Genping
-(`lingenping@student.usm.my`) and Jin Leyan (`jinleyan@student.usm.my`).
-Sign-in is required either way; `FAKE_AUTH=false` only stops creating them.
+**Team and demo accounts.** Every startup creates the missing accounts in
+`app/users/builtin_accounts.py`, all with the password `123456`: the demo
+account Test User (`test@taoas.local`, always ID 1), Ji Tianjiao
+(`jitianjiao@student.usm.my`), Lin Huajian (`linhuajian@student.usm.my`), Lin
+Genping (`lingenping@student.usm.my`) and Jin Leyan (`jinleyan@student.usm.my`).
+There is no fake login: `FAKE_AUTH` was removed and an old value is ignored.
 
 **Admins.** `require_admin()` allows only accounts listed in `ADMIN_EMAILS`
 (default: `jitianjiao`, `linhuajian` and `lingenping` `@student.usm.my`, and
@@ -43,11 +43,11 @@ Public functions in `app.users.service`:
 - `register_user(session: Session, email: str, password: str) -> UserRead`:
   creates a normal account; raises `EmailAlreadyRegisteredError` when the email
   (any case) already has one.
-- `ensure_builtin_accounts(session: Session) -> None`: used by startup only when
-  `FAKE_AUTH=true`; creates the missing team accounts. Existing accounts keep
+- `ensure_builtin_accounts(session: Session) -> None`: used at every startup;
+  creates the missing team and demo accounts. Existing accounts keep
   their data; one without a password gets `123456`.
-- `ensure_test_user(session: Session) -> None`: used by application startup only
-  when fake authentication is enabled. Creates and commits the fixed test account
+- `ensure_test_user(session: Session) -> None`: used by application startup.
+  Creates and commits the demo account (ID 1)
   if absent. Existing account data is preserved. A conflicting account at ID 1
   causes startup to fail instead of authenticating as a different user.
 

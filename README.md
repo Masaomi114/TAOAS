@@ -37,7 +37,7 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 | Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub (implemented after the release: saved versions, manual edits, nationwide catalog; see [CHANGELOG](CHANGELOG.md)) | M1–M4 teammates |
 | Journal (`/api/journal`) | Travel journal entries and sharing | Stub | M1–M4 teammates |
 | Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
-| Users and login (`/api/users`) | Current user (fake login for now) | Real, fake auth | integration lead |
+| Users and login (`/api/users`) | Sign in, sign up, current user | Real | integration lead |
 | Data sources and integrations | Weather, places, news, routes through one layer | Real (news and routes mock) | integration lead |
 | Frontend shell, design system, Windows app | App layout, shared components, packaging | Real | integration lead |
 
@@ -74,22 +74,23 @@ Everyone signs in on the `/login` page; each account sees only its own trips and
 module data. Anyone can create an account on `/register`: enter an email (only
 its format is checked, no email is sent), then choose a password.
 
-`backend/.env.example` sets `FAKE_AUTH=true`; if the variable is not set at all,
-it is off. With it on, at startup the backend creates the tables if needed
-(Oracle requires Alembic migrations first) and these team accounts, all with the
-password `123456`:
+There is no fake login any more (`FAKE_AUTH` was removed; an old value in
+`.env` is ignored). At every start the backend creates the tables if needed
+(Oracle requires Alembic migrations first) and any missing team accounts and
+the demo account, all with the password `123456`. To change shared settings,
+sign in with an admin account or the demo account:
 
 | Name | Email | Data Sources admin |
 | --- | --- | --- |
-| Test User (ID 1) | `test@taoas.local` | yes |
+| Demo account, "Test User" (ID 1) | `test@taoas.local` | yes |
 | Ji Tianjiao | `jitianjiao@student.usm.my` | yes |
 | Lin Huajian | `linhuajian@student.usm.my` | yes |
 | Lin Genping | `lingenping@student.usm.my` | yes |
 | Jin Leyan | `jinleyan@student.usm.my` | no |
 
-Repeated startups reuse these accounts. Registered accounts are never admins.
-Sign-in is required whether `FAKE_AUTH` is on or off. `AUTH_SECRET_KEY` signs
-the login cookie, and `ADMIN_EMAILS` lists who may change data sources.
+Repeated startups reuse these accounts and never change them. Registered
+accounts are never admins. `AUTH_SECRET_KEY` signs the login cookie, and
+`ADMIN_EMAILS` lists who may change data sources.
 Public health and ping endpoints remain available without signing in.
 
 Other modules should inject the current user through the shared dependency:

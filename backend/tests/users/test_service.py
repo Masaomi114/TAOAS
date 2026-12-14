@@ -10,18 +10,11 @@ from app.users.models import User
 from app.users.service import ensure_test_user
 
 
-def test_fake_auth_is_off_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A missing FAKE_AUTH setting must never bypass login."""
-    monkeypatch.delenv("FAKE_AUTH", raising=False)
-
-    assert Settings(_env_file=None).fake_auth is False
-
-
-def test_fake_auth_reads_environment_variable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """FAKE_AUTH=true in the environment turns fake authentication on."""
+def test_an_old_fake_auth_setting_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FAKE_AUTH was removed: an old .env or environment value changes nothing."""
     monkeypatch.setenv("FAKE_AUTH", "true")
 
-    assert Settings(_env_file=None).fake_auth is True
+    assert not hasattr(Settings(_env_file=None), "fake_auth")
 
 
 # Empty means "not set": CI passes an empty value on Windows, which has no PostgreSQL.

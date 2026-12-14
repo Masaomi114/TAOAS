@@ -5,7 +5,6 @@ import pytest
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from app.core.config import settings
 from app.main import app
 from app.users import security
 from app.users.builtin_accounts import BUILTIN_ACCOUNTS, INITIAL_PASSWORD
@@ -20,7 +19,7 @@ def login(client: TestClient, email: str, password: str = INITIAL_PASSWORD):
 
 
 def test_startup_creates_the_four_development_accounts(test_engine: Engine) -> None:
-    """FAKE_AUTH=true seeds every account in builtin_accounts.py, the test account as ID 1."""
+    """Every start creates the accounts in builtin_accounts.py, the demo account as ID 1."""
     with TestClient(app):
         pass
     with Session(test_engine) as session:
@@ -74,7 +73,7 @@ def test_wrong_email_or_password_gets_the_same_401(email: str, password: str) ->
 
 
 def test_requests_without_signing_in_are_rejected() -> None:
-    """No cookie means 401, even with FAKE_AUTH=true."""
+    """No cookie means 401: there is no way to skip signing in."""
     with TestClient(app) as client:
         response = client.get("/api/users/me")
     assert response.status_code == 401
@@ -104,17 +103,11 @@ def test_logout_removes_the_cookie() -> None:
         assert client.get("/api/users/me").status_code == 401
 
 
-def test_without_fake_auth_no_accounts_are_created(
-    test_engine: Engine, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """FAKE_AUTH=false seeds nothing, so the initial password works nowhere."""
-    monkeypatch.setattr(settings, "fake_auth", False)
+def test_an_old_fake_auth_value_does_not_skip_signing_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FAKE_AUTH=true left in an old .env no longer signs anyone in."""
+    monkeypatch.setenv("FAKE_AUTH", "true")
     with TestClient(app) as client:
-        response = client.get("/api/users/me")
-    assert response.status_code == 401
-    from sqlalchemy import inspect
-
-    assert not inspect(test_engine).has_table("user_account")
+        assert client.get("/api/users/me").status_code == 401
 
 
 def test_startup_preserves_existing_accounts(test_engine: Engine) -> None:
@@ -149,7 +142,7 @@ def test_startup_rejects_conflicting_account(test_engine: Engine) -> None:
         session.add(User(id=1, name="Other User", email="other@example.com"))
         session.commit()
 
-    with pytest.raises(ValueError, match="requires user ID 1 to be the test account"):
+    with pytest.raises(ValueError, match="User ID 1 must be the demo account"):
         with TestClient(app):
             pass
 
