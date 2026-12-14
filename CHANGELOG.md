@@ -99,6 +99,13 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   adaptation is cancelled; SQLite/PostgreSQL remain legacy regression coverage.
 - Development, migration, demo and database-design documentation now distinguish
   the running stub APIs, target contracts and historical v0.1.0 EA packaging.
+- The frontend is moving from the Apple HIG look to Material Design 3 (seed
+  colour sunset orange `#8B5000`, Roboto Flex, adaptive navigation). The
+  [Material 3 design guide](frontend/docs/md3-design.md) and a
+  [visual preview](frontend/docs/md3-preview.html) describe the decisions, the
+  ten-step migration and the token and component mapping; `AGENTS.md`, the
+  READMEs and the demo checklist now point to it. The code follows in later
+  pull requests.
 
 ### Fixed
 
