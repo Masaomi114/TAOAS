@@ -21,6 +21,25 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 - Sign-up: a two-step Material 3 `/register` page (email, then password twice)
   and `POST /api/users/register`. Only the email format is checked; no email
   is sent. New accounts are signed in at once and are never admins.
+- Destination analysis (M1): an AI travel consultation (DeepSeek, through
+  `app.integrations`) that collects goals and factors in a chat
+  (`POST /api/destination/consult`), suggests factor weights
+  (`/suggest-weights`), recalculates the score after a low-scoring goal is
+  removed (`/consult/recalculate`) and proposes only plans that score higher
+  (`/consult/alternatives`); goals can be edited before the trip is created,
+  and `/translate` shows user text in English or Chinese. The consultant has
+  its own page at `/destination` with a **Destination** link in the navigation
+  bar; "Continue to trip details" opens `/trips/new` with the results filled
+  in. Weather, news and the factor scores other than natural attractions and
+  cultural sites are still example data.
+- Travel journal (M4): one journal per trip with posts that need a place
+  (suggested from the trip's itinerary), editing and deletion; up to 9
+  photos per post (JPEG, PNG or WebP, at most 5 MB each, stored as WebP);
+  AI-written social media captions (DeepSeek) with undo and editable copy
+  text; revocable public share links with a read-only shared page
+  (`/api/journal/shared/{code}`) and share status; and a ZIP download of a
+  post's photos. Migrations `0004_journal_create_posts`,
+  `0005_journal_create_photos` and `0006_journal_share_snapshots`.
 - Curated M3 attraction supplements across Malaysia (`CURATED_ATTRACTIONS_BY_REGION`
   and an expanded 100-place `PENANG_ATTRACTIONS` focused on Penang Island in
   `app/itinerary/catalog_data.py`, growing the nationwide catalog from 244 to
@@ -99,6 +118,11 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   adaptation is cancelled; SQLite/PostgreSQL remain legacy regression coverage.
 - Development, migration, demo and database-design documentation now distinguish
   the running stub APIs, target contracts and historical v0.1.0 EA packaging.
+- Date fields show and read dates as day/month/year in English and
+  year/month/day in Chinese.
+- The README now shows each module's status on `dev` next to its v0.1.0 EA
+  status (itinerary and journal complete, destination partly real, budget
+  unchanged).
 
 ### Fixed
 
