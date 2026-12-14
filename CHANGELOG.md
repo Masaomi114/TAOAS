@@ -123,6 +123,13 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 - The README now shows each module's status on `dev` next to its v0.1.0 EA
   status (itinerary and journal complete, destination partly real, budget
   unchanged).
+- The frontend is moving from the Apple HIG look to Material Design 3 (seed
+  colour sunset orange `#8B5000`, Roboto Flex, adaptive navigation). The
+  [Material 3 design guide](frontend/docs/md3-design.md) and a
+  [visual preview](frontend/docs/md3-preview.html) describe the decisions, the
+  ten-step migration and the token and component mapping; `AGENTS.md`, the
+  READMEs and the demo checklist now point to it. The code follows in later
+  pull requests.
 
 ### Fixed
 

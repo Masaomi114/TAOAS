@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAOAS Material 3 预览</title>
+<!--
+  Static preview for frontend/docs/md3-design.md. It is NOT part of the app
+  (it lives outside src/), so the hard-coded colours below are allowed here.
+  Colours are approximations of the #8B5000 (sunset orange) scheme; the real
+  values come from src/styles/tokens.css once PR 1 is merged.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --p:#8B5000; --op:#FFFFFF; --pc:#FFDCBE; --opc:#2C1600;
+    --sec:#725A42; --sc:#FFDCBE; --osc:#291806;
+    --s:#FFF8F5; --os:#211A14; --osv:#51443A; --ol:#837468; --olv:#D5C3B5;
+    --c1:#FFF1E7; --c2:#FAEBE0; --c3:#F4E6DA;
+    --e:#BA1A1A; --ec:#FFDAD6; --oec:#410002;
+    --kc:#F9E287; --okc:#211B00;
+    --is:#372F28; --ios:#FDEEE3; --ip:#FFB870;
+  }
+  :root.dark {
+    --p:#FFB870; --op:#4A2800; --pc:#693C00; --opc:#FFDCBE;
+    --sec:#E1C1A4; --sc:#59422C; --osc:#FFDCBE;
+    --s:#18120C; --os:#EDE0D4; --osv:#D5C3B5; --ol:#9D8E81; --olv:#51443A;
+    --c1:#211A14; --c2:#251E18; --c3:#302822;
+    --e:#FFB4AB; --ec:#93000A; --oec:#FFDAD6;
+    --kc:#524600; --okc:#F9E287;
+    --is:#EDE0D4; --ios:#372F28; --ip:#8B5000;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--s); color:var(--os); font-family:"Roboto Flex", system-ui, sans-serif; transition:background .2s, color .2s; }
+  main { max-width:1040px; margin:0 auto; padding:24px; }
+  h1 { font-size:28px; line-height:36px; font-weight:400; margin:0 0 4px; }
+  h2 { font-size:16px; line-height:24px; font-weight:500; color:var(--osv); margin:32px 0 12px; }
+  p.note { font-size:14px; color:var(--osv); margin:0 0 16px; }
+  svg.lucide { width:20px; height:20px; stroke-width:1.75; }
+
+  .theme { display:inline-flex; border:1px solid var(--ol); border-radius:20px; overflow:hidden; }
+  .theme button { border:0; background:transparent; color:var(--os); font:500 14px "Roboto Flex",sans-serif; height:40px; padding:0 16px; cursor:pointer; }
+  .theme button[aria-pressed="true"] { background:var(--sc); color:var(--osc); }
+
+  .grid { display:grid; grid-template-columns:96px repeat(5, minmax(0,1fr)); gap:12px 8px; align-items:center; }
+  .h { font-size:12px; color:var(--osv); letter-spacing:.4px; }
+  .b { height:40px; border-radius:20px; border:0; font:500 14px/20px "Roboto Flex",sans-serif; letter-spacing:.1px; padding:0 16px; display:flex; align-items:center; justify-content:center; white-space:nowrap; }
+  .focus { outline:3px solid var(--sec); outline-offset:2px; }
+  .dis-fill { background:color-mix(in srgb, var(--os) 12%, transparent); color:color-mix(in srgb, var(--os) 38%, transparent); }
+  .dis-text { color:color-mix(in srgb, var(--os) 38%, transparent); }
+
+  .fields { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:16px; }
+  .tf { position:relative; height:56px; border-radius:4px; border:1px solid var(--ol); padding:0 12px; display:flex; align-items:center; font-size:16px; }
+  .tf .l { position:absolute; top:-9px; left:8px; padding:0 4px; background:var(--s); font-size:12px; }
+  .sup { font-size:12px; color:var(--osv); margin:4px 0 0 12px; }
+
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  .chip { height:32px; border-radius:8px; border:1px solid var(--ol); padding:0 12px; display:inline-flex; align-items:center; gap:6px; font:500 14px "Roboto Flex",sans-serif; }
+  .tag { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:8px; font-size:13px; }
+  .fab { width:56px; height:56px; border-radius:16px; background:var(--pc); color:var(--opc); display:inline-flex; align-items:center; justify-content:center; }
+  .fab svg.lucide { width:24px; height:24px; }
+
+  .layouts { display:grid; grid-template-columns:260px minmax(0,1fr); gap:24px; align-items:start; }
+  .frame { background:var(--s); border:1px solid var(--olv); border-radius:20px; overflow:hidden; position:relative; }
+  .cap { font-size:12px; color:var(--osv); margin:0 0 8px; }
+  .card { background:var(--c1); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .media { height:72px; border-radius:8px; background:var(--c3); display:flex; align-items:center; justify-content:center; color:var(--osv); }
+  .ni { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:500; color:var(--osv); }
+  .pill { width:56px; height:32px; border-radius:16px; display:flex; align-items:center; justify-content:center; }
+  .ni.on { color:var(--os); }
+  .ni.on .pill { background:var(--sc); color:var(--osc); }
+  .states { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-top:16px; }
+  .state { padding:16px; min-height:150px; }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns:72px repeat(5, minmax(88px,1fr)); overflow-x:auto; }
+    .fields, .states, .layouts { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:8px;">
+    <h1>TAOAS · Material 3 预览</h1>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" id="light" aria-pressed="true">亮色</button>
+      <button type="button" id="dark" aria-pressed="false">暗色</button>
+    </div>
+  </div>
+  <p class="note">种子色日落橙 #8B5000。颜色为近似值，正式值以 PR 1 合并后的 src/styles/tokens.css 为准。说明见 md3-design.md。</p>
+
+  <h2>按钮的各个状态</h2>
+  <div class="grid">
+    <div></div><div class="h">默认</div><div class="h">悬停（+8% 状态层）</div><div class="h">键盘焦点</div><div class="h">按下（+10%）</div><div class="h">禁用</div>
+
+    <div class="h">FilledButton</div>
+    <div class="b" style="background:var(--p);color:var(--op)">Save</div>
+    <div class="b" style="background:color-mix(in srgb,var(--op) 8%,var(--p));color:var(--op)">Save</div>
+    <div class="b focus" style="background:color-mix(in srgb,var(--op) 10%,var(--p));color:var(--op)">Save</div>
+    <div class="b" style="background:color-mix(in srgb,var(--op) 10%,var(--p));color:var(--op)">Save</div>
+    <div class="b dis-fill">Save</div>
+
+    <div class="h">FilledTonalButton</div>
+    <div class="b" style="background:var(--sc);color:var(--osc)">Try again</div>
+    <div class="b" style="background:color-mix(in srgb,var(--osc) 8%,var(--sc));color:var(--osc)">Try again</div>
+    <div class="b focus" style="background:color-mix(in srgb,var(--osc) 10%,var(--sc));color:var(--osc)">Try again</div>
+    <div class="b" style="background:color-mix(in srgb,var(--osc) 10%,var(--sc));color:var(--osc)">Try again</div>
+    <div class="b dis-fill">Try again</div>
+
+    <div class="h">OutlinedButton</div>
+    <div class="b" style="border:1px solid var(--ol);background:transparent;color:var(--p)">Share</div>
+    <div class="b" style="border:1px solid var(--ol);background:color-mix(in srgb,var(--p) 8%,transparent);color:var(--p)">Share</div>
+    <div class="b focus" style="border:1px solid var(--p);background:color-mix(in srgb,var(--p) 10%,transparent);color:var(--p)">Share</div>
+    <div class="b" style="border:1px solid var(--ol);background:color-mix(in srgb,var(--p) 10%,transparent);color:var(--p)">Share</div>
+    <div class="b dis-text" style="border:1px solid color-mix(in srgb,var(--os) 12%,transparent);background:transparent">Share</div>
+
+    <div class="h">TextButton</div>
+    <div class="b" style="background:transparent;color:var(--p)">Cancel</div>
+    <div class="b" style="background:color-mix(in srgb,var(--p) 8%,transparent);color:var(--p)">Cancel</div>
+    <div class="b focus" style="background:color-mix(in srgb,var(--p) 10%,transparent);color:var(--p)">Cancel</div>
+    <div class="b" style="background:color-mix(in srgb,var(--p) 10%,transparent);color:var(--p)">Cancel</div>
+    <div class="b dis-text" style="background:transparent">Cancel</div>
+  </div>
+
+  <h2>OutlinedTextField 的各个状态</h2>
+  <div class="fields">
+    <div><div class="tf" style="color:var(--osv)">Trip name</div><div class="sup">空</div></div>
+    <div><div class="tf" style="border:2px solid var(--p)"><span class="l" style="color:var(--p)">Trip name</span><span style="border-left:2px solid var(--p);height:20px"></span></div><div class="sup">聚焦</div></div>
+    <div><div class="tf"><span class="l" style="color:var(--osv)">Trip name</span>Penang</div><div class="sup">已填写</div></div>
+    <div><div class="tf" style="border:2px solid var(--e)"><span class="l" style="color:var(--e)">Budget</span>-50<i data-lucide="circle-alert" style="margin-left:auto;color:var(--e)"></i></div><div class="sup" style="color:var(--e)">Must be positive</div></div>
+    <div><div class="tf dis-text" style="border-color:color-mix(in srgb,var(--os) 12%,transparent)">Locked</div><div class="sup">禁用</div></div>
+  </div>
+
+  <h2>Chip、FAB 与数据状态组件</h2>
+  <div class="row">
+    <span class="chip" style="color:var(--osv)">Beach</span>
+    <span class="chip" style="background:var(--sc);border-color:transparent;color:var(--osc)"><i data-lucide="check"></i>Food</span>
+    <span class="chip"><i data-lucide="map-pin" style="color:var(--p)"></i>Open map</span>
+    <span class="fab" aria-label="New entry"><i data-lucide="plus"></i></span>
+    <span class="fab" style="width:auto;padding:0 20px;gap:8px;font:500 14px 'Roboto Flex',sans-serif"><i data-lucide="pencil"></i>New entry</span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <span class="tag" style="background:var(--c3);color:var(--osv)"><i data-lucide="cloud-off"></i>Unavailable</span>
+    <span class="tag" style="background:var(--kc);color:var(--okc);font-weight:500"><i data-lucide="calculator"></i>Estimated</span>
+    <span class="tag" style="color:var(--osv);font-size:12px;padding:0"><i data-lucide="info"></i>Source: Open-Meteo · retrieved 14:20</span>
+    <span class="tag" style="background:var(--ec);color:var(--oec)"><i data-lucide="triangle-alert"></i>Over budget</span>
+  </div>
+  <div style="margin-top:16px;height:4px;border-radius:2px;background:var(--c3);overflow:hidden"><div style="width:42%;height:100%;background:var(--p);border-radius:2px"></div></div>
+  <div style="margin-top:16px;max-width:420px;background:var(--is);color:var(--ios);border-radius:4px;padding:14px 16px;display:flex;align-items:center;font-size:14px">Entry saved<span style="margin-left:auto;color:var(--ip);font-weight:500">Undo</span></div>
+
+  <h2>M4 日志页：自适应导航</h2>
+  <div class="layouts">
+    <div>
+      <p class="cap">手机（&lt;600px）：底部 Navigation Bar</p>
+      <div class="frame" style="height:500px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;gap:12px;height:64px;padding:0 8px 0 16px">
+          <i data-lucide="arrow-left"></i><span style="font-size:20px">Penang trip</span><i data-lucide="ellipsis-vertical" style="margin-left:auto;color:var(--osv)"></i>
+        </div>
+        <div style="flex:1;padding:4px 16px;overflow:hidden">
+          <div style="font-size:24px;line-height:32px;margin:0 0 12px">Journal</div>
+          <div class="card">
+            <div class="media"><i data-lucide="image"></i></div>
+            <div style="font-size:16px;font-weight:500;margin-top:8px">Day 2 · Armenian Street</div>
+            <div style="font-size:14px;color:var(--osv);margin-top:2px">Street art walk, then cendol at the corner stall.</div>
+            <div style="display:flex;gap:6px;margin-top:8px"><span class="tag" style="border:1px solid var(--ol);color:var(--osv);font-size:12px">3 photos</span><span class="tag" style="background:var(--sc);color:var(--osc);font-size:12px">Shared</span></div>
+          </div>
+          <div class="card"><div style="font-size:16px;font-weight:500">Day 1 · Arrival</div><div style="font-size:14px;color:var(--osv);margin-top:2px">Checked in near Gurney Drive.</div></div>
+        </div>
+        <span class="fab" style="position:absolute;right:16px;bottom:96px" aria-label="New entry"><i data-lucide="plus"></i></span>
+        <div style="height:80px;background:var(--c2);display:grid;grid-template-columns:repeat(4,1fr);align-items:center">
+          <div class="ni"><div class="pill"><i data-lucide="map-pin"></i></div>Place</div>
+          <div class="ni"><div class="pill"><i data-lucide="wallet"></i></div>Budget</div>
+          <div class="ni"><div class="pill"><i data-lucide="route"></i></div>Plan</div>
+          <div class="ni on"><div class="pill"><i data-lucide="notebook-pen"></i></div>Journal</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">平板和桌面（≥600px）：左侧 Navigation Rail</p>
+      <div class="frame" style="height:320px;display:flex">
+        <div style="width:80px;border-right:1px solid var(--olv);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:12px">
+          <i data-lucide="menu" style="color:var(--osv)"></i>
+          <span class="fab" aria-label="New entry"><i data-lucide="pencil"></i></span>
+          <div class="ni"><div class="pill"><i data-lucide="map-pin"></i></div>Place</div>
+          <div class="ni"><div class="pill"><i data-lucide="wallet"></i></div>Budget</div>
+          <div class="ni"><div class="pill"><i data-lucide="route"></i></div>Plan</div>
+          <div class="ni on"><div class="pill"><i data-lucide="notebook-pen"></i></div>Journal</div>
+        </div>
+        <div style="flex:1;padding:16px 20px;min-width:0">
+          <div style="display:flex;align-items:center"><span style="font-size:24px">Journal</span><span style="margin-left:auto;font-size:14px;color:var(--osv)">Penang · 3 days</span></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px">
+            <div class="card" style="margin:0"><div class="media" style="height:64px"></div><div style="font-size:14px;font-weight:500;margin-top:8px">Day 2 · Armenian Street</div><div style="font-size:12px;color:var(--osv)">3 photos · Shared</div></div>
+            <div class="card" style="margin:0"><div class="media" style="height:64px"></div><div style="font-size:14px;font-weight:500;margin-top:8px">Day 1 · Arrival</div><div style="font-size:12px;color:var(--osv)">1 photo</div></div>
+          </div>
+          <span class="tag" style="margin-top:12px;background:var(--kc);color:var(--okc);font-weight:500;font-size:12px"><i data-lucide="calculator"></i>Daily cost RM 180 · Estimated</span>
+        </div>
+      </div>
+
+      <p class="cap" style="margin-top:16px">数据状态：加载中、空、出错</p>
+      <div class="states" style="margin-top:0">
+        <div class="frame state">
+          <div style="height:4px;border-radius:2px;background:var(--c3);overflow:hidden;margin-bottom:14px"><div style="width:55%;height:100%;background:var(--p)"></div></div>
+          <div style="height:14px;width:70%;border-radius:4px;background:var(--c3);margin-bottom:8px"></div>
+          <div style="height:10px;width:90%;border-radius:4px;background:var(--c2);margin-bottom:6px"></div>
+          <div style="height:10px;width:60%;border-radius:4px;background:var(--c2)"></div>
+          <div style="font-size:12px;color:var(--osv);margin-top:14px">LoadingState</div>
+        </div>
+        <div class="frame state" style="text-align:center">
+          <i data-lucide="notebook-pen" style="color:var(--p);width:24px;height:24px"></i>
+          <div style="font-size:14px;font-weight:500;margin-top:4px">Start your journal</div>
+          <div style="font-size:12px;color:var(--osv);margin:2px 0 10px">Write about today's stops.</div>
+          <span class="b" style="display:inline-flex;height:36px;background:var(--p);color:var(--op)">New entry</span>
+        </div>
+        <div class="frame state" style="background:var(--ec);border-color:transparent;color:var(--oec)">
+          <i data-lucide="triangle-alert"></i>
+          <div style="font-size:14px;font-weight:500;margin-top:4px">Couldn't load entries</div>
+          <div style="font-size:12px;margin:2px 0 10px">Check your connection.</div>
+          <span class="b" style="display:inline-flex;height:36px;border:1px solid var(--oec);color:var(--oec);background:transparent">Try again</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+  /* Draw the lucide icons, then wire the light / dark switch. */
+  if (window.lucide) window.lucide.createIcons();
+  const root = document.documentElement;
+  const lightButton = document.getElementById('light');
+  const darkButton = document.getElementById('dark');
+  function setDark(isDark) {
+    root.classList.toggle('dark', isDark);
+    lightButton.setAttribute('aria-pressed', String(!isDark));
+    darkButton.setAttribute('aria-pressed', String(isDark));
+  }
+  lightButton.addEventListener('click', () => setDark(false));
+  darkButton.addEventListener('click', () => setDark(true));
+  setDark(window.matchMedia('(prefers-color-scheme: dark)').matches);
+</script>
+</body>
+</html>
