@@ -5760,7 +5760,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "0.1.0-ea"
+            "default": "0.2.0-beta"
           }
         },
         "type": "object",

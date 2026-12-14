@@ -42,5 +42,11 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-This is an Early Access release: the foundation works, but the destination,
-budget, itinerary and journal features still show sample (stub) data.
+SIGN IN
+  Sign in with the demo account test@taoas.local (password 123456), or
+  register your own account on the sign-in page.
+
+This is a beta release: itinerary and journal are complete, destination
+analysis is partly real, and budget still shows sample prices. AI features
+need a DeepSeek API key: add DEEPSEEK_API_KEY=<your key> to the .env file
+in %LOCALAPPDATA%\TAOAS and start TAOAS again.
