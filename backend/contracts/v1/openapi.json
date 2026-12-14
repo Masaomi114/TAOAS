@@ -1578,7 +1578,7 @@
         ],
         "summary": "List catalog attractions for an owned trip",
         "operationId": "get_api_itinerary_attractions",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -1662,7 +1662,7 @@
         ],
         "summary": "Save a new itinerary version, preserving locked items",
         "operationId": "post_api_itinerary_generate",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -1735,7 +1735,7 @@
         ],
         "summary": "Read the current saved itinerary",
         "operationId": "get_api_itinerary_trip_id",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -1799,7 +1799,7 @@
         ],
         "summary": "Save an itinerary edit with version checking",
         "operationId": "patch_api_itinerary_trip_id_items_item_id",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -1892,7 +1892,7 @@
         ],
         "summary": "List itinerary versions",
         "operationId": "get_api_itinerary_trip_id_versions",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -1976,7 +1976,7 @@
         ],
         "summary": "Read a historical itinerary version",
         "operationId": "get_api_itinerary_trip_id_versions_version",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -4382,7 +4382,8 @@
               "overlap",
               "insufficient_travel_time",
               "too_many_activities",
-              "outside_opening_hours"
+              "outside_opening_hours",
+              "outside_day_window"
             ],
             "examples": [
               "overlap"
@@ -5535,6 +5536,54 @@
             "title": "Preserve Locked",
             "type": "boolean"
           },
+          "day_start_time": {
+            "default": "09:00:00",
+            "description": "Optional. Earliest local start time the generator plans each day.",
+            "examples": [
+              "09:00:00"
+            ],
+            "format": "time",
+            "title": "Day Start Time",
+            "type": "string"
+          },
+          "day_end_time": {
+            "default": "18:00:00",
+            "description": "Optional. Latest local end time the generator plans each day; it must be later than day_start_time.",
+            "examples": [
+              "18:00:00"
+            ],
+            "format": "time",
+            "title": "Day End Time",
+            "type": "string"
+          },
+          "travel_mode": {
+            "default": "driving",
+            "description": "Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times \"unavailable\".",
+            "enum": [
+              "driving",
+              "walking",
+              "cycling",
+              "transit"
+            ],
+            "examples": [
+              "driving"
+            ],
+            "title": "Travel Mode",
+            "type": "string"
+          },
+          "overflow": {
+            "default": "keep",
+            "description": "Optional. \"keep\" (default) schedules every chosen attraction and reports conflicts when the days are too full. \"unschedule\" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.",
+            "enum": [
+              "keep",
+              "unschedule"
+            ],
+            "examples": [
+              "keep"
+            ],
+            "title": "Overflow",
+            "type": "string"
+          },
           "trip_id": {
             "exclusiveMinimum": 0,
             "title": "Trip Id",
@@ -5666,6 +5715,54 @@
             "default": true,
             "title": "Preserve Locked",
             "type": "boolean"
+          },
+          "day_start_time": {
+            "default": "09:00:00",
+            "description": "Optional. Earliest local start time the generator plans each day.",
+            "examples": [
+              "09:00:00"
+            ],
+            "format": "time",
+            "title": "Day Start Time",
+            "type": "string"
+          },
+          "day_end_time": {
+            "default": "18:00:00",
+            "description": "Optional. Latest local end time the generator plans each day; it must be later than day_start_time.",
+            "examples": [
+              "18:00:00"
+            ],
+            "format": "time",
+            "title": "Day End Time",
+            "type": "string"
+          },
+          "travel_mode": {
+            "default": "driving",
+            "description": "Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times \"unavailable\".",
+            "enum": [
+              "driving",
+              "walking",
+              "cycling",
+              "transit"
+            ],
+            "examples": [
+              "driving"
+            ],
+            "title": "Travel Mode",
+            "type": "string"
+          },
+          "overflow": {
+            "default": "keep",
+            "description": "Optional. \"keep\" (default) schedules every chosen attraction and reports conflicts when the days are too full. \"unschedule\" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.",
+            "enum": [
+              "keep",
+              "unschedule"
+            ],
+            "examples": [
+              "keep"
+            ],
+            "title": "Overflow",
+            "type": "string"
           }
         },
         "required": [
@@ -5758,6 +5855,14 @@
                 "type": "null"
               }
             ]
+          },
+          "reminder_notes": {
+            "description": "Optional. The same reminders as `reminders`, in the same order, each with its source.",
+            "items": {
+              "$ref": "#/components/schemas/ReminderNote"
+            },
+            "title": "Reminder Notes",
+            "type": "array"
           }
         },
         "required": [
@@ -5826,6 +5931,26 @@
           "is_stale": {
             "title": "Is Stale",
             "type": "boolean"
+          },
+          "unscheduled": {
+            "description": "Optional. Chosen attractions left out of this version because they did not fit (only with overflow \"unschedule\"); empty otherwise. Edits keep the list of the version they start from.",
+            "items": {
+              "$ref": "#/components/schemas/UnscheduledAttraction"
+            },
+            "title": "Unscheduled",
+            "type": "array"
+          },
+          "change_kind": {
+            "default": "generated",
+            "description": "Optional. How this version was made: \"generated\" by POST /generate, or one manual edit: \"item_updated\" (PATCH), \"item_added\" (POST items) or \"item_removed\" (DELETE items).",
+            "enum": [
+              "generated",
+              "item_updated",
+              "item_added",
+              "item_removed"
+            ],
+            "title": "Change Kind",
+            "type": "string"
           }
         },
         "required": [
@@ -5901,6 +6026,18 @@
           "is_current": {
             "title": "Is Current",
             "type": "boolean"
+          },
+          "change_kind": {
+            "default": "generated",
+            "description": "Optional. How this version was made.",
+            "enum": [
+              "generated",
+              "item_updated",
+              "item_added",
+              "item_removed"
+            ],
+            "title": "Change Kind",
+            "type": "string"
           }
         },
         "required": [
@@ -6304,6 +6441,29 @@
           "photos"
         ],
         "title": "PublicSharedEntry",
+        "type": "object"
+      },
+      "ReminderNote": {
+        "additionalProperties": false,
+        "description": "One reminder with where it comes from.",
+        "properties": {
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "source": {
+            "description": "M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.",
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source"
+        ],
+        "title": "ReminderNote",
         "type": "object"
       },
       "ShareSnapshotRead": {
@@ -7069,6 +7229,44 @@
           "analyzed_at"
         ],
         "title": "TripWeatherSnapshot",
+        "type": "object"
+      },
+      "UnscheduledAttraction": {
+        "additionalProperties": false,
+        "description": "A chosen attraction that the generator left out (overflow \"unschedule\").",
+        "properties": {
+          "attraction": {
+            "$ref": "#/components/schemas/AttractionSnapshot"
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "reason": {
+            "const": "no_room",
+            "description": "Why it was left out. no_room: no day had a free slot inside the day window, the known opening hours and the 4-activities-a-day limit.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "message": {
+            "description": "A sentence for the traveller.",
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attraction",
+          "priority",
+          "reason",
+          "message"
+        ],
+        "title": "UnscheduledAttraction",
         "type": "object"
       },
       "UserRead": {

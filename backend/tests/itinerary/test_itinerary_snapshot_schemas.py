@@ -265,6 +265,22 @@ def test_conflict_ids_belong_to_snapshot(snapshot_data: dict[str, Any]) -> None:
         ItinerarySnapshot.model_validate(snapshot_data)
 
 
+def test_unscheduled_list_is_optional_unique_and_separate(snapshot_data: dict[str, Any]) -> None:
+    """Old responses still validate; a left-out attraction is listed once and not scheduled."""
+    assert ItinerarySnapshot.model_validate(snapshot_data).unscheduled == []
+    scheduled = snapshot_data["days"][0]["items"][0]["attraction"]
+    other = {**scheduled, "attraction_id": "other-place", "name": "Other place"}
+    entry = {"attraction": other, "priority": "low", "reason": "no_room", "message": "No room."}
+    snapshot_data["unscheduled"] = [entry]
+    assert ItinerarySnapshot.model_validate(snapshot_data).unscheduled[0].reason == "no_room"
+    snapshot_data["unscheduled"] = [entry, entry]
+    with pytest.raises(ValidationError, match="must be unique"):
+        ItinerarySnapshot.model_validate(snapshot_data)
+    snapshot_data["unscheduled"] = [{**entry, "attraction": scheduled}]
+    with pytest.raises(ValidationError, match="must not also be scheduled"):
+        ItinerarySnapshot.model_validate(snapshot_data)
+
+
 @pytest.mark.parametrize(
     "reference",
     [

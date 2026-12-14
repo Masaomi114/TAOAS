@@ -356,6 +356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/attractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Attractions
+         * @description List the catalog attractions of the trip's destination, by name.
+         */
+        get: operations["list_attractions_api_itinerary_attractions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/generate": {
         parameters: {
             query?: never;
@@ -367,7 +387,7 @@ export interface paths {
         put?: never;
         /**
          * Generate
-         * @description Create a day-by-day itinerary from the chosen attractions.
+         * @description Plan the trip and save the result as a new version (locked items are kept).
          */
         post: operations["generate_api_itinerary_generate_post"];
         delete?: never;
@@ -385,9 +405,49 @@ export interface paths {
         };
         /**
          * Get Itinerary
-         * @description Return the trip's current itinerary.
+         * @description Return the current saved itinerary; 404 when none was generated yet.
          */
         get: operations["get_itinerary_api_itinerary__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description List saved versions, newest first; empty before the first generation.
+         */
+        get: operations["list_versions_api_itinerary__trip_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version
+         * @description Return one saved version exactly as it was saved.
+         */
+        get: operations["get_version_api_itinerary__trip_id__versions__version__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -406,14 +466,38 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove Item
+         * @description Remove one visit and save the result as a new version.
+         */
+        delete: operations["remove_item_api_itinerary__trip_id__items__item_id__delete"];
         options?: never;
         head?: never;
         /**
          * Update Item
-         * @description Move, re-time, or lock one item; conflicts are checked again.
+         * @description Move, re-time or lock one item and save the result as a new version.
          */
         patch: operations["update_item_api_itinerary__trip_id__items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Item
+         * @description Add one catalog attraction as a locked visit and save a new version.
+         */
+        post: operations["add_item_api_itinerary__trip_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/journal/photos/{photo_id}": {
@@ -1002,83 +1086,51 @@ export interface components {
             analyzed_at: string;
         };
         /**
-         * Attraction
-         * @description A place to visit.
+         * AttractionPage
+         * @description A bounded page of catalog attractions for an authorized trip.
          */
-        Attraction: {
-            /**
-             * Attraction Id
-             * @description ID of the attraction.
-             * @example attr-penang-hill
-             */
+        AttractionPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["AttractionSnapshot"][];
+        };
+        /**
+         * AttractionSnapshot
+         * @description Catalog information frozen at generation, including its provenance.
+         */
+        AttractionSnapshot: {
+            /** Attraction Id */
             attraction_id: string;
-            /**
-             * Name
-             * @description Attraction name.
-             * @example Penang Hill
-             */
+            /** Name */
             name: string;
             /**
              * Type
-             * @description Kind of attraction.
-             * @example natural
              * @enum {string}
              */
             type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
-            /**
-             * Lat
-             * @description Latitude.
-             * @example 5.4247
-             */
+            /** Lat */
             lat: number;
-            /**
-             * Lng
-             * @description Longitude.
-             * @example 100.269
-             */
+            /** Lng */
             lng: number;
-            /**
-             * @description Opening hours; null when unknown (see opening_hours_status).
-             * @example {
-             *       "close_time": "17:00:00",
-             *       "open_time": "09:00:00"
-             *     }
-             * @example null
-             */
-            opening_hours: components["schemas"]["OpeningHours"] | null;
+            opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
             /**
              * Opening Hours Status
-             * @description "unavailable" when the opening hours could not be retrieved; opening_hours is then null.
-             * @default available
-             * @example available
-             * @example unavailable
              * @enum {string}
              */
             opening_hours_status: "available" | "unavailable";
-            /**
-             * Visit Duration Min
-             * @description Typical visit length in minutes.
-             * @example 120
-             */
+            /** Visit Duration Min */
             visit_duration_min: number;
-        };
-        /**
-         * AttractionChoice
-         * @description An attraction the user wants to visit.
-         */
-        AttractionChoice: {
+            /** Source */
+            source: string;
             /**
-             * Attraction Id
-             * @description ID of the attraction.
-             * @example attr-penang-hill
+             * Retrieved At
+             * Format: date-time
              */
-            attraction_id: string;
-            /**
-             * User Priority
-             * @description 1 = must see (high), 2 = medium, 3 = nice to have (low). Omit to let the service decide.
-             * @example 1
-             */
-            user_priority?: number | null;
+            retrieved_at: string;
+            visit_duration_estimate: components["schemas"]["DurationEstimate"];
         };
         /**
          * BudgetEstimate
@@ -1176,7 +1228,7 @@ export interface components {
              * @example overlap
              * @enum {string}
              */
-            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours";
+            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours" | "outside_day_window";
             /**
              * Item Ids
              * @description IDs of the items involved.
@@ -1624,6 +1676,27 @@ export interface components {
             request_text?: string | null;
         };
         /**
+         * DurationEstimate
+         * @description An explicitly sourced travel or visit-duration estimate.
+         */
+        DurationEstimate: {
+            /** Minutes */
+            minutes: number;
+            /**
+             * Is Estimate
+             * @default true
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+        };
+        /**
          * EntryCreate
          * @description Add an entry to a journal.
          */
@@ -1933,27 +2006,54 @@ export interface components {
             weight: number;
         };
         /**
-         * GenerateRequest
-         * @description Create an itinerary from the chosen attractions.
+         * GenerateSnapshotRequest
+         * @description Generate with compare-and-swap: zero expects no saved version yet.
          */
-        GenerateRequest: {
+        GenerateSnapshotRequest: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
             /**
-             * Trip Id
-             * @description ID of the trip.
-             * @example 1
+             * Preserve Locked
+             * @default true
+             * @constant
              */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+            /** Trip Id */
             trip_id: number;
-            /**
-             * Attractions
-             * @description Attractions to schedule; may be empty to let the service choose.
-             * @example [
-             *       {
-             *         "attraction_id": "attr-penang-hill",
-             *         "user_priority": 1
-             *       }
-             *     ]
-             */
-            attractions: components["schemas"]["AttractionChoice"][];
+            /** Expected Version */
+            expected_version: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1978,238 +2078,215 @@ export interface components {
             version: string;
         };
         /**
-         * ItemUpdate
-         * @description Changes to one itinerary item; omitted fields stay unchanged.
+         * ItemSnapshotCreate
+         * @description Add one catalog attraction to the current snapshot as a locked visit.
+         *
+         *     Without day the service picks the best free slot on any trip day; with
+         *     day only, the best slot on that day. start_time needs a day.
          */
-        ItemUpdate: {
-            /**
-             * Day
-             * @description Move the item to this date; must be within the trip dates, otherwise 422.
-             * @example 2026-12-02
-             */
+        ItemSnapshotCreate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Attraction Id */
+            attraction_id: string;
+            /** Day */
             day?: string | null;
-            /**
-             * Start Time
-             * @description New start time; end_time moves so the visit length stays the same.
-             * @example 10:00:00
-             */
+            /** Start Time */
             start_time?: string | null;
-            /**
-             * Locked
-             * @description True stops the generator from moving this item.
-             * @example true
-             */
+            /** User Priority */
+            user_priority?: number | null;
+        };
+        /**
+         * ItemSnapshotUpdate
+         * @description Edit the current snapshot; explicit null keeps the existing field.
+         */
+        ItemSnapshotUpdate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Day */
+            day?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** Locked */
             locked?: boolean | null;
         };
         /**
-         * Itinerary
-         * @description A day-by-day plan for a trip.
+         * ItineraryDaySnapshot
+         * @description A local date with chronologically ordered activities.
          */
-        Itinerary: {
-            /**
-             * Trip Id
-             * @description ID of the trip.
-             * @example 1
-             */
-            trip_id: number;
-            /**
-             * Version
-             * @description Increases by 1 every time the itinerary changes.
-             * @example 1
-             */
-            version: number;
-            /**
-             * Days
-             * @description One entry per date from start_date to end_date, in order.
-             * @example [
-             *       {
-             *         "date": "2026-12-01",
-             *         "items": [
-             *           {
-             *             "attraction": {
-             *               "attraction_id": "attr-old-town",
-             *               "lat": 5.4141,
-             *               "lng": 100.3288,
-             *               "name": "Penang Old Town Heritage Walk",
-             *               "opening_hours": {
-             *                 "close_time": "18:00:00",
-             *                 "open_time": "09:00:00"
-             *               },
-             *               "opening_hours_status": "available",
-             *               "type": "historical",
-             *               "visit_duration_min": 120
-             *             },
-             *             "end_time": "11:00:00",
-             *             "item_id": 1,
-             *             "locked": false,
-             *             "priority": "high",
-             *             "reminders": [
-             *               "Do not touch, climb on, or write on historical structures.",
-             *               "Take your rubbish with you."
-             *             ],
-             *             "start_time": "09:00:00",
-             *             "travel_time_status": "not_applicable"
-             *           }
-             *         ]
-             *       }
-             *     ]
-             */
-            days: components["schemas"]["ItineraryDay"][];
-            /**
-             * Conflicts
-             * @description Problems found in the schedule; empty when there are none.
-             * @example [
-             *       {
-             *         "item_ids": [
-             *           2,
-             *           3
-             *         ],
-             *         "message": "Only 0 min to travel from Penang National Park Trail to Penang State Museum; about 40 min needed.",
-             *         "type": "insufficient_travel_time"
-             *       }
-             *     ]
-             */
-            conflicts: components["schemas"]["Conflict"][];
-            /**
-             * Generated At
-             * Format: date-time
-             * @description When this version was created.
-             * @example 2026-10-29T08:00:00Z
-             */
-            generated_at: string;
-        };
-        /**
-         * ItineraryDay
-         * @description All items planned for one date.
-         */
-        ItineraryDay: {
+        ItineraryDaySnapshot: {
             /**
              * Date
              * Format: date
-             * @description The date of this day.
-             * @example 2026-12-01
              */
             date: string;
-            /**
-             * Items
-             * @description Items sorted by start_time; may be empty.
-             * @example [
-             *       {
-             *         "attraction": {
-             *           "attraction_id": "attr-old-town",
-             *           "lat": 5.4141,
-             *           "lng": 100.3288,
-             *           "name": "Penang Old Town Heritage Walk",
-             *           "opening_hours": {
-             *             "close_time": "18:00:00",
-             *             "open_time": "09:00:00"
-             *           },
-             *           "opening_hours_status": "available",
-             *           "type": "historical",
-             *           "visit_duration_min": 120
-             *         },
-             *         "end_time": "11:00:00",
-             *         "item_id": 1,
-             *         "locked": false,
-             *         "priority": "high",
-             *         "reminders": [
-             *           "Do not touch, climb on, or write on historical structures.",
-             *           "Take your rubbish with you."
-             *         ],
-             *         "start_time": "09:00:00",
-             *         "travel_time_status": "not_applicable"
-             *       }
-             *     ]
-             */
-            items: components["schemas"]["ItineraryItem"][];
+            /** Items */
+            items: components["schemas"]["ItineraryItemSnapshot"][];
         };
         /**
-         * ItineraryItem
-         * @description One scheduled visit.
+         * ItineraryGenerationInput
+         * @description Preserve original generation choices with the resulting snapshot.
          */
-        ItineraryItem: {
+        ItineraryGenerationInput: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
             /**
-             * Item Id
-             * @description ID of this item in the itinerary.
-             * @example 1
+             * Preserve Locked
+             * @default true
+             * @constant
              */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+        };
+        /**
+         * ItineraryItemSnapshot
+         * @description A stable logical activity in one immutable version.
+         */
+        ItineraryItemSnapshot: {
+            /** Item Id */
             item_id: number;
-            /**
-             * @description The place being visited.
-             * @example {
-             *       "attraction_id": "attr-old-town",
-             *       "lat": 5.4141,
-             *       "lng": 100.3288,
-             *       "name": "Penang Old Town Heritage Walk",
-             *       "opening_hours": {
-             *         "close_time": "18:00:00",
-             *         "open_time": "09:00:00"
-             *       },
-             *       "opening_hours_status": "available",
-             *       "type": "historical",
-             *       "visit_duration_min": 120
-             *     }
-             */
-            attraction: components["schemas"]["Attraction"];
+            attraction: components["schemas"]["AttractionSnapshot"];
             /**
              * Start Time
              * Format: time
-             * @description Visit start time.
-             * @example 09:00:00
              */
             start_time: string;
             /**
              * End Time
              * Format: time
-             * @description Visit end time.
-             * @example 11:00:00
              */
             end_time: string;
-            /**
-             * Travel Time From Previous Min
-             * @description Estimated minutes of travel from the previous item; null for the first item of a day or when the estimate is unavailable.
-             * @example 25
-             * @example null
-             */
+            /** Travel Time From Previous Min */
             travel_time_from_previous_min: number | null;
             /**
              * Travel Time Status
-             * @description "not_applicable" for the first item of a day; "unavailable" when no route estimate could be retrieved.
-             * @default available
-             * @example available
-             * @example unavailable
-             * @example not_applicable
              * @enum {string}
              */
             travel_time_status: "available" | "unavailable" | "not_applicable";
-            /**
-             * Travel Time Source
-             * @description Where the travel-time estimate came from (travel times are always estimates); null when there is no estimate.
-             * @example OpenRouteService
-             * @example null
-             */
-            travel_time_source?: string | null;
+            /** Travel Time Source */
+            travel_time_source: string | null;
             /**
              * Priority
-             * @description How important the visit is.
-             * @example high
              * @enum {string}
              */
             priority: "high" | "medium" | "low";
-            /**
-             * Locked
-             * @description True when the user fixed this item in place.
-             * @example false
-             */
+            /** Locked */
             locked: boolean;
-            /**
-             * Reminders
-             * @description Responsible-travel reminders for this place; may be empty.
-             * @example [
-             *       "Keep a safe distance from wildlife and do not feed animals."
-             *     ]
-             */
+            /** Reminders */
             reminders: string[];
+            travel_time_estimate: components["schemas"]["DurationEstimate"] | null;
+            /**
+             * Reminder Notes
+             * @description Optional. The same reminders as `reminders`, in the same order, each with its source.
+             */
+            reminder_notes?: components["schemas"]["ReminderNote"][];
+        };
+        /**
+         * ItinerarySnapshot
+         * @description Versioned itinerary with local times and an input snapshot.
+         */
+        ItinerarySnapshot: {
+            /** Trip Id */
+            trip_id: number;
+            /** Version */
+            version: number;
+            /** Days */
+            days: components["schemas"]["ItineraryDaySnapshot"][];
+            /** Conflicts */
+            conflicts: components["schemas"]["Conflict"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Timezone
+             * @enum {string}
+             */
+            timezone: "Asia/Kuala_Lumpur" | "Asia/Kuching";
+            input_snapshot: components["schemas"]["TripInputSnapshot"];
+            generation_input: components["schemas"]["ItineraryGenerationInput"];
+            /** Is Stale */
+            is_stale: boolean;
+            /**
+             * Unscheduled
+             * @description Optional. Chosen attractions left out of this version because they did not fit (only with overflow "unschedule"); empty otherwise. Edits keep the list of the version they start from.
+             */
+            unscheduled?: components["schemas"]["UnscheduledAttraction"][];
+            /**
+             * Change Kind
+             * @description Optional. How this version was made: "generated" by POST /generate, or one manual edit: "item_updated" (PATCH), "item_added" (POST items) or "item_removed" (DELETE items).
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+        };
+        /**
+         * ItineraryVersionPage
+         * @description A bounded descending list of immutable versions.
+         */
+        ItineraryVersionPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["ItineraryVersionSummary"][];
+        };
+        /**
+         * ItineraryVersionSummary
+         * @description List a saved version without returning every activity.
+         */
+        ItineraryVersionSummary: {
+            /** Trip Id */
+            trip_id: number;
+            /** Version */
+            version: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Is Current */
+            is_current: boolean;
+            /**
+             * Change Kind
+             * @description Optional. How this version was made.
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
         };
         /**
          * JournalCreate
@@ -2357,22 +2434,18 @@ export interface components {
             verified: boolean;
         };
         /**
-         * OpeningHours
-         * @description Daily opening hours of an attraction.
+         * OpeningHoursSnapshot
+         * @description One supported same-day local opening window.
          */
-        OpeningHours: {
+        OpeningHoursSnapshot: {
             /**
              * Open Time
              * Format: time
-             * @description Opening time.
-             * @example 09:00:00
              */
             open_time: string;
             /**
              * Close Time
              * Format: time
-             * @description Closing time.
-             * @example 17:00:00
              */
             close_time: string;
         };
@@ -2397,6 +2470,19 @@ export interface components {
             requires_api_key: boolean;
             /** Implemented */
             implemented: boolean;
+        };
+        /**
+         * ReminderNote
+         * @description One reminder with where it comes from.
+         */
+        ReminderNote: {
+            /** Text */
+            text: string;
+            /**
+             * Source
+             * @description M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.
+             */
+            source: string;
         };
         /**
          * ShareRead
@@ -2451,6 +2537,16 @@ export interface components {
              *     ]
              */
             entry_ids: number[];
+        };
+        /**
+         * SnapshotAttractionChoice
+         * @description A catalog attraction selected for a target itinerary.
+         */
+        SnapshotAttractionChoice: {
+            /** Attraction Id */
+            attraction_id: string;
+            /** User Priority */
+            user_priority?: number | null;
         };
         /**
          * SuggestWeightsRequest
@@ -2588,6 +2684,51 @@ export interface components {
             request_text?: string | null;
         };
         /**
+         * TripInputSnapshot
+         * @description Immutable public trip inputs stored with a module's derived result.
+         *
+         *     Ownership is checked through get_trip_for_user before creating a snapshot.
+         *     The snapshot intentionally contains no account or private database fields.
+         */
+        TripInputSnapshot: {
+            /** Id */
+            id: number;
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Travellers */
+            travellers: number;
+            /** Budget */
+            budget: number;
+            /** Currency */
+            currency: string;
+            /** Interests */
+            interests: string[];
+            /** Request Text */
+            request_text: string | null;
+            /**
+             * Timezone
+             * @enum {string}
+             */
+            timezone: "Asia/Kuala_Lumpur" | "Asia/Kuching";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * TripRead
          * @description Trip details returned to API clients and other modules.
          */
@@ -2656,6 +2797,29 @@ export interface components {
             interests?: string[] | null;
             /** Request Text */
             request_text?: string | null;
+        };
+        /**
+         * UnscheduledAttraction
+         * @description A chosen attraction that the generator left out (overflow "unschedule").
+         */
+        UnscheduledAttraction: {
+            attraction: components["schemas"]["AttractionSnapshot"];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * Reason
+             * @description Why it was left out. no_room: no day had a free slot inside the day window, the known opening hours and the 4-activities-a-day limit.
+             * @constant
+             */
+            reason: "no_room";
+            /**
+             * Message
+             * @description A sentence for the traveller.
+             */
+            message: string;
         };
         /**
          * UserRead
@@ -3402,6 +3566,42 @@ export interface operations {
             };
         };
     };
+    list_attractions_api_itinerary_attractions_get: {
+        parameters: {
+            query: {
+                /** @description The trip whose destination's catalog to list. */
+                trip_id: number;
+                /** @description Page size. */
+                limit?: number;
+                /** @description next_cursor from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttractionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_api_itinerary_generate_post: {
         parameters: {
             query?: never;
@@ -3411,7 +3611,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GenerateRequest"];
+                "application/json": components["schemas"]["GenerateSnapshotRequest"];
             };
         };
         responses: {
@@ -3421,7 +3621,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
             };
             /** @description Validation Error */
@@ -3452,7 +3652,111 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_itinerary__trip_id__versions_get: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: number;
+                /** @description next_cursor from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryVersionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_itinerary__trip_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                /** @description Version number, 1 or higher. */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_item_api_itinerary__trip_id__items__item_id__delete: {
+        parameters: {
+            query: {
+                /** @description The current version number. */
+                expected_version: number;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
             };
             /** @description Validation Error */
@@ -3478,7 +3782,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ItemUpdate"];
+                "application/json": components["schemas"]["ItemSnapshotUpdate"];
             };
         };
         responses: {
@@ -3488,7 +3792,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_item_api_itinerary__trip_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSnapshotCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
             };
             /** @description Validation Error */

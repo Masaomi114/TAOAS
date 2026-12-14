@@ -1223,7 +1223,7 @@ export interface components {
              * @example overlap
              * @enum {string}
              */
-            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours";
+            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours" | "outside_day_window";
             /**
              * Item Ids
              * @description IDs of the items involved.
@@ -1709,6 +1709,38 @@ export interface components {
              * @constant
              */
             preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
             /** Trip Id */
             trip_id: number;
             /** Expected Version */
@@ -1780,6 +1812,38 @@ export interface components {
              * @constant
              */
             preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
         };
         /**
          * ItineraryItemSnapshot
@@ -1818,6 +1882,11 @@ export interface components {
             /** Reminders */
             reminders: string[];
             travel_time_estimate: components["schemas"]["DurationEstimate"] | null;
+            /**
+             * Reminder Notes
+             * @description Optional. The same reminders as `reminders`, in the same order, each with its source.
+             */
+            reminder_notes?: components["schemas"]["ReminderNote"][];
         };
         /**
          * ItinerarySnapshot
@@ -1846,6 +1915,18 @@ export interface components {
             generation_input: components["schemas"]["ItineraryGenerationInput"];
             /** Is Stale */
             is_stale: boolean;
+            /**
+             * Unscheduled
+             * @description Optional. Chosen attractions left out of this version because they did not fit (only with overflow "unschedule"); empty otherwise. Edits keep the list of the version they start from.
+             */
+            unscheduled?: components["schemas"]["UnscheduledAttraction"][];
+            /**
+             * Change Kind
+             * @description Optional. How this version was made: "generated" by POST /generate, or one manual edit: "item_updated" (PATCH), "item_added" (POST items) or "item_removed" (DELETE items).
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
         };
         /**
          * ItineraryVersionPage
@@ -1875,6 +1956,13 @@ export interface components {
             generated_at: string;
             /** Is Current */
             is_current: boolean;
+            /**
+             * Change Kind
+             * @description Optional. How this version was made.
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
         };
         /**
          * JournalSharePage
@@ -2055,6 +2143,19 @@ export interface components {
             order: number;
             /** Photos */
             photos: components["schemas"]["PublicPhotoRead"][];
+        };
+        /**
+         * ReminderNote
+         * @description One reminder with where it comes from.
+         */
+        ReminderNote: {
+            /** Text */
+            text: string;
+            /**
+             * Source
+             * @description M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.
+             */
+            source: string;
         };
         /**
          * ShareSnapshotRead
@@ -2415,6 +2516,29 @@ export interface components {
              * Format: date-time
              */
             analyzed_at: string;
+        };
+        /**
+         * UnscheduledAttraction
+         * @description A chosen attraction that the generator left out (overflow "unschedule").
+         */
+        UnscheduledAttraction: {
+            attraction: components["schemas"]["AttractionSnapshot"];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * Reason
+             * @description Why it was left out. no_room: no day had a free slot inside the day window, the known opening hours and the 4-activities-a-day limit.
+             * @constant
+             */
+            reason: "no_room";
+            /**
+             * Message
+             * @description A sentence for the traveller.
+             */
+            message: string;
         };
         /**
          * UserRead

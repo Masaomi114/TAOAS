@@ -51,6 +51,9 @@ All results are Pydantic models; use their attributes, or `.model_dump()` for a 
 - `RouteResult` (`app.integrations.routes`): `distance_km`, `duration_min`,
   `route_status` (`"available"` | `"unavailable"`), `source`, `retrieved_at`.
   `mode` is `"driving"`, `"walking"`, `"cycling"` or `"transit"`.
+  Providers: `mock` (straight line, source `"Mock data"`) and `openrouteservice`
+  (needs an API key; answers cached for 30 minutes; source `"openrouteservice"`).
+  openrouteservice has no public transport, so `"transit"` is `"unavailable"`.
 
 ## How unavailable data is reported
 

@@ -171,9 +171,9 @@ export function apiPatch<TResponse, TBody = unknown>(path: ApiPath, body: TBody)
   return request<TResponse>('PATCH', path, body)
 }
 
-/** DELETE a resource. Resolves with nothing when it worked. */
-export function apiDelete(path: ApiPath): Promise<void> {
-  return request<void>('DELETE', path)
+/** DELETE a resource. Resolves with nothing (204), or with the response body when the endpoint returns one. */
+export function apiDelete<TResponse = void>(path: ApiPath): Promise<TResponse> {
+  return request<TResponse>('DELETE', path)
 }
 
 // ---------- Type names from the backend contract ----------
@@ -195,10 +195,16 @@ export type WeatherSummary = Schemas['WeatherSummary']
 export type BudgetEstimate = Schemas['BudgetEstimate']
 export type EstimateRequest = Schemas['EstimateRequest']
 
-export type Itinerary = Schemas['Itinerary']
-export type ItineraryDay = Schemas['ItineraryDay']
-export type ItineraryItem = Schemas['ItineraryItem']
-export type ItemUpdate = Schemas['ItemUpdate']
+export type Itinerary = Schemas['ItinerarySnapshot']
+export type ItineraryDay = Schemas['ItineraryDaySnapshot']
+export type ItineraryItem = Schemas['ItineraryItemSnapshot']
+export type ItemUpdate = Schemas['ItemSnapshotUpdate']
+export type ItemCreate = Schemas['ItemSnapshotCreate']
+export type GenerateItineraryRequest = Schemas['GenerateSnapshotRequest']
+export type AttractionPage = Schemas['AttractionPage']
+export type Attraction = Schemas['AttractionSnapshot']
+export type ItineraryVersionPage = Schemas['ItineraryVersionPage']
+export type ItineraryVersionSummary = Schemas['ItineraryVersionSummary']
 export type Conflict = Schemas['Conflict']
 
 export type JournalRead = Schemas['JournalRead']

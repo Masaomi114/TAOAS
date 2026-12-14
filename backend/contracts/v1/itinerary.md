@@ -1,6 +1,7 @@
 # M3 行程规划 API 契约 v1
 
-> 状态：待业务实现。当前示例服务见[现有契约](../itinerary.md)和运行 OpenAPI。
+> 状态：全部端点与公开函数已实现（含版本列表、历史版本读取和 `resolve_item_reference`）。
+> 实现说明见[现有契约](../itinerary.md)。
 > 目标模型定义于 `app/itinerary/schemas.py`，由独立目标 OpenAPI 导出。
 
 ## 1. 范围与规则
@@ -12,16 +13,17 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 
 | 决策 | v1 规则 |
 | --- | --- |
-| 保存结果 | generate 和有效 PATCH 保存完整不可变快照；旧版本保留 |
+| 保存结果 | generate、有效 PATCH、新增活动（POST items）和删除活动（DELETE items）都保存完整不可变快照；旧版本保留；`change_kind` 标明该版本由哪种操作产生 |
 | GET 行为 | 只读已保存结果；从未生成返回 404，不隐式生成或调用收费服务 |
 | 版本 | 首版为 1；每次有效生成或编辑递增；请求必须携带 expected_version |
 | 锁定活动 | 重新生成保留锁定项；无法同时满足锁定条件时原子地返回 409 |
-| 地区 | 仅马来西亚；单目的地、单时区；由目录解析 Asia/Kuala_Lumpur 或 Asia/Kuching |
-| 景点来源 | 首版采用 M3 人工维护并核验的真实景点目录，后续外部接入只经过 app.integrations |
+| 地区 | 仅马来西亚；单目的地、单时区；由目的地目录（州、直辖区及城市/海岛别名）解析 Asia/Kuala_Lumpur 或 Asia/Kuching |
+| 景点来源 | 槟城采用 M3 人工维护的目录；其他州和直辖区采用离线脚本从 OpenStreetMap（ODbL）与 Wikidata（CC0）生成并标注“pending verification”的目录（见第 5 节第 8 条）；运行时不调用外部景点服务 |
 | PATCH 显式 null | day/start_time/locked 为 null 视为不修改，保持既有输入语义 |
-| 每日活动阈值 | 超过 4 项提示 too_many_activities，不自动删除活动 |
+| 每日活动阈值 | 超过 4 项提示 too_many_activities，不自动删除活动；仅当请求显式 `overflow: "unschedule"` 时，生成器把放不下的低优先级选择列入 `unscheduled`（见第 5 节第 6 条） |
 | 只修改 day | 保留开始时间和游览时长，不自动挑选空档；返回重新计算的冲突 |
-| 重复景点选择 | 同一 generate 请求重复 attraction_id 返回 422，不自动解释为重复游览 |
+| 重复景点选择 | 同一 generate 请求重复 attraction_id 返回 422，不自动解释为重复游览；POST items 新增当前版已有的景点返回 409 |
+| 手动新增/删除 | 新增的活动自动锁定；当天超过 4 项照常保存并返回 conflicts；锁定活动也可删除；删除的景点不进入 `unscheduled` |
 
 `ItinerarySnapshot` 定义目标响应，与当前示例服务使用的 `Itinerary` 分开。
 目标接口保留原有字段名称和 JSON 类型，并增加来源、输入快照、估算和并发约束。
@@ -51,6 +53,8 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | `POST /generate` | `GenerateSnapshotRequest` | 200 `ItinerarySnapshot` | 401、404 trip、409 版本或锁定冲突、422 输入/景点不属于目录 |
 | `GET /{trip_id}` | 正整数路径 ID | 200 `ItinerarySnapshot`，当前已保存版 | 401、404 trip、404 未生成 |
 | `PATCH /{trip_id}/items/{item_id}` | `ItemSnapshotUpdate` | 200 `ItinerarySnapshot`，编辑后的当前版 | 401、404 trip/行程/当前活动、409 版本冲突、422 日期或时间非法 |
+| `POST /{trip_id}/items`（新增） | `ItemSnapshotCreate` | 200 `ItinerarySnapshot`，新增活动后的当前版 | 401、404 trip/行程、409 版本冲突/trip 已变更/景点已在行程中、422 景点不在目录/日期或时间非法 |
+| `DELETE /{trip_id}/items/{item_id}`（新增） | query `expected_version >= 1`（必填） | 200 `ItinerarySnapshot`，删除活动后的当前版 | 401、404 trip/行程/当前活动、409 版本冲突/trip 已变更、422 缺少 expected_version |
 | `GET /{trip_id}/versions`（新增） | 可选 `limit/cursor` | 200 `ItineraryVersionPage` | 401、404 trip、422 query/cursor；尚未生成时返回空页 |
 | `GET /{trip_id}/versions/{version}`（新增） | `version >= 1` | 200 `ItinerarySnapshot`，指定历史快照 | 401、404 trip/版本、422 路径参数 |
 
@@ -97,6 +101,12 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | attractions | `list[SnapshotAttractionChoice]` | 否；必填 | 可传 `[]` 让服务选择；非空时按用户选择生成 |
 | expected_version | integer | 否；必填 | >=0；0 表示调用者期待尚无当前版 |
 | preserve_locked | literal true | 否；默认 true | 必须保留当前版锁定项；false 返回 422，用户须先 PATCH 解锁 |
+| day_start_time | Time | 否；默认 `09:00:00` | 可选新增字段；生成器每天最早安排的当地时间 |
+| day_end_time | Time | 否；默认 `18:00:00` | 可选新增字段；必须晚于 day_start_time，否则 422 |
+| travel_mode | enum string | 否；默认 `driving` | 可选新增字段；driving / walking / cycling / transit；路线提供方不支持的方式返回 unavailable 交通时间 |
+| overflow | enum string | 否；默认 `keep` | 可选新增字段；`keep`：全部安排并返回 conflicts（原行为）；`unschedule`：放不下的低优先级选择列入 `unscheduled`；其他值 422 |
+
+四个可选新增字段同样保存在 `ItineraryGenerationInput` 中，便于复现该版本的生成条件。
 
 `SnapshotAttractionChoice`：
 
@@ -124,6 +134,24 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 `{}` 缺少必填版本号，返回 422；版本号不匹配仍返回 409。
 不能通过 PATCH 写 `end_time`、`item_id`、`trip_id`、来源或版本；结束时间由服务计算。
 只改 day 不自动改变 start_time。
+
+### 4.3a ItemSnapshotCreate（新增）
+
+| 字段 | 类型 | nullable / 默认 | 约束 |
+| --- | --- | --- | --- |
+| expected_version | integer | 否；必填 | >=1；必须匹配当前版 |
+| attraction_id | string | 否；必填 | 非空；必须属于 trip 目的地目录，否则 422（loc `body.attraction_id`）；已在当前版时 409 `Attraction is already in the itinerary` |
+| day | Date | 是；默认 null | 非 null 时必须在 trip 日期内；null 表示由服务挑选最合适的一天 |
+| start_time | Time | 是；默认 null | 需要同时给出 day，否则 422；不得跨午夜；null 表示由服务在当天找空档 |
+| user_priority | integer | 是；默认 null | 1=high，2=medium，3=low；null 由服务按兴趣决定 |
+
+没有 start_time 时，服务在生成时的每日窗口和已知营业时间内找空档；找不到空档时放在最空闲那天最后一项之后，
+并通过 conflicts 提示，不拒绝请求。新增活动 `locked=true`，获得新的逻辑 ID；
+若该景点在起始版本的 `unscheduled` 中，则从新版本的 `unscheduled` 移除。
+
+`DELETE /{trip_id}/items/{item_id}?expected_version=N` 删除当前版的一个活动（含锁定活动），保存为新版本。
+被删除的逻辑 ID 不再复用，journal 解析为 historical。删除的景点不会被加入 `unscheduled`。
+与 PATCH 相同，trip 输入已变更时返回 409 `Trip changed; regenerate the itinerary before editing`。
 
 ### 4.4 OpeningHoursSnapshot / AttractionSnapshot
 
@@ -184,6 +212,11 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | locked | boolean | 否；必填 | 是否被生成器固定 |
 | reminders | list[string] | 否；必填 | 可空；historical/protected_area/wildlife 必须有相应负责任旅行提醒 |
 | travel_time_estimate | DurationEstimate | 是；必填 | available 时填充，minutes 与旧分钟字段一致；其他状态 null |
+| reminder_notes | list[ReminderNote] | 否；默认 `[]` | 可选新增字段；非空时与 reminders 文本逐条相同、顺序相同，并给出每条的来源 |
+
+`ReminderNote`（可选新增类型）：`text`（非空 string）与 `source`（非空 string）。
+来源为 M3 按景点类型给出的负责任旅行建议，或该事实所依据的 OpenStreetMap 标签（例如 `fee=no`、`wheelchair=limited`）。
+只使用景点实际带有的标签；没有标签不会产生提醒，也不编写数据中没有的具体景点事实。每个活动最多 5 条。
 
 三种交通状态：
 
@@ -212,13 +245,14 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 
 | 字段 | 类型 | nullable / 默认 | 约束 |
 | --- | --- | --- | --- |
-| type | enum string | 否；必填 | overlap / insufficient_travel_time / too_many_activities / outside_opening_hours |
+| type | enum string | 否；必填 | overlap / insufficient_travel_time / too_many_activities / outside_opening_hours / outside_day_window |
 | item_ids | list[integer] | 否；必填 | 必须指向当前响应的活动 |
 | message | string | 否；必填 | 可读解释，不包含 API 密钥或内部数据库信息 |
 
 - overlap 检查同一天所有重叠区间，不能仅比较相邻开始时间而漏掉跨越多个短活动的长活动。
 - insufficient_travel_time 只检查当天相邻活动之间已知的路线时间。
 - outside_opening_hours 只依据已知营业窗口判断。
+- outside_day_window：活动早于 generation_input.day_start_time 开始或晚于 day_end_time 结束（例如 overflow 为 keep 时放不下而接在当天最后的景点，或被用户移到晚上的景点）。只提醒，不自动移动。
 - too_many_activities 暂沿用每天 >4 项；这是提醒，不强制删掉用户活动。
 - 缺失营业/路线信息不产生“正常”结论，也不生成对应冲突；仍由值旁的 unavailable 状态提示未知。
 - 提醒与冲突由已保存快照在读取时确定性计算，不以当前外部数据改写历史版本。
@@ -241,8 +275,9 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | timezone | enum string | Asia/Kuala_Lumpur / Asia/Kuching，由目的地目录解析 |
 | updated_at | UTCDateTime | 生成时获取的 trip 更新时间 |
 
-`ItineraryGenerationInput` 保存原始生成输入，含必填 attractions 和默认 true 的
-preserve_locked，类型、重复 ID 规则同 GenerateSnapshotRequest；不包含 trip_id/expected_version。
+`ItineraryGenerationInput` 保存原始生成输入，含必填 attractions、默认 true 的
+preserve_locked 以及 day_start_time/day_end_time/travel_mode，类型、重复 ID 规则同 GenerateSnapshotRequest；
+不包含 trip_id/expected_version。
 PATCH 新版本沿用最初该日程的生成输入，活动快照记录编辑结果。
 
 `ItinerarySnapshot`：
@@ -258,6 +293,17 @@ PATCH 新版本沿用最初该日程的生成输入，活动快照记录编辑�
 | input_snapshot | TripInputSnapshot | 否；必填 | 该版本采用的完整 trip 输入 |
 | generation_input | ItineraryGenerationInput | 否；必填 | 原始景点选择和锁定保留规则 |
 | is_stale | boolean | 否；必填 | 当前 trip.updated_at 与 input_snapshot.updated_at 不同时为 true |
+| unscheduled | list[UnscheduledAttraction] | 否；默认 `[]` | 可选新增字段；仅 `overflow: "unschedule"` 时可能非空；景点不重复，且不在本版 days 中 |
+| change_kind | enum string | 否；默认 `generated` | 可选新增字段；`generated`（POST generate）/ `item_updated`（PATCH）/ `item_added`（POST items）/ `item_removed`（DELETE items） |
+
+`UnscheduledAttraction`（可选新增类型）：
+
+| 字段 | 类型 | nullable / 默认 | 约束 |
+| --- | --- | --- | --- |
+| attraction | AttractionSnapshot | 否；必填 | 用户选择但未安排的目录景点 |
+| priority | enum string | 否；必填 | high / medium / low，按生成时决定的优先级 |
+| reason | enum string | 否；必填 | `no_room`：每日窗口、已知营业时间和每日 4 项上限内都没有空档 |
+| message | string | 否；必填 | 给旅行者的说明 |
 
 GET 当前版返回当时已保存的日期快照；用户修改 trip 日期不会自动重排活动。
 `is_stale` 是读取时派生的状态，不重写历史内容；用户可明确重新生成以采用新 trip。
@@ -275,6 +321,7 @@ PATCH 前若 trip 输入已变更，返回 409
 | version | integer | 否；必填 | >=1 |
 | generated_at | UTCDateTime | 否；必填 | 该版提交时间 |
 | is_current | boolean | 否；必填 | 返回此页时是否为当前版；全 trip 至多一版为 true |
+| change_kind | enum string | 否；默认 `generated` | 可选新增字段；含义同 ItinerarySnapshot.change_kind |
 
 新增 `AttractionPage` / `ItineraryVersionPage`：
 
@@ -312,12 +359,22 @@ PATCH 前若 trip 输入已变更，返回 409
 5. 空 attractions 请求只能从有效目录选择；目录无可用景点时返回 200 的空日程和正确日期，
    不制造景点或坐标。界面可据空 items 告知暂无可排程景点。
 6. 生成按 priority、营业窗口、已知路线和锁定项合理排程；未知路线/营业信息不等于零交通或全天营业。
-   当请求包含超过可行日程容量的活动时，不自动丢弃选择；推荐保留并返回 conflicts。
+   当请求包含超过可行日程容量的活动时，不自动丢弃选择；默认（`overflow: "keep"`）保留并返回 conflicts。
+   只有请求显式传 `overflow: "unschedule"` 时，生成器才在每日窗口、已知营业时间和每日 4 项上限内
+   按优先级从高到低安排，放不下的用户选择以 `unscheduled` 列出（不静默丢弃，锁定项始终保留）；
+   服务自动挑选的景点放不下时不列出。PATCH 和 DELETE items 不重新排程，沿用起始版本的 `unscheduled`。
 7. 生成器不能依赖旧示例的 Penang 坐标来服务其他目的地；示例数据只能在明确的测试/演示模式使用，来源必须如实标注。
+8. 目的地目录：trip.destination 取第一个逗号前的部分（小写、合并空格）查表。州和直辖区（含英文/马来文名）对应整个地区；
+   城市、海岛和高原对应所在州内以其中心为圆心、给定半径内的景点，附近少于 5 个时改用整个州。
+   查不到的名称不支持（不猜测地点或时区）。槟城以外地区的景点由 `catalog_data.py` 中的手工精选补充条目（覆盖 OSM 缺少 Wikidata 标签的著名地标、海岛、高原及小州）与 `scripts/build_malaysia_catalog.py` 离线生成的 `catalog_malaysia.py` 合并提供：
+   自动生成部分只收录在 OpenStreetMap 中带 Wikidata 链接、达到最低维基百科语种门槛的地点，按维基百科语言版本数排序，每个地区最多 25 个；
+   营业时间只采用每天相同的单一时段，其余为 unavailable；游览时长按地点类型估算并标为估算值；
+   每条景点均按实际来源保留各自 `source`（手工精选目录或 OpenStreetMap ODbL + Wikidata CC0，均标注“pending verification”）与 `retrieved_at`。
+   人工核对清单见 `backend/docs/m3-catalog-review.md`。
 
 ## 6. 版本、逻辑 ID、锁定与原子提交
 
-- 当前行程首次成功生成 version=1。之后成功生成、或有效 PATCH 创建 version+1 的不可变快照。
+- 当前行程首次成功生成 version=1。之后成功生成、有效 PATCH、新增或删除活动都创建 version+1 的不可变快照。
   同一次变更多个字段只增加一次。历史版本不再接受 PATCH。
 - `item_id` 是稳定逻辑活动 ID，不是“当天第几个”或可重用的位置编号。
   不同 trip、同景点重复游览和删除后重新创建的活动都获得新 ID。
@@ -355,6 +412,7 @@ PATCH 前若 trip 输入已变更，返回 409
 | 409 | `Itinerary version conflict`：expected_version 不匹配 |
 | 409 | `Locked itinerary items cannot fit the trip`：生成器不能保留全部锁定条件 |
 | 409 | `Trip changed; regenerate the itinerary before editing`：输入快照与当前 trip 已不同 |
+| 409 | `Attraction is already in the itinerary`：POST items 新增的景点已在当前版中 |
 | 422 | `{"detail":[{"loc": [...], "msg": "...", "type": "..."}]}`；每项仅包含这三个安全字段，不含 input、ctx 或原始输入 |
 
 业务错误示例：`{"detail":"Itinerary version conflict"}`。
@@ -362,7 +420,7 @@ PATCH 前若 trip 输入已变更，返回 409
 外部路线服务失败不返回假数据，也不以 500 中断整份行程；相关值变为 null/unavailable。
 数据库或编程错误按内部错误处理，不转换为 404 或 unavailable。
 
-## 8. 目标公开 Python service（声明，尚未实施）
+## 8. 公开 Python service（已实现）
 
 所有函数与返回模型分别位于本模块 `service.py` / `schemas.py`。
 调用者必须先通过 trips 的公开 service 得到当前用户有权访问的 `TripInputSnapshot`。
@@ -382,6 +440,9 @@ def resolve_item_reference(
 ) -> ItemReference:
     """在授权 trip 内解析 current/historical/missing/unlinked 软关联。"""
 
+def list_destination_attractions(destination: str) -> list[AttractionSnapshot]:
+    """目的地的景点目录（与行程页相同的数据，含 type、source、retrieved_at）；未知目的地返回 []。"""
+
 def find_conflicts(days: list[ItineraryDay]) -> list[Conflict]:
     """仅依据传入快照计算冲突，不访问其他模块或外部服务。"""
 
@@ -389,13 +450,14 @@ def refresh_travel_times(day: ItineraryDay) -> None:
     """保留既有 helper 签名；仅用于本模块内部，不是跨模块数据入口。"""
 ```
 
-目标 get_itinerary 返回 ItinerarySnapshot；当前运行函数返回旧 Itinerary。
+get_itinerary 返回 ItinerarySnapshot。
 没有行程时按契约抛出异常，不返回可空结果。
 新增具名 `ItineraryNotFoundError` 由 HTTP router 转换成 404；跨模块调用者必须按契约处理该异常。
 `resolve_item_reference()` 查不到也返回明确状态，不因失效软关联报错。
 `find_conflicts/refresh_travel_times` 曾列在现有契约的公开函数栏；保留签名以兼容既有调用，
 新模块只应依赖 get_itinerary、get_itinerary_version 和 resolve_item_reference 获取 M3 数据。
-以上为目标签名；当前运行函数仍使用 TripRead。
+以上为契约签名。生成接口已通过 `app.trips.service.get_trip_snapshot_for_user()` 取得快照；
+读取类函数另外也接受 `TripRead`（由 `get_trip_for_user()` 返回），两者都只能是调用者已鉴权的 trip。
 若路线刷新需要 Session/模式参数，应新增内部函数，不破坏既有 refresh_travel_times 签名。
 
 ## 9. 示例
@@ -475,7 +537,10 @@ Content-Type: application/json
   },
   "generation_input": {
     "attractions": [{"attraction_id":"penang-state-museum","user_priority":1}],
-    "preserve_locked": true
+    "preserve_locked": true,
+    "day_start_time": "09:00:00",
+    "day_end_time": "18:00:00",
+    "travel_mode": "driving"
   },
   "is_stale": false
 }
@@ -514,8 +579,11 @@ Content-Type: application/json
 
 ## 10. 实施后的验收点
 
-DTO 校验已由 `backend/tests/itinerary/test_itinerary_snapshot_schemas.py` 覆盖；
-持久化、HTTP 与并发验收应在后续实现时补齐，不能将 DTO 测试通过视为业务已完成。
+DTO 校验由 `backend/tests/itinerary/test_itinerary_snapshot_schemas.py` 覆盖；持久化、HTTP、
+并发、版本与引用验收由 `test_itinerary_api.py`、`test_itinerary_versions.py`、`test_itinerary_logic.py`
+和 `test_itinerary_migration.py` 覆盖。这些测试运行在 SQLite 上。真实 Oracle 验收（`python -m scripts.oracle_setup test`，
+`tests/core/test_oracle_live.py` 中的 `exercise_itinerary`）覆盖迁移升降级、生成、版本冲突、
+编辑、版本分页、引用解析、过期判断和级联删除；2026-12-05 在 Oracle 11.2.0.2.0 上通过。
 
 - 现有运行字段、类型、ping 与函数不变；独立目标 DTO 的必填字段和 CAS 约束正确。
 - 未登录 401；他人 trip、历史版、活动和分页 cursor 都不能泄漏数据。
