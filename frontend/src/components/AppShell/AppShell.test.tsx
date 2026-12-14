@@ -39,6 +39,12 @@ describe('AppShell', () => {
     expect(screen.getByText('Lin Huajian')).toBeInTheDocument()
   })
 
+  it('links to My Trips and to the standalone Destination assistant', () => {
+    renderShell()
+    expect(screen.getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
+    expect(screen.getByRole('link', { name: 'Destination' })).toHaveAttribute('href', '/destination')
+  })
+
   it('opens the account panel with the theme switcher and closes it with Escape', async () => {
     renderShell()
     const trigger = screen.getByRole('button', { name: /Lin Huajian/ })
