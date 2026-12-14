@@ -223,3 +223,15 @@
     column-gap: 6px;
   }
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.reminderSource {
+  color: var(--color-secondary-label);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}

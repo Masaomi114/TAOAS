@@ -36,11 +36,25 @@ Public functions in `app.trips.service`:
 
 - `get_trip_for_user(session: Session, trip_id: int, user_id: int) -> TripRead | None`:
   return the trip if it exists and belongs to `user_id`, otherwise `None`.
+- `get_trip_snapshot_for_user(session: Session, trip_id: int, user_id: int) -> TripInputSnapshot | None`:
+  the same ownership check, returning the trip's public inputs plus its
+  destination `timezone`. Raises `UnsupportedDestinationError` for an existing
+  trip whose destination has no known timezone. Supported destinations are every
+  name in `app/trips/timezones.py`: the Malaysian states, federal territories,
+  cities, islands and highlands that the itinerary catalog understands (95 names,
+  English and Malay). Only the part before the first comma is used, ignoring case
+  and extra spaces, so "Melaka, Malaysia" works. Sabah, Sarawak and Labuan use
+  `Asia/Kuching`; the rest use `Asia/Kuala_Lumpur`.
+- `is_supported_destination(destination: str) -> bool`: whether a destination
+  name is in that same list, read the same way. Feature modules that restrict
+  destinations (for example destination analysis) use this, so every module
+  accepts the same places. Shared trip creation and updates still accept any
+  destination.
 
 Integration-lead scripts in `backend/scripts/` (currently `seed_demo.py`) are
 infrastructure, not feature modules: they may also use this module's other
 service functions (`create_trip`, `list_trips`, `update_trip`, `delete_trip`).
-Feature modules use only the public function above.
+Feature modules use only the public functions above.
 
 The trips module owns the `trip_plan` table. Other modules use this contract;
 they must not import `trips.models` or query its table directly.

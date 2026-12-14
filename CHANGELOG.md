@@ -18,7 +18,26 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   With `FAKE_AUTH=true` startup creates four development accounts (password
   `123456`). Data sources are limited to `ADMIN_EMAILS`. `FAKE_AUTH` no longer
   skips login.
-
+- Curated M3 attraction supplements across Malaysia (`CURATED_ATTRACTIONS_BY_REGION`
+  and an expanded 100-place `PENANG_ATTRACTIONS` focused on Penang Island in
+  `app/itinerary/catalog_data.py`, growing the nationwide catalog from 244 to
+  435 places) plus additional island, Penang district, city and federal-territory
+  aliases: fills missing landmarks and local stops across Penang Island (George
+  Town heritage sites, clan houses, temples, interactive museums, hawker streets,
+  Gurney/Pulau Tikus, Tanjung Bungah, Batu Ferringhi, Teluk Bahang, Air Itam,
+  Gelugor/USM, Balik Pulau and Batu Maung) as well as Batu Caves, Kuala Selangor,
+  Port Dickson, Seremban, Cameron Highlands, Tioman Island, Fraser's Hill, Taman
+  Negara, Redang, Perhentian, Semporna, Kundasang, Labuan, Perlis, Desaru, Mersing,
+  Langkawi, Pangkor, Taiping, Kuching, Miri, Bintulu and Mulu so every supported
+  sub-destination offers at least 5 local attractions with its own provenance.
+- Nationwide M3 catalog reviewed state by state: private palaces, closed or
+  doubtful places and remote expedition peaks are left out, some types and one
+  name are corrected (`REVIEW_*` tables in `scripts/build_malaysia_catalog.py`,
+  listed in `backend/docs/m3-catalog-review.md`); places that OSM marks as
+  disused are dropped and one-digit opening hours such as `9:00` are read.
+- `test-oracle.cmd` runs the Oracle acceptance test with one password prompt:
+  it starts stopped Oracle XE services, waits until TAOAS_TEST can log in and
+  uses a private pytest temporary folder.
 - Oracle 11g Thick-mode support, portable storage types and sequence-backed
   keys for the three existing tables; Oracle setup, seed and acceptance-test helpers.
 - `start-dev.cmd` starts migrations, FastAPI and Vite in one console with a
@@ -26,6 +45,49 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 - Separate target API contracts in `backend/contracts/v1/`, target Pydantic
   models, reproducible target OpenAPI and frontend types, and schema tests.
   Business persistence, photo storage, anonymous sharing and real login remain pending.
+- Itinerary (M3) phase 1 on the v1 contract: curated Penang attraction catalog
+  (`GET /api/itinerary/attractions`), priority-based generation with locked
+  items, saved immutable versions with `expected_version` checks, PATCH edits,
+  staleness detection and migration `0007_itinerary_create_snapshot`.
+  Phase 2 adds paginated version history (`GET /{trip_id}/versions`),
+  read-only historical versions (`GET /{trip_id}/versions/{version}`),
+  `resolve_item_reference()` for journal links, and an itinerary page with an
+  attraction picker, priority and day-window options, lock/move editing and
+  version history.
+  An optional `overflow` request field (`"keep"` by default, unchanged
+  behaviour) can be set to `"unschedule"`: chosen attractions that do not fit
+  the 4-visits-a-day limit are then left out by lowest priority and listed in
+  the version's new `unscheduled` list, shown on the itinerary page.
+- Itinerary manual edits: `POST /api/itinerary/{trip_id}/items` adds one
+  catalog attraction as a locked visit (exact time or best free slot) and
+  `DELETE /api/itinerary/{trip_id}/items/{item_id}` removes a visit; both save
+  a new version. Every version now says how it was made (`change_kind`:
+  generated, item_updated, item_added, item_removed), also in the version
+  history. The itinerary page has "Add a place" and a confirmed "Remove".
+- Nationwide M3 attraction catalog: `scripts/build_malaysia_catalog.py`
+  builds `app/itinerary/catalog_malaysia.py` for every state and federal
+  territory except Penang from OpenStreetMap (ODbL) and Wikidata (CC0), with a
+  review list in `backend/docs/m3-catalog-review.md`; downloads are resumable
+  and rotate between public Overpass mirrors, and `--from-pbf` reads a
+  Geofabrik extract when Overpass is down (250 places from the 2026-12-06
+  extract). Destination names now cover
+  states, federal territories, cities, islands and highlands (English and
+  Malay names); a city offers its nearby attractions.
+- Per-attraction reminders from OpenStreetMap tags (fee, wheelchair, place of
+  worship, beach, peak, waterfall, heritage) next to the kind-of-place
+  guidance; the new optional `reminder_notes` field gives each reminder's
+  source.
+- The opt-in Oracle live test (`scripts.oracle_setup test`) now also runs the
+  M3 itinerary flow: generate, conflicts, the unscheduled list, edits, version
+  history, staleness and cascade delete.
+- `scripts/import_osm_attractions.py`: an offline helper that compares the
+  M3 Penang catalog with OpenStreetMap (Overpass API) and writes a review
+  report; it never changes the catalog itself.
+- openrouteservice route provider (API key from the Data Sources page or
+  `ROUTES_API_KEY`), using HeiGIT's `api.heigit.org/openrouteservice` address
+  (the old `api.openrouteservice.org` was shut down in November 2026).
+- `test-ors.cmd` runs an opt-in live openrouteservice test with one hidden key
+  prompt: real routes for three travel modes and a generated Penang itinerary.
 
 ### Changed
 
@@ -34,6 +96,26 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   adaptation is cancelled; SQLite/PostgreSQL remain legacy regression coverage.
 - Development, migration, demo and database-design documentation now distinguish
   the running stub APIs, target contracts and historical v0.1.0 EA packaging.
+
+### Fixed
+
+- `get_trip_snapshot_for_user()` now accepts every destination the itinerary
+  catalog understands (95 Malaysian states, territories, cities, islands and
+  highlands, e.g. Melaka, Ipoh, Cameron Highlands, Miri, Labuan), not only the
+  first six, and reads "Melaka, Malaysia" like "Melaka". A test keeps the trips
+  timezone table and the itinerary catalog in step.
+- Every module now accepts the same destinations: trips publishes
+  `is_supported_destination()`, and destination analysis uses it instead of its
+  own six-city list. Destination analysis scores `natural_attractions` and
+  `cultural_sites` from the itinerary attraction catalog (new public
+  `app.itinerary.service.list_destination_attractions()`) instead of fixed
+  example numbers. The itinerary module now takes its trip snapshot from
+  `get_trip_snapshot_for_user()`; the temporary `trip_input.py` adapter is gone.
+- M3 conflicts now include `outside_day_window`: a visit that starts before or
+  ends after the version's planned day (`day_start_time`-`day_end_time`) is
+  reported. Before, an attraction kept with overflow "keep" that did not fit
+  could be placed in the evening (e.g. 18:56-19:56 for an 18:00 day end)
+  without any warning. The `Conflict.type` enum gains this value.
 
 ## [0.1.0-ea] – v0.1.0 EA (Early Access)
 

@@ -275,6 +275,16 @@ if (Test-Path -LiteralPath $oracleTestTemp) { throw 'Unexpected existing test di
 .\.venv\Scripts\python.exe -m scripts.oracle_setup test
 ```
 
+Windows 上也可以在仓库根目录直接运行 `test-oracle.cmd`（可双击）。它读取
+`oracle-dev.local` 中保存的连接参数，只询问一次 TAOAS_TEST 密码（不保存、不显示），
+监听器或 OracleServiceXE 未运行时会弹出一次管理员确认来启动它们，等数据库可登录后
+在独立临时目录运行同一个 Oracle 测试并在结束后删除。密码错误（ORA-01017）会立即停止，
+不会重试。TAOAS_TEST 仍须为空。
+
+openrouteservice 真实测试：在仓库根目录运行 `test-ors.cmd`，只询问一次 API key（隐藏输入，
+不保存、不显示），约发送 20 个请求，检查驾车/骑行/步行路线和一次槟城行程生成的真实
+交通时间。未设置 `TEST_ORS_API_KEY` 时普通 pytest 会跳过它。
+
 已有 SQLite 测试仍用每测试独立临时库；不会用旧 taoas.db。Oracle 离线测试检查
 完整迁移 SQL、sequence/RETURNING、分页、文本/JSON 编码和 Client 初始化顺序。
 离线通过不表示 Oracle 11g 连接或执行通过。

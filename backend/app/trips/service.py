@@ -49,6 +49,16 @@ def get_trip_for_user(session: Session, trip_id: int, user_id: int) -> TripRead 
     return TripRead.model_validate(trip)
 
 
+def is_supported_destination(destination: str) -> bool:
+    """True when TAOAS knows this Malaysian destination (and so its timezone).
+
+    Feature modules use this to check a destination before their own analysis,
+    so every module accepts the same names. Case, extra spaces and anything
+    after the first comma are ignored ("Melaka, Malaysia" is supported).
+    """
+    return resolve_destination_timezone(destination) is not None
+
+
 def get_trip_snapshot_for_user(
     session: Session, trip_id: int, user_id: int
 ) -> TripInputSnapshot | None:
@@ -64,7 +74,9 @@ def get_trip_snapshot_for_user(
 
     destination_timezone = resolve_destination_timezone(trip.destination)
     if destination_timezone is None:
-        raise UnsupportedDestinationError("Destination is not supported")
+        raise UnsupportedDestinationError(
+            f"{trip.destination} is not a supported Malaysian destination"
+        )
 
     updated_at = trip.updated_at
     if updated_at.tzinfo is None:

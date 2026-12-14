@@ -142,8 +142,12 @@ def add_operation(
     errors: tuple[int, ...] = (404, 422),
     upload: bool = False,
     image: bool = False,
+    implementation_status: str = "planned",
 ) -> None:
-    """Build one explicitly planned operation from its owning module's DTOs."""
+    """Build one explicitly planned operation from its owning module's DTOs.
+
+    implementation_status is "implemented" once the running app serves it.
+    """
     schemas = document["components"]["schemas"]
     response: dict[str, Any] = {"description": "Target successful response"}
     if response_model is not None:
@@ -175,7 +179,7 @@ def add_operation(
         "tags": [path.split("/")[2]],
         "summary": summary,
         "operationId": method.lower() + "_" + re.sub(r"[^a-zA-Z0-9]+", "_", path).strip("_"),
-        "x-implementation-status": "planned",
+        "x-implementation-status": implementation_status,
         "x-authentication": "public_share_capability" if public else "get_current_user",
         "responses": responses,
     }
@@ -316,12 +320,12 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates", "List saved budget estimates", BudgetEstimatePage, parameters=pagination_parameters())
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates/{estimate_id}", "Read an immutable budget estimate", BudgetEstimateSnapshot)
 
-    add_operation(document, "GET", "/api/itinerary/attractions", "List catalog attractions for an owned trip", AttractionPage, parameters=[query_parameter("trip_id", {"type": "integer", "minimum": 1}, required=True)] + pagination_parameters())
-    add_operation(document, "POST", "/api/itinerary/generate", "Save a new itinerary version, preserving locked items", ItinerarySnapshot, request_model=GenerateSnapshotRequest, errors=(404, 409, 422))
-    add_operation(document, "GET", "/api/itinerary/{trip_id}", "Read the current saved itinerary", ItinerarySnapshot)
-    add_operation(document, "PATCH", "/api/itinerary/{trip_id}/items/{item_id}", "Save an itinerary edit with version checking", ItinerarySnapshot, request_model=ItemSnapshotUpdate, errors=(404, 409, 422))
-    add_operation(document, "GET", "/api/itinerary/{trip_id}/versions", "List itinerary versions", ItineraryVersionPage, parameters=pagination_parameters())
-    add_operation(document, "GET", "/api/itinerary/{trip_id}/versions/{version}", "Read a historical itinerary version", ItinerarySnapshot)
+    add_operation(document, "GET", "/api/itinerary/attractions", "List catalog attractions for an owned trip", AttractionPage, parameters=[query_parameter("trip_id", {"type": "integer", "minimum": 1}, required=True)] + pagination_parameters(), implementation_status="implemented")
+    add_operation(document, "POST", "/api/itinerary/generate", "Save a new itinerary version, preserving locked items", ItinerarySnapshot, request_model=GenerateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "GET", "/api/itinerary/{trip_id}", "Read the current saved itinerary", ItinerarySnapshot, implementation_status="implemented")
+    add_operation(document, "PATCH", "/api/itinerary/{trip_id}/items/{item_id}", "Save an itinerary edit with version checking", ItinerarySnapshot, request_model=ItemSnapshotUpdate, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "GET", "/api/itinerary/{trip_id}/versions", "List itinerary versions", ItineraryVersionPage, parameters=pagination_parameters(), implementation_status="implemented")
+    add_operation(document, "GET", "/api/itinerary/{trip_id}/versions/{version}", "Read a historical itinerary version", ItinerarySnapshot, implementation_status="implemented")
 
     add_operation(document, "POST", "/api/journal", "Create the single journal for a trip", JournalSnapshot, request_model=JournalSnapshotCreate, status_code=201, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/journal/trip/{trip_id}", "Read the owned journal", JournalSnapshot)

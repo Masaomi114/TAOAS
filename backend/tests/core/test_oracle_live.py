@@ -19,8 +19,10 @@ from app.core.auth import get_current_user
 from app.core.config import settings
 from app.datasources.models import DataSourceSetting
 from app.datasources.service import decrypt_api_key, encrypt_api_key
+from app.itinerary.service import resolve_item_reference
 from app.main import app
 from app.trips.models import Trip
+from app.trips.service import get_trip_for_user
 from app.users.models import User
 from app.users.schemas import UserRead
 
@@ -104,6 +106,113 @@ def test_oracle_migrations_api_and_storage(monkeypatch: pytest.MonkeyPatch) -> N
         app.dependency_overrides.clear()
 
 
+def exercise_itinerary(client: TestClient, engine: Engine) -> None:
+    """Run the M3 itinerary flow on the real database.
+
+    Covers what SQLite cannot prove for Oracle: sequence keys on four itin_
+    tables, JSON snapshots stored as LOBs, microsecond timestamps used for
+    staleness, SELECT ... FOR UPDATE plus the compare-and-swap UPDATE, and
+    ON DELETE CASCADE from trip_plan. Routes use the mock provider (the test
+    configuration blocks real network calls).
+    """
+    trip = client.post("/api/trips", json={
+        "origin": "Kuala Lumpur", "destination": "Penang", "start_date": "2026-11-02",
+        "end_date": "2026-11-03", "budget": 500, "interests": ["heritage"],
+    }).json()
+    trip_id = trip["id"]
+    assert client.get(f"/api/itinerary/{trip_id}").status_code == 404
+    request = {"trip_id": trip_id, "expected_version": 0, "attractions": [
+        {"attraction_id": "khoo-kongsi", "user_priority": 1},
+        {"attraction_id": "chew-jetty"},
+        {"attraction_id": "fort-cornwallis"},
+    ]}
+    generated = client.post("/api/itinerary/generate", json=request)
+    assert generated.status_code == 200, generated.text
+    first = generated.json()
+    assert first["version"] == 1 and first["is_stale"] is False
+    # Read back on a fresh connection: the JSON snapshot must survive storage exactly.
+    engine.dispose()
+    assert client.get(f"/api/itinerary/{trip_id}").json() == first
+    # The same expected_version again is a conflict and saves nothing.
+    assert client.post("/api/itinerary/generate", json=request).status_code == 409
+    assert client.get(f"/api/itinerary/{trip_id}").json()["version"] == 1
+
+    item = next(entry for day in first["days"] for entry in day["items"])
+    moved = client.patch(f"/api/itinerary/{trip_id}/items/{item['item_id']}",
+                         json={"start_time": "10:00:00", "locked": True, "expected_version": 1})
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["version"] == 2
+    stale_write = client.patch(f"/api/itinerary/{trip_id}/items/{item['item_id']}",
+                               json={"locked": False, "expected_version": 1})
+    assert stale_write.status_code == 409
+
+    regenerated = client.post("/api/itinerary/generate", json={**request, "expected_version": 2})
+    assert regenerated.status_code == 200, regenerated.text
+    kept = [entry for day in regenerated.json()["days"] for entry in day["items"]
+            if entry["item_id"] == item["item_id"]]
+    assert len(kept) == 1 and kept[0]["locked"] is True and kept[0]["start_time"] == "10:00:00"
+
+    page = client.get(f"/api/itinerary/{trip_id}/versions", params={"limit": 2}).json()
+    assert [entry["version"] for entry in page["items"]] == [3, 2] and page["has_more"] is True
+    older = client.get(f"/api/itinerary/{trip_id}/versions",
+                       params={"limit": 2, "cursor": page["next_cursor"]}).json()
+    assert [entry["version"] for entry in older["items"]] == [1] and older["has_more"] is False
+    assert client.get(f"/api/itinerary/{trip_id}/versions/1").json() == first
+    with Session(engine) as session:
+        authorized = get_trip_for_user(session, trip_id, 1)
+        reference = resolve_item_reference(session, authorized, item["item_id"])
+        assert (reference.status, reference.version) == ("current", 3)
+
+    # Changing the trip (microsecond timestamp) marks the itinerary stale and blocks edits.
+    assert client.patch(f"/api/trips/{trip_id}", json={"budget": 600}).status_code == 200
+    assert client.get(f"/api/itinerary/{trip_id}").json()["is_stale"] is True
+    blocked = client.patch(f"/api/itinerary/{trip_id}/items/{item['item_id']}",
+                           json={"locked": False, "expected_version": 3})
+    assert blocked.status_code == 409
+
+    # overflow "unschedule": the left-out list is stored as JSON and read back exactly.
+    one_day = client.post("/api/trips", json={
+        "origin": "Kuala Lumpur", "destination": "Penang", "start_date": "2026-11-02",
+        "end_date": "2026-11-02", "budget": 500, "interests": [],
+    }).json()
+    crowded = client.post("/api/itinerary/generate", json={
+        "trip_id": one_day["id"], "expected_version": 0, "overflow": "unschedule",
+        "attractions": [{"attraction_id": name} for name in (
+            "penang-hill", "entopia", "kek-lok-si-temple", "khoo-kongsi", "chew-jetty",
+            "fort-cornwallis")],
+    })
+    assert crowded.status_code == 200, crowded.text
+    assert crowded.json()["unscheduled"]
+    engine.dispose()
+    assert client.get(f"/api/itinerary/{one_day['id']}").json() == crowded.json()
+
+    # Manual add and remove: change_kind and reminder sources survive the round trip.
+    left_out = crowded.json()["unscheduled"][0]["attraction"]["attraction_id"]
+    added = client.post(f"/api/itinerary/{one_day['id']}/items", json={
+        "expected_version": 1, "attraction_id": left_out,
+    })
+    assert added.status_code == 200, added.text
+    assert added.json()["change_kind"] == "item_added"
+    first_id = added.json()["days"][0]["items"][0]["item_id"]
+    removed = client.delete(f"/api/itinerary/{one_day['id']}/items/{first_id}?expected_version=2")
+    assert removed.status_code == 200, removed.text
+    engine.dispose()
+    assert client.get(f"/api/itinerary/{one_day['id']}").json() == removed.json()
+    kinds = [v["change_kind"] for v in client.get(f"/api/itinerary/{one_day['id']}/versions").json()["items"]]
+    assert kinds == ["item_removed", "item_added", "generated"]
+    assert all(
+        item["reminder_notes"] for day in removed.json()["days"] for item in day["items"]
+        if item["attraction"]["type"] in {"historical", "protected_area", "wildlife"}
+    )
+    assert client.delete(f"/api/trips/{one_day['id']}").status_code == 204
+
+    assert client.delete(f"/api/trips/{trip_id}").status_code == 204
+    with engine.connect() as connection:
+        left = connection.scalar(text("SELECT COUNT(*) FROM itin_itinerary WHERE trip_id = :trip"),
+                                 {"trip": trip_id})
+        assert left == 0
+
+
 def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     """Check existing HTTP contracts and database constraints against Oracle."""
     monkeypatch.setattr(settings, "settings_encryption_key", Fernet.generate_key().decode())
@@ -152,6 +261,7 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         app.dependency_overrides.clear()
         assert client.delete(f"/api/trips/{trip_id}").status_code == 204
         assert client.get(f"/api/trips/{trip_id}").status_code == 404
+        exercise_itinerary(client, engine)
     with Session(engine) as session:
         # Check actual FK enforcement using a complete, otherwise valid row.
         bad = Trip(user_id=999999, **{**payload, "start_date": moment.date(), "end_date": moment.date()})

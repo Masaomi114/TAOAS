@@ -37,3 +37,6 @@ dist/
 .env.local
 *.local
 npm-debug.log*
+
+# Downloads of scripts/build_malaysia_catalog.py (rebuildable, not committed)
+backend/catalog-raw/

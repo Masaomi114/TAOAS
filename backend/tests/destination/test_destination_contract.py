@@ -132,7 +132,7 @@ def test_trip_api_accepts_destinations_outside_module_catalog(
     client: TestClient, make_trip
 ) -> None:
     """The shared trips endpoint accepts a place that destination analysis does not."""
-    trip = make_trip(destination="Ipoh")
+    trip = make_trip(destination="Bangkok")
 
     response = client.post("/api/destination/analyze", json={
         "trip_id": trip["id"],
@@ -141,6 +141,23 @@ def test_trip_api_accepts_destinations_outside_module_catalog(
 
     assert response.status_code == 422
     assert "currently supports" in response.json()["detail"]
+
+
+def test_analyze_accepts_every_catalog_destination(client: TestClient, make_trip) -> None:
+    """Destinations beyond the first six (e.g. Ipoh) are analysed, with catalog scores."""
+    trip = make_trip(destination="Ipoh")
+    response = client.post("/api/destination/analyze", json={
+        "trip_id": trip["id"],
+        "factors": [{"name": "natural_attractions", "weight": 0.5},
+                    {"name": "cultural_sites", "weight": 0.5}],
+    })
+    assert response.status_code == 200
+    for factor in response.json()["factors"]:
+        assert factor["status"] == "available"
+        assert 0 <= factor["normalized_score"] <= 1
+        assert "catalog attractions for Ipoh" in factor["explanation"]
+        assert "Example data" not in factor["source"]
+        assert factor["retrieved_at"]
 
 
 # ----- POST /analyze -----

@@ -34,7 +34,7 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 | --- | --- | --- | --- |
 | Destination (`/api/destination`) | Scores the destination, suggests alternatives | Stub | M1–M4 teammates |
 | Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | M1–M4 teammates |
-| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | M1–M4 teammates |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub (implemented after the release: saved versions, manual edits, nationwide catalog; see [CHANGELOG](CHANGELOG.md)) | M1–M4 teammates |
 | Journal (`/api/journal`) | Travel journal entries and sharing | Stub | M1–M4 teammates |
 | Trips (`/api/trips`) | The shared trip data used by every module | Real | integration lead |
 | Users and login (`/api/users`) | Current user (fake login for now) | Real, fake auth | integration lead |
