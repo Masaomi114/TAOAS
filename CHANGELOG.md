@@ -9,8 +9,18 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
 
 ## [Unreleased]
 
+## [0.2.0-beta] – v0.2.0 Beta
+
+The first beta. **Beta means most of the app now does real work**: accounts,
+trips, itineraries and the journal are real, destination analysis is partly
+real, and budget still uses example prices. Release notes:
+[docs/releases/v0.2.0-beta.md](docs/releases/v0.2.0-beta.md).
+
 ### Added
 
+- Windows app `TAOAS-v0.2.0-beta-windows-x64.zip`; version `0.2.0-beta`
+  (shown as "v0.2.0 BETA") in `backend/app/__init__.py` and
+  `frontend/package.json`.
 - Sign-in: a Material 3 `/login` page, `POST /api/users/login` and
   `/logout` with a signed HttpOnly cookie and salted PBKDF2 password hashes.
   Every page needs a signed-in account; each account sees only its own data
@@ -209,5 +219,6 @@ the draft contracts, while their real logic is being built by the module owners.
 - The Windows app is not code-signed, so SmartScreen may warn on first start
   ("More info", then "Run anyway").
 
-[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/v0.1.0-ea...dev
+[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/v0.2.0-beta...dev
+[0.2.0-beta]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.2.0-beta
 [0.1.0-ea]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.1.0-ea

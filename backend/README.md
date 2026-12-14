@@ -371,7 +371,7 @@ The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok","version":"0.1.0-ea"}` |
+| `GET /health` | `{"status":"ok","version":"0.2.0-beta"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
@@ -436,8 +436,8 @@ The Oracle helper deliberately does not expose that reset option.
 
 ## Version and production mode (the Windows app)
 
-The release version is `__version__` in `app/__init__.py` (`0.1.0-ea`, shown
-to people as "v0.1.0 EA"). It must equal `version` in `frontend/package.json`;
+The release version is `__version__` in `app/__init__.py` (`0.2.0-beta`, shown
+to people as "v0.2.0 BETA"). It must equal `version` in `frontend/package.json`;
 `tests/core/test_version.py` checks this. `/health` and `/docs` show it.
 
 In production mode the backend also serves the built frontend. Set
