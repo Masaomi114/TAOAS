@@ -1,6 +1,6 @@
 # M4 旅行日志 API 目标契约 v1
 
-> 状态：待业务实现。当前示例服务见[现有契约](../journal.md)和运行 OpenAPI。
+> 状态：运行服务已完成数据库持久化（`0004`–`0006`：日志与条目 CRUD、WebP 私有照片、AI 文案、ZIP 下载及单帖快照分享，详见[现有运行契约](../journal.md)和运行 OpenAPI）；切换至本文独立目标 DTO（multipart 独立照片上传与多条目 JSON 分享管理）尚待接入。
 > 目标 DTO 定义于 `app/journal/schemas.py`，由独立目标 OpenAPI 导出。
 
 每行程一本日志，重复创建返回 409。分享链接支持匿名读取和 owner 撤销，内容固定为创建时快照。
@@ -37,24 +37,24 @@ owner 资源不存在和不属于当前用户统一返回 404，不透露真实 
 
 ## 3. 接口清单
 
-“现有”表示路由已存在，不表示已经持久化；“新增目标”接口尚不存在。
+“现有”表示当前运行应用已提供对应持久化路由（使用 `JournalRead` / `EntryRead` 等运行 DTO）；“新增目标”表示本 v1 设计中的多条目分享管理或独立 multipart 上传路径尚未注册（当前运行分享采用单帖 `/entries/{entry_id}/share-link` 与 `/shared/{code}`，见 `../journal.md`）。
 
 | 方法与路径 | 访问者 | 请求 → 成功响应 | 状态 |
 | --- | --- | --- | --- |
 | `GET /api/journal/ping` | 公开 | 无 → 200 `PingResponse` | 现有 |
-| `POST /api/journal` | owner | `JournalSnapshotCreate` → 201 `JournalSnapshot` | 现有路由；目标增加一本限制及 409 |
-| `GET /api/journal/trip/{trip_id}` | owner | 无 → 200 `JournalSnapshot` | 现有 |
-| `POST /api/journal/{journal_id}/entries` | owner | `EntrySnapshotCreate` → 201 `EntrySnapshot` | 现有 |
-| `PATCH /api/journal/entries/{entry_id}` | owner | `EntrySnapshotUpdate` → 200 `EntrySnapshot` | 现有 |
-| `DELETE /api/journal/entries/{entry_id}` | owner | 无 → 204，无响应体 | 新增目标 |
-| `POST /api/journal/entries/{entry_id}/photos` | owner | multipart `PhotoUploadMetadata` → 201 `PhotoRead` | 新增目标 |
-| `GET /api/journal/photos/{photo_id}` | owner | 无 → 200 图片字节 | 新增目标 |
-| `DELETE /api/journal/photos/{photo_id}` | owner | 无 → 204，无响应体 | 新增目标 |
-| `POST /api/journal/{journal_id}/share` | owner | `ShareSnapshotRequest` → 201 `ShareSnapshotRead` | 现有路由；目标增加快照及 URL |
+| `POST /api/journal` | owner | `JournalSnapshotCreate` → 201 `JournalSnapshot` | 现有（已含每行程一本限制及 409；待切 Snapshot DTO） |
+| `GET /api/journal/trip/{trip_id}` | owner | 无 → 200 `JournalSnapshot` | 现有（待切 Snapshot DTO） |
+| `POST /api/journal/{journal_id}/entries` | owner | `EntrySnapshotCreate` → 201 `EntrySnapshot` | 现有（待切 Snapshot DTO） |
+| `PATCH /api/journal/entries/{entry_id}` | owner | `EntrySnapshotUpdate` → 200 `EntrySnapshot` | 现有（待切 Snapshot DTO） |
+| `DELETE /api/journal/entries/{entry_id}` | owner | 无 → 204，无响应体 | 现有 |
+| `POST /api/journal/entries/{entry_id}/photos` | owner | multipart `PhotoUploadMetadata` → 201 `PhotoRead` | 新增目标（运行版当前通过条目 `photos` data URL 保存） |
+| `GET /api/journal/photos/{photo_id}` | owner | 无 → 200 图片字节 | 现有（运行版 `photo_id` 为 32 位十六进制字符串） |
+| `DELETE /api/journal/photos/{photo_id}` | owner | 无 → 204，无响应体 | 新增目标（运行版当前通过 PATCH 条目更新照片列表） |
+| `POST /api/journal/{journal_id}/share` | owner | `ShareSnapshotRequest` → 201 `ShareSnapshotRead` | 现有路由（当前返回 owner 预览；运行版公开分享走 `/entries/{entry_id}/share-link`） |
 | `GET /api/journal/{journal_id}/shares` | owner | 分页参数 → 200 `JournalSharePage` | 新增目标 |
-| `DELETE /api/journal/share-management/{share_id}` | owner | 无 → 204，无响应体 | 新增目标，撤销公开权限 |
-| `GET /api/journal/shares/{share_code}` | 持链接者，无需登录 | 无 → 200 `PublicShareRead` | 新增目标 |
-| `GET /api/journal/shares/{share_code}/photos/{public_photo_id}` | 持链接者，无需登录 | 无 → 200 图片字节 | 新增目标 |
+| `DELETE /api/journal/share-management/{share_id}` | owner | 无 → 204，无响应体 | 新增目标，撤销多条目公开权限 |
+| `GET /api/journal/shares/{share_code}` | 持链接者，无需登录 | 无 → 200 `PublicShareRead` | 新增目标（运行版当前为 `/api/journal/shared/{code}` HTML 快照页） |
+| `GET /api/journal/shares/{share_code}/photos/{public_photo_id}` | 持链接者，无需登录 | 无 → 200 图片字节 | 新增目标（运行版当前为 `/api/journal/shared/{code}/photos/{position}`） |
 
 目标 schema 定义于 `app/journal/schemas.py`，与运行 stub 的 DTO 分开导出。图片接口的成功响应是有指定 `Content-Type` 的文件流，不伪装成 JSON；上传文件使用 FastAPI `UploadFile`，其附带字段使用本模块的 schema 验证。错误响应遵循第 11 节。
 

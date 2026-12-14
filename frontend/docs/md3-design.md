@@ -37,7 +37,7 @@
 
 | PR | 分支 | 内容 | 状态 |
 | --- | --- | --- | --- |
-| 0 | `feature/md3-docs` | 本指南、预览页，以及 AGENTS.md 和各 README 的说明 | 进行中 |
+| 0 | `feature/md3-docs` | 本指南、预览页，以及 AGENTS.md 和各 README 的说明 | 已合并 (#28) |
 | 1 | `feature/md3-tokens` | `tokens.css` 新增完整的 `--md-sys-*` token、Roboto Flex、对比度测试；登录页的 `--m3-*` 改名为 `--md-sys-*` | 未开始 |
 | 2 | `feature/md3-components` | MD3 组件库和新的 `/design` 页面 | 未开始 |
 | 3 | `feature/md3-app-shell` | Top App Bar、账户菜单、Navigation Bar 和 Navigation Rail | 未开始 |

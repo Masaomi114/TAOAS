@@ -83,7 +83,7 @@ get_trip_snapshot_for_user(
 ) -> TripInputSnapshot | None
 ```
 
-该函数由 trips 模块实现归属检查和公开字段投影，找不到或不属于用户时返回 `None`。各模块从该入口取得完整快照，不自行查询 `trip_plan` 或读取 users 表。该 service 尚待实现。共享 `/api/trips` 创建/修改不因某个业务模块的目的地目录而拒绝行程；业务模块在执行自身分析时负责校验其支持的目的地。
+该函数由 trips 模块实现归属检查和公开字段投影，找不到或不属于用户时返回 `None`。各模块从该入口取得完整快照，不自行查询 `trip_plan` 或读取 users 表。该 service 已在 `app.trips.service` 实现（同模块另发布 `is_supported_destination(destination)` 供各业务模块共用 95 个马来西亚目的地名称目录）。共享 `/api/trips` 创建/修改不因某个业务模块的目的地目录而拒绝行程；业务模块在执行自身分析时负责校验其支持的目的地。
 
 ### 1.4 更新与删除的影响
 
@@ -93,7 +93,7 @@ get_trip_snapshot_for_user(
 
 ## 2. 用户身份：users
 
-用户模块拥有 `user_account` 表，当前仅发布本人资料接口。
+用户模块拥有 `user_account` 表，发布本人资料接口及登录/注册/退出基础设施接口（见 `../users.md`）。
 
 | 方法与路径 | 请求 | 成功响应 | 错误 |
 | --- | --- | --- | --- |
@@ -101,20 +101,21 @@ get_trip_snapshot_for_user(
 
 `UserRead` 定义在 `app/users/schemas.py`，字段为 `id: integer`、`name: string`、`email: string`、`created_at: date-time`。不得返回 `password_hash`、认证 token 或数据库连接信息。
 
-公开 service 函数：
+公开 service 函数（完整签名见 `../users.md`）：
 
 ```python
 get_user(session: Session, user_id: int) -> UserRead | None
+ensure_builtin_accounts(session: Session) -> None
 ensure_test_user(session: Session) -> None
 ```
 
-前者用于取得公开账号资料；后者只由启用假认证的应用启动与集成脚本使用。它创建固定测试账号，但不能用测试账号覆盖已有不同账号。
+`get_user` 用于取得公开账号资料；后两者仅由应用启动与集成负责人脚本（如 `seed_demo.py`）使用，用于补建缺失的团队账号与固定演示账号（ID 1），绝不覆盖已有不同账号的数据。
 
-登录由 `POST /api/users/login` 完成（签名的 HttpOnly cookie，密码以加盐 PBKDF2 哈希保存），`POST /api/users/logout` 退出；未登录时 `/api/users/me` 返回 401。`POST /api/users/register` 注册新账号（只检查邮箱格式，不发验证邮件，注册后直接登录，不是管理员）。已移除 `FAKE_AUTH`：每次启动补建团队账号和 demo 账号 `test@taoas.local`（密码 123456），没有任何跳过登录的方式。团队角色系统尚未实现，管理员由 `ADMIN_EMAILS` 配置。目标 OpenAPI 使用 `x-authentication: get_current_user` 标明身份依赖；本契约未定义 `/login` 或 `/register` 路由。
+登录由 `POST /api/users/login` 完成（签名的 HttpOnly cookie，密码以加盐 PBKDF2 哈希保存），`POST /api/users/logout` 退出；未登录时 `/api/users/me` 返回 401。`POST /api/users/register` 注册新账号（只检查邮箱格式，不发验证邮件，注册后直接登录，不是管理员）。已移除 `FAKE_AUTH`：每次启动补建团队账号和 demo 账号 `test@taoas.local`（密码 123456），没有任何跳过登录的方式。数据库内角色表尚未引入，管理员由 `ADMIN_EMAILS` 配置。目标 OpenAPI 从运行应用继承上述基础设施路由：`/login`、`/register`、`/logout` 标记 `x-authentication: public`，受保护业务路由统一标记 `x-authentication: get_current_user`。
 
 ## 3. 数据源设置：datasources
 
-数据源设置属于集成负责人基础设施。所有接口使用 `require_admin`；当前假认证用户可操作，关闭假认证后，在真实角色系统实现前均返回 403。业务模块不能修改数据源设置来绕过集成负责人配置。
+数据源设置属于集成负责人基础设施。所有接口使用 `require_admin`：未登录返回 401，不属于 `ADMIN_EMAILS` 的普通登录用户返回 403。业务模块不能修改数据源设置来绕过集成负责人配置。
 
 | 方法与路径 | 请求 | 成功响应 | 错误 |
 | --- | --- | --- | --- |
@@ -146,10 +147,11 @@ resolve_setting(session: Session, service: str) -> ResolvedSetting
 
 | 取得 provider | 调用方法 | 返回 |
 | --- | --- | --- |
-| `get_weather_provider(session)` | `get_forecast(lat, lng, start_date, end_date)` | `list[DailyWeather]` |
+| `get_weather_provider(session)` | `get_forecast(lat, lng, start_date, end_date)` / `get_climate_normals(...)` | `list[DailyWeather]` / `list[DailyClimateNormal]` |
 | `get_geocoding_provider(session)` | `geocode(place_name)` | `GeocodingResult` 或 `None` |
 | `get_news_provider(session)` | `search(location, from_date, to_date)` | `list[NewsArticle]` |
 | `get_route_provider(session)` | `get_route(origin_lat, origin_lng, dest_lat, dest_lng, mode)` | `RouteResult` |
+| `get_language_provider()` | `complete(messages, response_format, temperature, max_tokens)` | `str`（模型回复文本） |
 
 provider 工厂位于 `app.integrations.registry`；类型、异常和缓存的现有完整契约见 [integrations.md](../integrations.md)。每次请求重新取得 provider，不将其存为全局常驻对象。
 

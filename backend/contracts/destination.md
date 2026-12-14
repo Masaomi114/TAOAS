@@ -11,6 +11,8 @@ returns 404 `{"detail": "Trip not found"}`. Without login they return 401.
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
+| `GET /api/destination/factors` | none | 200, `FactorCatalog` (`algorithm_version` and supported `factors`) |
+| `POST /api/destination/translate` | `DestinationTranslationRequest` | 200, `DestinationTranslationResponse`; 503 language provider unavailable |
 | `POST /api/destination/suggest-weights` | `SuggestWeightsRequest` | 200, `SuggestWeightsResponse`; 503 language provider unavailable or invalid suggestions |
 | `POST /api/destination/consult` | `DestinationConsultRequest` | 200, `DestinationConsultResponse`; 401 unauthenticated; 422 invalid messages or unsupported destination in confirmed planning mode; 503 language provider unavailable |
 | `POST /api/destination/consult/recalculate` | `DestinationScoreRecalculationRequest` | 200, recalculated goals and overall score; 401 unauthenticated; 422 invalid or non-low-scoring goal removal |
@@ -37,7 +39,9 @@ examples are also in [openapi.json](openapi.json) and at `/docs`.
 
 `DestinationAlternativePlanRequest`: the unpersisted `trip_info`, completed goal and trip-wide factor analyses, and `allow_destination_changes`. The first stage sets this to `false`; proposals may change dates but must retain the destination. If no higher-scoring date plan is found, the user may request a second stage with it set to `true`, allowing destination changes. All goals, goal order, per-goal natural/cultural weights, selected standalone factors, and trip duration are preserved. Proposed goal/factor scores are preliminary model estimates; the server recomputes each goal score and the overall equal mean, and filters out every plan that does not strictly improve on the recalculated original score. No trip or conversation is stored.
 
-`DestinationConsultResponse`: `reply`, `trip_info`, `goal_status`, `goals`, `analysis_status`, `goal_analyses`, `factor_analyses` and `overall_score`. Before confirmation, only goals are returned. Each scorable goal has natural and cultural component scores from 0 to 100 and its own `factor_weights` pair (`natural`, `cultural`) summing to 1. The model selects each pair according to which dimension directly affects that goal's feasibility; the backend calculates the goal score as the weighted sum. Weather and current-affairs analyses are each performed once for the whole trip and returned only as standalone `factor_analyses`; they are not repeated in individual goal explanations. `overall_score` is the equal arithmetic mean of all scorable goal scores and available selected-factor scores; unavailable factor values and unanalyzable goals are excluded. `analysis_status` is `needs_goal_disposition` while the user must choose to discard or retain any unanalyzable goal; retained goals are marked `unanalyzable_kept`, displayed without a score and excluded from the mean. The `trip_info` draft contains only explicitly stated trip information; missing fields are null or empty. Live weather and travel-advisory feeds are not connected, so model-based scores are preliminary estimates. The frontend must let the user confirm before handing it to Module 2. Model output is schema-validated and score aggregation is performed by the backend.
+`DestinationConsultResponse`: `reply`, `trip_info`, `goal_status`, `goals`, `analysis_status`, `goal_analyses`, `factor_analyses` and `overall_score`. Before confirmation, only goals are returned. Each scorable goal has natural and cultural component scores from 0 to 100 and its own `factor_weights` pair (`natural`, `cultural`) summing to 1. The model selects each pair according to which dimension directly affects that goal's feasibility; the backend calculates the goal score as the weighted sum. Weather and current-affairs analyses are each performed once for the whole trip and returned only as standalone `factor_analyses`; they are not repeated in individual goal explanations. `overall_score` is the equal arithmetic mean of all scorable goal scores and available selected-factor scores; unavailable factor values and unanalyzable goals are excluded. `analysis_status` is `needs_goal_disposition` while the user must choose to discard or retain any unanalyzable goal; retained goals are marked `unanalyzable_kept`, displayed without a score and excluded from the mean. The `trip_info` draft contains only explicitly stated trip information; missing fields are null or empty. When Open-Meteo (for both Weather and Places) and GDELT DOC API or U.S. Department of State Travel Advisories (for News) are enabled on Data Sources, `/consult` fetches live forecast data (falling back to historical same-season climate normals marked `is_estimate: true` beyond the 14-day forecast horizon) and recent news or official advisories with real `source` and `retrieved_at`; when those providers remain on `mock` or lack full trip coverage, the corresponding standalone factor is reported as `unavailable`. The frontend must let the user confirm before handing it to Module 2. Model output is schema-validated and score aggregation is performed by the backend.
+
+`DestinationTranslationRequest`: `texts` (1 to 50 strings, each at most 4000 characters) and `language` (`"en"` or `"zh"`). Translates displayed user-authored text without altering analysis inputs; returns `DestinationTranslationResponse` (`translations`: list of strings in the same order).
 
 `SuggestWeightsRequest`: `request_text` (string, not empty).
 
@@ -120,13 +124,13 @@ responses; do not mistake the older field set for full target compliance.
   the count divided by 10, capped at 1.0; the explanation names the count and
   examples, and `source`/`retrieved_at` are the catalog's. A destination
   without catalog places gives `"unavailable"`, never 0.
-- **Still fake:** the other factor scores (a fixed table where `safety_news` is always
+- **Still fake (saved-trip endpoints only):** in `POST /analyze`, `POST /alternatives` and `GET /{trip_id}/summary`, the factor scores other than `natural_attractions` and `cultural_sites` (a fixed table where `safety_news` is always
   `"unavailable"` and unknown factor names are also unavailable), weather
   (always "Partly cloudy", 31 °C), news (one made-up article), and alternatives
   (Ipoh, Langkawi and Melaka with a fixed original score of 0.68). Every fake
   value uses the source `"Example data (stub)"`.
-- Nothing is stored. The stub does not create tables.
-- `POST /consult` sends the current conversation to the configured DeepSeek API. It does not persist messages or create a trip. Model replies do not have live weather/news evidence; use the existing data-source integrations for current facts.
+- Nothing is stored. The module does not create tables yet.
+- `POST /consult` sends the current conversation to the configured DeepSeek API. It does not persist messages or create a trip. When live weather/geocoding (Open-Meteo) or news/advisory providers (`gdelt`, `us-travel-advisories`) are active on Data Sources, `/consult` supplies their real evidence and provenance to the trip-wide factor evaluation; otherwise those factors remain `"unavailable"` rather than guessed.
 
 ## Target implementation
 

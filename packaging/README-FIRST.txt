@@ -12,6 +12,14 @@ START
 
   No Python, Node.js or Git is needed.
 
+SIGN IN
+  On the sign-in page, use the built-in demo and admin account:
+    Email:     test@taoas.local
+    Password:  123456
+  (This account owns the --seed-demo trips and can change Data Sources.)
+  You can also create your own account on the register page; each account
+  sees only its own trips.
+
 "WINDOWS PROTECTED YOUR PC"
   This early version is not signed, so Windows SmartScreen may warn you the
   first time. Click "More info", then "Run anyway".
@@ -42,5 +50,9 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-This is an Early Access release: the foundation works, but the destination,
-budget, itinerary and journal features still show sample (stub) data.
+Itinerary planning (435 Malaysian attractions, saved versions and manual
+edits) and the travel journal (posts, photos, share links and ZIP downloads)
+save locally. AI destination consultation and AI journal captions require
+DEEPSEEK_API_KEY in %LOCALAPPDATA%\TAOAS\.env; real road travel times require
+an openrouteservice key on Data Sources; default budget prices remain sample
+estimates with real totals.

@@ -1,13 +1,94 @@
 # Changelog
 
-All notable changes to TAOAS are written down in this file.
+All notable changes to TAOAS are written down in this file, mapped one-to-one
+to the repository's merged Pull Requests. For a Chinese PR-by-PR version
+ledger, module readiness matrix and database migration timeline, see
+[Versions.md](Versions.md).
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/). Pre-release
-versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
-"v0.1.0 EA". The Git tag of a release is `v` plus the version (`v0.1.0-ea`).
+versions carry a tag after a dash, for example `0.7.5-ea`, shown to people as
+"v0.7.5 EA". Major capability/module PRs bump the minor version (`0.X.0-ea`),
+while follow-up enhancements, fixes and documentation PRs bump the patch
+version (`0.X.Y-ea`). The Git tag of a published GitHub Release is `v` plus the
+version (currently `v0.1.0-ea`; `0.2.0-ea` through `0.7.5-ea` track `dev`
+milestones prior to the next tagged release on `main`).
 
 ## [Unreleased]
+
+## [0.7.5-ea] - 2026-12-14 – Repository docs, target OpenAPI & PR version ledger (`fix/sync-docs-with-dev`)
+
+### Added
+
+- [Versions.md](Versions.md): Chinese PR-by-PR version history (`0.0.1-ea`
+  through `0.7.5-ea`), module readiness matrix and Alembic migration timeline,
+  cross-linked from the READMEs and this changelog.
+
+### Changed
+
+- Application version bumped to `0.7.5-ea` (`v0.7.5 EA`) in
+  `backend/app/__init__.py`, `frontend/package.json`, `frontend/package-lock.json`
+  and the exported OpenAPI contracts, backfilling intermediate SemVer versions
+  for every merged PR since `0.0.1-ea`.
+- Synchronized `README.md`, `backend/README.md`, `frontend/README.md`,
+  `AGENTS.md`, `backend/.env.example`, `app/launcher.py` first-run `.env`
+  comments, `backend/docs/database-design.md` (all 12 tables and `0007` head),
+  `backend/docs/m3-catalog-review.md`, running and v1 contract docs,
+  `packaging/README.md`, `packaging/README-FIRST.txt`, `docs/demo-setup.md` and
+  `docs/documentation-audit.md` with `dev`.
+- Updated `scripts/export_target_openapi.py`, `backend/contracts/v1/openapi.json`
+  and `frontend/src/api/target-schema.d.ts` to export M3 manual item creation
+  and deletion (`POST`/`DELETE /api/itinerary/{trip_id}/items*`), mark
+  `GET /api/destination/factors` and `POST /api/destination/suggest-weights` as
+  implemented, and set `x-authentication: public` on `/api/users/login`,
+  `/register` and `/logout`.
+
+## [0.7.4-ea] - 2026-12-14 – README feature status & changelog sync (PR [#29](https://github.com/Masaomi114/TAOAS/pull/29))
+
+### Changed
+
+- The root `README.md` now shows each module's status on `dev` next to its
+  v0.1.0 EA status (itinerary and journal complete, destination partly real,
+  budget unchanged), and records the M1, M4 and localized date-field entries in
+  the changelog.
+
+## [0.7.3-ea] - 2026-12-14 – Material Design 3 frontend migration guide (PR [#28](https://github.com/Masaomi114/TAOAS/pull/28))
+
+### Changed
+
+- The frontend is moving from the Apple HIG look to Material Design 3 (seed
+  colour sunset orange `#8B5000`, Roboto Flex, adaptive navigation). The
+  [Material 3 design guide](frontend/docs/md3-design.md) and a
+  [visual preview](frontend/docs/md3-preview.html) describe the decisions, the
+  ten-PR migration timeline and the token and component mapping; `AGENTS.md`,
+  the READMEs and the demo checklist now point to it. The code follows in later
+  pull requests.
+
+## [0.7.2-ea] - 2026-12-14 – Standalone destination consultant page (PR [#27](https://github.com/Masaomi114/TAOAS/pull/27))
+
+### Fixed
+
+- Gave the destination AI travel consultant its own page at `/destination` with
+  a **Destination** link in the top navigation bar; "Continue to trip details"
+  opens `/trips/new` with the confirmed consultation results filled in.
+
+## [0.7.1-ea] - 2026-12-14 – Self-service sign-up & removal of `FAKE_AUTH` (PR [#26](https://github.com/Masaomi114/TAOAS/pull/26))
+
+### Added
+
+- Sign-up: a two-step Material 3 `/register` page (email, then password twice)
+  and `POST /api/users/register`. Only the email format is checked; no email
+  is sent. New accounts are signed in at once and are never admins.
+- Built-in team accounts expanded with Jin Leyan (`jinleyan@student.usm.my`,
+  non-admin) and `ADMIN_EMAILS` expanded to include Ji Tianjiao, Lin Huajian,
+  Lin Genping and `test@taoas.local`.
+
+### Removed
+
+- `FAKE_AUTH`: there is no way to skip signing in. An old `FAKE_AUTH` value
+  in `.env` is ignored, and the Windows app no longer writes it.
+
+## [0.7.0-ea] - 2026-12-14 – Password sign-in & per-user data isolation (PR [#25](https://github.com/Masaomi114/TAOAS/pull/25))
 
 ### Added
 
@@ -15,148 +96,161 @@ versions carry a tag after a dash, for example `0.1.0-ea`, shown to people as
   `/logout` with a signed HttpOnly cookie and salted PBKDF2 password hashes.
   Every page needs a signed-in account; each account sees only its own data
   (a test checks this across trips, destination, budget, itinerary and journal).
-  Every start creates the team accounts and the demo account
+  Every start creates the built-in accounts and the demo account
   `test@taoas.local` (password `123456`). Data sources are limited to
-  `ADMIN_EMAILS` (the admins and the demo account).
-- Sign-up: a two-step Material 3 `/register` page (email, then password twice)
-  and `POST /api/users/register`. Only the email format is checked; no email
-  is sent. New accounts are signed in at once and are never admins.
-- Destination analysis (M1): an AI travel consultation (DeepSeek, through
-  `app.integrations`) that collects goals and factors in a chat
-  (`POST /api/destination/consult`), suggests factor weights
-  (`/suggest-weights`), recalculates the score after a low-scoring goal is
-  removed (`/consult/recalculate`) and proposes only plans that score higher
-  (`/consult/alternatives`); goals can be edited before the trip is created,
-  and `/translate` shows user text in English or Chinese. The consultant has
-  its own page at `/destination` with a **Destination** link in the navigation
-  bar; "Continue to trip details" opens `/trips/new` with the results filled
-  in. Weather, news and the factor scores other than natural attractions and
-  cultural sites are still example data.
-- Travel journal (M4): one journal per trip with posts that need a place
-  (suggested from the trip's itinerary), editing and deletion; up to 9
-  photos per post (JPEG, PNG or WebP, at most 5 MB each, stored as WebP);
-  AI-written social media captions (DeepSeek) with undo and editable copy
-  text; revocable public share links with a read-only shared page
-  (`/api/journal/shared/{code}`) and share status; and a ZIP download of a
-  post's photos. Migrations `0004_journal_create_posts`,
-  `0005_journal_create_photos` and `0006_journal_share_snapshots`.
-- Curated M3 attraction supplements across Malaysia (`CURATED_ATTRACTIONS_BY_REGION`
-  and an expanded 100-place `PENANG_ATTRACTIONS` focused on Penang Island in
-  `app/itinerary/catalog_data.py`, growing the nationwide catalog from 244 to
-  435 places) plus additional island, Penang district, city and federal-territory
-  aliases: fills missing landmarks and local stops across Penang Island (George
-  Town heritage sites, clan houses, temples, interactive museums, hawker streets,
-  Gurney/Pulau Tikus, Tanjung Bungah, Batu Ferringhi, Teluk Bahang, Air Itam,
-  Gelugor/USM, Balik Pulau and Batu Maung) as well as Batu Caves, Kuala Selangor,
-  Port Dickson, Seremban, Cameron Highlands, Tioman Island, Fraser's Hill, Taman
-  Negara, Redang, Perhentian, Semporna, Kundasang, Labuan, Perlis, Desaru, Mersing,
-  Langkawi, Pangkor, Taiping, Kuching, Miri, Bintulu and Mulu so every supported
-  sub-destination offers at least 5 local attractions with its own provenance.
-- Nationwide M3 catalog reviewed state by state: private palaces, closed or
-  doubtful places and remote expedition peaks are left out, some types and one
-  name are corrected (`REVIEW_*` tables in `scripts/build_malaysia_catalog.py`,
-  listed in `backend/docs/m3-catalog-review.md`); places that OSM marks as
-  disused are dropped and one-digit opening hours such as `9:00` are read.
-- `test-oracle.cmd` runs the Oracle acceptance test with one password prompt:
-  it starts stopped Oracle XE services, waits until TAOAS_TEST can log in and
-  uses a private pytest temporary folder.
-- Oracle 11g Thick-mode support, portable storage types and sequence-backed
-  keys for the three existing tables; Oracle setup, seed and acceptance-test helpers.
-- `start-dev.cmd` starts migrations, FastAPI and Vite in one console with a
-  prompted development password.
-- Separate target API contracts in `backend/contracts/v1/`, target Pydantic
-  models, reproducible target OpenAPI and frontend types, and schema tests.
-  Business persistence, photo storage, anonymous sharing and real login remain pending.
-- Itinerary (M3) phase 1 on the v1 contract: curated Penang attraction catalog
+  `ADMIN_EMAILS`.
+- Updated the Windows app CI smoke test to verify unauthenticated `401`
+  responses and sign in before calling protected endpoints.
+
+## [0.6.0-ea] - 2026-12-14 – Module 3 itinerary planning & nationwide Malaysia catalog (PR [#24](https://github.com/Masaomi114/TAOAS/pull/24))
+
+### Added
+
+- Itinerary (M3) on the v1 contract: curated Penang attraction catalog
   (`GET /api/itinerary/attractions`), priority-based generation with locked
   items, saved immutable versions with `expected_version` checks, PATCH edits,
-  staleness detection and migration `0007_itinerary_create_snapshot`.
-  Phase 2 adds paginated version history (`GET /{trip_id}/versions`),
+  staleness detection, paginated version history (`GET /{trip_id}/versions`),
   read-only historical versions (`GET /{trip_id}/versions/{version}`),
-  `resolve_item_reference()` for journal links, and an itinerary page with an
+  `resolve_item_reference()` for journal links, an itinerary page with an
   attraction picker, priority and day-window options, lock/move editing and
-  version history.
-  An optional `overflow` request field (`"keep"` by default, unchanged
-  behaviour) can be set to `"unschedule"`: chosen attractions that do not fit
-  the 4-visits-a-day limit are then left out by lowest priority and listed in
-  the version's new `unscheduled` list, shown on the itinerary page.
+  version history, optional `overflow: "unschedule"` with saved `unscheduled`
+  lists, and migration `0007_itinerary_create_snapshot`.
 - Itinerary manual edits: `POST /api/itinerary/{trip_id}/items` adds one
   catalog attraction as a locked visit (exact time or best free slot) and
   `DELETE /api/itinerary/{trip_id}/items/{item_id}` removes a visit; both save
-  a new version. Every version now says how it was made (`change_kind`:
-  generated, item_updated, item_added, item_removed), also in the version
-  history. The itinerary page has "Add a place" and a confirmed "Remove".
-- Nationwide M3 attraction catalog: `scripts/build_malaysia_catalog.py`
-  builds `app/itinerary/catalog_malaysia.py` for every state and federal
-  territory except Penang from OpenStreetMap (ODbL) and Wikidata (CC0), with a
-  review list in `backend/docs/m3-catalog-review.md`; downloads are resumable
-  and rotate between public Overpass mirrors, and `--from-pbf` reads a
-  Geofabrik extract when Overpass is down (250 places from the 2026-12-06
-  extract). Destination names now cover
-  states, federal territories, cities, islands and highlands (English and
-  Malay names); a city offers its nearby attractions.
-- Per-attraction reminders from OpenStreetMap tags (fee, wheelchair, place of
-  worship, beach, peak, waterfall, heritage) next to the kind-of-place
-  guidance; the new optional `reminder_notes` field gives each reminder's
-  source.
-- The opt-in Oracle live test (`scripts.oracle_setup test`) now also runs the
-  M3 itinerary flow: generate, conflicts, the unscheduled list, edits, version
-  history, staleness and cascade delete.
-- `scripts/import_osm_attractions.py`: an offline helper that compares the
-  M3 Penang catalog with OpenStreetMap (Overpass API) and writes a review
-  report; it never changes the catalog itself.
-- openrouteservice route provider (API key from the Data Sources page or
-  `ROUTES_API_KEY`), using HeiGIT's `api.heigit.org/openrouteservice` address
-  (the old `api.openrouteservice.org` was shut down in November 2026).
-- `test-ors.cmd` runs an opt-in live openrouteservice test with one hidden key
-  prompt: real routes for three travel modes and a generated Penang itinerary.
-
-### Changed
-
-- Backend feature development and acceptance now target Oracle 11g only:
-  `TAOAS_DEV` for development and `TAOAS_TEST` for integration tests. MySQL
-  adaptation is cancelled; SQLite/PostgreSQL remain legacy regression coverage.
-- Development, migration, demo and database-design documentation now distinguish
-  the running stub APIs, target contracts and historical v0.1.0 EA packaging.
-- Date fields show and read dates as day/month/year in English and
-  year/month/day in Chinese.
-- The README now shows each module's status on `dev` next to its v0.1.0 EA
-  status (itinerary and journal complete, destination partly real, budget
-  unchanged).
-- The frontend is moving from the Apple HIG look to Material Design 3 (seed
-  colour sunset orange `#8B5000`, Roboto Flex, adaptive navigation). The
-  [Material 3 design guide](frontend/docs/md3-design.md) and a
-  [visual preview](frontend/docs/md3-preview.html) describe the decisions, the
-  ten-step migration and the token and component mapping; `AGENTS.md`, the
-  READMEs and the demo checklist now point to it. The code follows in later
-  pull requests.
+  a new version with `change_kind` (`generated`, `item_updated`, `item_added`,
+  `item_removed`).
+- Nationwide M3 attraction catalog & curated supplements:
+  `scripts/build_malaysia_catalog.py` builds `app/itinerary/catalog_malaysia.py`
+  from OpenStreetMap (ODbL) and Wikidata (CC0) with a state-by-state human
+  review list (`backend/docs/m3-catalog-review.md`), resumable Overpass/PBF
+  extraction and per-attraction OSM reminders (`reminder_notes`), combined with
+  an expanded 100-place Penang Island catalog and 108 regional supplements
+  (`CURATED_ATTRACTIONS_BY_REGION` in `app/itinerary/catalog_data.py`) to cover
+  435 attractions across 95 Malaysian destination names (English and Malay),
+  plus `scripts/import_osm_attractions.py`.
+- openrouteservice route provider (`api.heigit.org/openrouteservice`, API key
+  from Data Sources or `ROUTES_API_KEY`), `test-ors.cmd` for opt-in live route
+  testing, and `test-oracle.cmd` + extended `scripts.oracle_setup test`
+  covering the M3 itinerary flow on `TAOAS_TEST`.
 
 ### Fixed
 
-- `get_trip_snapshot_for_user()` now accepts every destination the itinerary
-  catalog understands (95 Malaysian states, territories, cities, islands and
-  highlands, e.g. Melaka, Ipoh, Cameron Highlands, Miri, Labuan), not only the
-  first six, and reads "Melaka, Malaysia" like "Melaka". A test keeps the trips
-  timezone table and the itinerary catalog in step.
-- Every module now accepts the same destinations: trips publishes
-  `is_supported_destination()`, and destination analysis uses it instead of its
-  own six-city list. Destination analysis scores `natural_attractions` and
-  `cultural_sites` from the itinerary attraction catalog (new public
-  `app.itinerary.service.list_destination_attractions()`) instead of fixed
-  example numbers. The itinerary module now takes its trip snapshot from
-  `get_trip_snapshot_for_user()`; the temporary `trip_input.py` adapter is gone.
-- M3 conflicts now include `outside_day_window`: a visit that starts before or
-  ends after the version's planned day (`day_start_time`-`day_end_time`) is
-  reported. Before, an attraction kept with overflow "keep" that did not fit
-  could be placed in the evening (e.g. 18:56-19:56 for an 18:00 day end)
-  without any warning. The `Conflict.type` enum gains this value.
+- `get_trip_snapshot_for_user()` and the new `is_supported_destination()` now
+  accept all 95 Malaysian destination names understood by the itinerary catalog
+  (including `"Melaka, Malaysia"`), shared across trips, destination analysis
+  and itinerary; destination analysis scores `natural_attractions` and
+  `cultural_sites` from `app.itinerary.service.list_destination_attractions()`,
+  and itinerary drops the temporary `trip_input.py` adapter.
+- M3 conflicts now include `outside_day_window` when a visit starts before
+  `day_start_time` or ends after `day_end_time`.
 
-### Removed
+## [0.5.1-ea] - 2026-12-14 – Journal photos, AI captions & revocable share snapshots (PR [#22](https://github.com/Masaomi114/TAOAS/pull/22))
 
-- `FAKE_AUTH`: there is no way to skip signing in. An old `FAKE_AUTH` value
-  in `.env` is ignored, and the Windows app no longer writes it.
+### Added
 
-## [0.1.0-ea] – v0.1.0 EA (Early Access)
+- Journal photos (`0005_journal_create_photos`): up to 9 photos per post (JPEG,
+  PNG or WebP, at most 5 MB and 24 MP each, stripped of metadata and stored as
+  display-sized WebP), cover-first gallery reordering, and single-post ZIP
+  photo downloads (`GET /api/journal/entries/{entry_id}/photos.zip`).
+- AI-written social media captions (`POST /api/journal/trip/{trip_id}/caption`,
+  powered by DeepSeek through `app.integrations`) with undo and editable copy
+  text.
+- Revocable single-post public share snapshots (`0006_journal_share_snapshots`,
+  `GET`/`POST`/`DELETE /api/journal/entries/{entry_id}/share-link` and public
+  read-only `/api/journal/shared/{code}`), omitting private `notes` and keeping
+  published snapshots isolated from later post edits.
+
+## [0.5.0-ea] - 2026-12-14 – Persisted travel journal basics (PR [#21](https://github.com/Masaomi114/TAOAS/pull/21))
+
+### Added
+
+- Persisted travel journals (`0004_journal_create_posts`: `journal_book`,
+  `journal_entry`): one journal per trip (auto-created on first post in the UI,
+  409 on duplicate `POST /api/journal`), posts tied to a place (suggested from
+  the trip's itinerary), editing, consecutive reordering and confirmed deletion.
+
+## [0.4.0-ea] - 2026-12-13 – Module 1 destination analysis & AI consultant (PR [#20](https://github.com/Masaomi114/TAOAS/pull/20))
+
+### Added
+
+- Destination analysis (M1): an AI travel consultation (DeepSeek, through
+  `app.integrations`) that collects goals and factors in a chat
+  (`POST /api/destination/consult`), exposes the factor catalog
+  (`GET /api/destination/factors`), suggests factor weights
+  (`/suggest-weights`), recalculates the score after a low-scoring goal is
+  removed (`/consult/recalculate`), proposes only plans that score higher
+  (`/consult/alternatives`), lets goals be edited before the trip is created,
+  and translates displayed user text in English or Chinese (`/translate`).
+- Live consultation evidence & shared snapshot helpers: keyless `gdelt`
+  (GDELT DOC API) and `us-travel-advisories` (U.S. Department of State Travel
+  Advisories) news providers selectable on Data Sources, Open-Meteo historical
+  same-season climate normals (`get_climate_normals`) marked `is_estimate: true`
+  beyond the 14-day forecast window, and
+  `app.trips.service.get_trip_snapshot_for_user()`. When enabled on Data
+  Sources, `/consult` uses these live providers; saved-trip `/analyze` and
+  `/{trip_id}/summary` still return example weather and news.
+
+## [0.3.4-ea] - 2026-12-13 – Localized date field format (PR [#19](https://github.com/Masaomi114/TAOAS/pull/19))
+
+### Changed
+
+- Date fields show and read dates as day/month/year in English and
+  year/month/day in Chinese.
+
+## [0.3.3-ea] - 2026-12-05 – Contributor rules clarification (PR [#18](https://github.com/Masaomi114/TAOAS/pull/18))
+
+### Changed
+
+- Clarified Oracle 11g live acceptance requirements, cross-module trip access
+  boundaries and OpenAPI / TypeScript regeneration commands in `AGENTS.md`.
+
+## [0.3.2-ea] - 2026-11-14 – Repository documentation & branch audit (PR [#17](https://github.com/Masaomi114/TAOAS/pull/17))
+
+### Changed
+
+- Development, migration, demo and database-design documentation aligned to
+  distinguish the running stub APIs, v1 target contracts and historical
+  v0.1.0 EA packaging, recorded with merged-branch cleanup evidence in
+  [docs/documentation-audit.md](docs/documentation-audit.md).
+
+## [0.3.1-ea] - 2026-11-14 – Oracle 11g sole database policy (PR [#16](https://github.com/Masaomi114/TAOAS/pull/16))
+
+### Changed
+
+- Backend feature development and acceptance standardized on Oracle 11g only
+  (`TAOAS_DEV` for development and `TAOAS_TEST` for integration tests); MySQL
+  adaptation cancelled, while SQLite/PostgreSQL remain legacy regression
+  coverage.
+
+## [0.3.0-ea] - 2026-11-14 – Target API contracts v1 (PR [#15](https://github.com/Masaomi114/TAOAS/pull/15))
+
+### Added
+
+- Separate target API contracts in `backend/contracts/v1/`, target Pydantic
+  snapshot models, reproducible target OpenAPI (`scripts/export_target_openapi.py`)
+  and frontend types (`src/api/target-schema.d.ts`), and contract safety tests.
+
+## [0.2.1-ea] - 2026-11-09 – Sync Oracle support into `dev` (PR [#14](https://github.com/Masaomi114/TAOAS/pull/14))
+
+### Changed
+
+- Synchronized the Oracle 11g Thick-mode support merged on `main` back into
+  `dev`.
+
+## [0.2.0-ea] - 2026-11-09 – Oracle 11g Thick-mode support & dev launcher (PR [#13](https://github.com/Masaomi114/TAOAS/pull/13))
+
+### Added
+
+- Oracle 11g Thick-mode support (`python-oracledb==3.4.2`), portable storage
+  types (`PortableJSON`, `PortableBoolean`, `PortableDateTime`, `OracleText`,
+  `indexed_text`), explicit NCLOB binding (`ORA-24816` prevention) and
+  sequence-backed keys for `user_account`, `trip_plan` and `datasource_setting`;
+  Oracle setup, seed and acceptance-test helpers (`scripts.oracle_setup`).
+- `start-dev.cmd` starts migrations, FastAPI and Vite in one console with a
+  prompted development password.
+
+## [0.1.0-ea] - 2026-10-30 – v0.1.0 EA (Early Access) (PR [#12](https://github.com/Masaomi114/TAOAS/pull/12))
 
 The "foundation" milestone. **EA (Early Access) means the foundation is
 ready, but the module features are still stubs**: the destination, budget,
@@ -182,13 +276,6 @@ the draft contracts, while their real logic is being built by the module owners.
 - **Windows in CI**: "Backend tests" and "Frontend checks" run on Ubuntu and
   Windows. The new "Windows app" workflow builds the zip, smoke-tests
   `TAOAS.exe` and attaches the zip to published GitHub releases.
-- Foundation already on `dev` before this release: temporary fake
-  authentication, users, the shared trips API, API contracts v1 (draft,
-  under team review) and stub endpoints for the four modules, SQLite foreign-key enforcement and
-  migration-chain tests, the frontend skeleton with its design system and
-  light/dark mode, the integrations layer (Open-Meteo weather and geocoding,
-  mock news and routes), the Data Sources settings page and the
-  [database design draft](backend/docs/database-design.md) for module owners.
 - `.gitattributes` (`* text=auto`) so line endings stay consistent between
   Windows and other systems.
 - Documentation: [release notes](docs/releases/v0.1.0-ea.md),
@@ -209,5 +296,38 @@ the draft contracts, while their real logic is being built by the module owners.
 - The Windows app is not code-signed, so SmartScreen may warn on first start
   ("More info", then "Run anyway").
 
-[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/v0.1.0-ea...dev
+## Pre-0.1.0-ea foundation PR versions (`0.0.1-ea` – `0.0.10-ea`)
+
+The ten merged Pull Requests on `dev` that built the `0.1.0-ea` foundation
+(full details in [Versions.md](Versions.md)):
+
+- **`0.0.10-ea`** (2026-10-30, PR [#11](https://github.com/Masaomi114/TAOAS/pull/11), `b8652ca`): Draft database design guide (`backend/docs/database-design.md`) for module owners.
+- **`0.0.9-ea`** (2026-10-30, PR [#10](https://github.com/Masaomi114/TAOAS/pull/10), `038c3b4`): External integrations layer (Open-Meteo weather & geocoding, 30-min cache), `datasource_setting` table (`0003`) with Fernet key encryption, and the `/settings/data-sources` page.
+- **`0.0.8-ea`** (2026-10-30, PR [#9](https://github.com/Masaomi114/TAOAS/pull/9), `c1df929`): SQLite foreign-key enforcement and single-head Alembic migration-chain tests.
+- **`0.0.7-ea`** (2026-10-30, PR [#8](https://github.com/Masaomi114/TAOAS/pull/8), `09fcbbc`): React + TypeScript + Vite frontend skeleton, light/dark design tokens, `/design` gallery and module page shells.
+- **`0.0.6-ea`** (2026-10-30, PR [#6](https://github.com/Masaomi114/TAOAS/pull/6), `4dea0c4`): Draft running API contracts (`backend/contracts/*.md`, `openapi.json`) and working stub endpoints for M1–M4.
+- **`0.0.5-ea`** (2026-10-30, PR [#4](https://github.com/Masaomi114/TAOAS/pull/4), `7f11a2a`): Shared `/api/trips` CRUD API, `trip_plan` table (`0002`), ownership checks and `get_trip_for_user()`.
+- **`0.0.4-ea`** (2026-10-30, PR [#5](https://github.com/Masaomi114/TAOAS/pull/5), `4086e1f`): Clarified team-enforced `main` branch protection wording in `AGENTS.md`.
+- **`0.0.3-ea`** (2026-10-29, PR [#3](https://github.com/Masaomi114/TAOAS/pull/3), `d8af1c1`): Added `main` branch protection rules to `AGENTS.md`.
+- **`0.0.2-ea`** (2026-10-29, PR [#2](https://github.com/Masaomi114/TAOAS/pull/2), `d7335d4`): Temporary fake authentication (`FAKE_AUTH`), `user_account` table (`0001`), `GET /api/users/me` and PostgreSQL CI coverage.
+- **`0.0.1-ea`** (2026-10-29, PR [#1](https://github.com/Masaomi114/TAOAS/pull/1), `b0d4f5a` & initial commit `2398517`): FastAPI backend skeleton and `AGENTS.md` Git workflow rules.
+
+[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/dev...HEAD
+[0.7.5-ea]: https://github.com/Masaomi114/TAOAS/compare/e70d01b...dev
+[0.7.4-ea]: https://github.com/Masaomi114/TAOAS/compare/a6fae18...e70d01b
+[0.7.3-ea]: https://github.com/Masaomi114/TAOAS/compare/fc1c429...a6fae18
+[0.7.2-ea]: https://github.com/Masaomi114/TAOAS/compare/608d1ef...fc1c429
+[0.7.1-ea]: https://github.com/Masaomi114/TAOAS/compare/e2516bd...608d1ef
+[0.7.0-ea]: https://github.com/Masaomi114/TAOAS/compare/49a548f...e2516bd
+[0.6.0-ea]: https://github.com/Masaomi114/TAOAS/compare/11eb5b5...49a548f
+[0.5.1-ea]: https://github.com/Masaomi114/TAOAS/compare/3fa8358...11eb5b5
+[0.5.0-ea]: https://github.com/Masaomi114/TAOAS/compare/b34bf3b...3fa8358
+[0.4.0-ea]: https://github.com/Masaomi114/TAOAS/compare/67126fc...b34bf3b
+[0.3.4-ea]: https://github.com/Masaomi114/TAOAS/compare/9699d86...67126fc
+[0.3.3-ea]: https://github.com/Masaomi114/TAOAS/compare/b119026...9699d86
+[0.3.2-ea]: https://github.com/Masaomi114/TAOAS/compare/1150c6c...b119026
+[0.3.1-ea]: https://github.com/Masaomi114/TAOAS/compare/5c11be9...1150c6c
+[0.3.0-ea]: https://github.com/Masaomi114/TAOAS/compare/758f475...5c11be9
+[0.2.1-ea]: https://github.com/Masaomi114/TAOAS/compare/6766d53...758f475
+[0.2.0-ea]: https://github.com/Masaomi114/TAOAS/compare/v0.1.0-ea...6766d53
 [0.1.0-ea]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.1.0-ea

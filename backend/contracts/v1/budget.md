@@ -20,16 +20,16 @@
 - `/api/budget` 只管理预算估算；共享行程资料只由 `/api/trips` 提供。
 - 除 `GET /api/budget/ping` 外均使用 `Depends(get_current_user)`。未登录返回
   401，不能因为传入某个 `trip_id` 就访问结果。
-- 路由先通过 trips 公开服务检查归属。目标 POST 使用
+- 路由先通过 trips 公开服务检查归属。目标 POST 使用已发布的
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 获取包含已解析
-  timezone 的统一输入快照；该服务尚未实现。既有
-  `get_trip_for_user(session, trip_id, user_id)` 仍是当前运行入口。
+  timezone 的统一输入快照。既有
+  `get_trip_for_user(session, trip_id, user_id)` 仍是当前示例运行入口。
   行程不存在或不属于当前用户均返回 404 `{"detail":"Trip not found"}`。
 - 估算详情必须同时匹配已授权的 `trip_id` 和 `estimate_id`。不能通过遍历估算 ID
   读取其他行程或用户的快照。
 - `budget_` 表为模块私有，其他模块不能导入 `app.budget.models` 或查询其表。
   所有外部报价只能通过 `app.integrations` 获取，不能直接请求第三方接口。
-- 现有 integrations 只有天气、地理编码、新闻和路线，**没有交通票价、酒店价格
+- 现有 integrations 只有天气、地理编码、新闻、路线和语言模型，**没有交通票价、酒店价格
   或汇率提供器**。路线时长不是票价。真实价格提供器未接入且用户未输入价格时，
   按 unavailable 返回，不能用 Stub 固定价补全。
 

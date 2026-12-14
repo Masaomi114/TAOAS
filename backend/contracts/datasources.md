@@ -73,7 +73,10 @@ changed.
 - Changing the provider or key resets `last_test`.
 - `POST /test` sends one small request through the current provider, bypassing
   the cache: weather = tomorrow's forecast for George Town, Penang (5.4141,
-  100.3288); geocoding = `"Penang"`; news and routes = their mock call. A failing
+  100.3288); geocoding = `"Penang"`; news = `"Penang, Malaysia"` over the next
+  7 days (through `mock`, `gdelt` or `us-travel-advisories`); routes = driving
+  from George Town to Penang International Airport (through `mock` or
+  `openrouteservice`). A failing
   provider returns 200 with `ok: false` and a readable `message`, never a 500.
   The result is stored and shown as `last_test`.
 

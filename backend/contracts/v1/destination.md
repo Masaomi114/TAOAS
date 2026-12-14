@@ -1,6 +1,6 @@
 # M1 目的地分析 API 契约 v1
 
-> 状态：待业务实现。当前示例服务见 `../destination.md` 和运行 OpenAPI。
+> 状态：`/factors` 与 `/suggest-weights` 已实现，无状态 AI 咨询（`/consult*`、`/translate`）已在运行契约上线；已保存行程的分析快照持久化与历史分页仍待实现。当前运行服务见 `../destination.md` 和运行 OpenAPI。
 > 目标 DTO 定义于 `app/destination/schemas.py`，由独立目标 OpenAPI 导出。
 
 本契约覆盖目的地权重、评分、逐日天气、新闻、历史和替代推荐。预算计价规则属于 M2，
@@ -9,10 +9,10 @@
 ## 1. 模块边界与权限
 
 - M1 拥有分析、因子、逐日天气、新闻、候选目录及推荐比较；未来私有表使用 `dest_` 前缀。
-- 目标输入通过 `/api/trips` 或将来发布的
+- 目标输入通过 `/api/trips` 或已发布的
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 取得。
   返回 `TripInputSnapshot | None`；None 表示不存在或无权访问。
-  现有示例服务使用 `get_trip_for_user(...)->TripRead | None`；目标快照函数尚未实现。
+  现有已保存行程的运行端点仍使用 `get_trip_for_user(...) -> TripRead | None`，切换到持久化快照时接入 `get_trip_snapshot_for_user`。
 - 模块不导入其他模块的 `models.py`，不查询其他模块的表；可导入其公开 schema。
 - 天气、地理编码、新闻等外部请求只经过 `app.integrations.registry`。API key 不进入业务请求、响应或日志。
 - 全部业务接口使用 `Depends(get_current_user)`；`GET /api/destination/ping` 继续公开。

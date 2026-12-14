@@ -1,5 +1,8 @@
 # 仓库文档与分支审计（2026-11-14）
 
+> [!NOTE]
+> **历史审计归档（基线：`1150c6c`，2026-11-14）**：本文保留当次文档核对与已合并分支清理的原始记录，不随后续功能开发回写。文中第 40–46 行列出的“当时尚未实现项”（如行程与日志持久化、`get_trip_snapshot_for_user`、真实密码登录与注册、新闻/路线/语言模型数据源以及 `0004`–`0007` 迁移）此后已在 `dev` 分支陆续落地；最新进度请以根 [README.md](../README.md)、[CHANGELOG.md](../CHANGELOG.md) 和 [数据库设计指南](../backend/docs/database-design.md) 为准。
+
 审计基线：`origin/dev` 的 `1150c6c7febcdc0feb43b93f2f889950ea12535c`。
 范围：当时 Git 跟踪的全部 26 份 Markdown、打包用户说明
 `packaging/README-FIRST.txt`，以及依赖清单、两套 OpenAPI、生成类型和 CI 配置。

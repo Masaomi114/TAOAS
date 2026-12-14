@@ -93,8 +93,8 @@ npm run build         # type check and production build
 All three must pass before you open a pull request; GitHub runs them too
 ("Frontend checks", on Ubuntu and Windows).
 
-The app version shown in the account menu ("TAOAS v0.1.0 EA") comes from
-`version` in `package.json` (`0.1.0-ea`), read by `vite.config.ts` at build
+The app version shown in the account menu ("TAOAS v0.7.5 EA") comes from
+`version` in `package.json` (`0.7.5-ea`), read by `vite.config.ts` at build
 time and formatted by `src/lib/version.ts`. It must match the backend's
 version in `backend/app/__init__.py`; a backend test checks this.
 
@@ -145,18 +145,21 @@ characters). See "Setting up data sources" in [the backend guide](../backend/REA
 src/
   api/client.ts        the ONLY place that calls fetch (apiGet, apiPost, ...)
   api/useApi.ts        load data in a page with loading and error states
-  api/schema.d.ts      generated types — do not edit
-  styles/tokens.css    all colours, sizes, spacing, shapes and motion (Material 3: --md-sys-*)
-  styles/global.css    base styles and text-style classes (.md-title-large, ...)
+  api/schema.d.ts      generated runtime types — do not edit
+  api/target-schema.d.ts generated target v1 types — do not edit
+  styles/tokens.css    all colours, sizes, spacing, shapes and motion (Material 3 --md-sys-* lands in PR 1)
+  styles/global.css    base styles and text-style classes (.md-title-large, ... land in PR 1)
   theme/               light / dark mode
-  components/          shared Material 3 components (FilledButton, ListItem, TopAppBar, ...)
+  components/          shared UI components (Material 3 FilledButton, ListItem, TopAppBar, ... land in PR 2–3)
   lib/format.ts        date, time, money and number formatting
-  pages/               shared pages (My Trips, New Trip, trip page, Data Sources, /design)
-  modules/destination/ M1 — Destination page
+  pages/               shared pages (Sign in, Sign up, My Trips, New Trip, trip page, Data Sources, /design)
+  modules/destination/ M1 — standalone /destination AI consultant & trip Destination tab
   modules/budget/      M2 — Budget page
   modules/itinerary/   M3 — Itinerary page
   modules/journal/     M4 — Journal page
 ```
+
+> **MD3 migration status:** PR 0 (`docs/md3-design.md`) is merged; PR 1 (`--md-sys-*` tokens in `tokens.css`) and PR 2–3 (renamed MD3 components in `src/components/index.ts`) are next in the [migration timeline](docs/md3-design.md#3-迁移时间线与状态). Until PR 1–2 merge, `tokens.css` and `src/components/index.ts` still export the pre-migration token and component names; switch to the MD3 names below as soon as those PRs land.
 
 `src/api`, `src/styles`, `src/theme`, `src/components`, `src/lib`,
 `src/pages` and `App.tsx` belong to the integration lead. Your folder in
@@ -165,7 +168,9 @@ src/
 ## 9. How to build your module page
 
 Your page is `src/modules/<module>/<Module>Page.tsx`. It already loads data
-from your module's stub endpoints and shows it with the shared components —
+from your module's backend endpoints (real persisted APIs for itinerary and
+journal, AI consultation and catalog scoring for destination, and stub default
+prices with real totals for budget) and shows it with the shared components —
 start from it.
 
 1. **Get the trip.** `const trip = useCurrentTrip()` gives you the trip the

@@ -94,8 +94,10 @@ requests, pushes to `feature/release-*` branches, manual runs
 
 1. builds the zip with `build_windows.ps1`;
 2. unzips it and starts `TAOAS.exe --no-browser --port 8765` with a temporary
-   `LOCALAPPDATA`, then checks `/health` (version), `/` and `/trips`
-   (index.html), `/api/users/me`, `/api/datasources` and the data folder;
+   `LOCALAPPDATA`, checks `/health` (version) and `/` and `/trips`
+   (index.html), verifies that unauthenticated `/api/users/me` returns 401,
+   signs in as `test@taoas.local` (`POST /api/users/login`) and checks
+   `/api/users/me`, `/api/datasources` and the data folder;
 3. uploads the zip as a workflow artifact (download it from the run's page);
 4. only when a release is **published**: attaches the zip to that release
    with `gh release upload` and the workflow's `GITHUB_TOKEN`. The release

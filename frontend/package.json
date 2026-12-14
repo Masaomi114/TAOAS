@@ -1,7 +1,7 @@
 {
   "name": "taoas-frontend",
   "private": true,
-  "version": "0.1.0-ea",
+  "version": "0.7.5-ea",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -577,11 +577,29 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove one visit and save a new version */
+        delete: operations["delete_api_itinerary_trip_id_items_item_id"];
         options?: never;
         head?: never;
         /** Save an itinerary edit with version checking */
         patch: operations["patch_api_itinerary_trip_id_items_item_id"];
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add one catalog attraction as a locked visit and save a new version */
+        post: operations["post_api_itinerary_trip_id_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/itinerary/{trip_id}/versions": {
@@ -1827,9 +1845,37 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.1.0-ea
+             * @default 0.7.5-ea
              */
             version: string;
+        };
+        /**
+         * ItemSnapshotCreate
+         * @description Add one catalog attraction to the current snapshot as a locked visit.
+         *
+         *     Without day the service picks the best free slot on any trip day; with
+         *     day only, the best slot on that day. start_time needs a day.
+         */
+        ItemSnapshotCreate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Attraction Id */
+            attraction_id: string;
+            /**
+             * Day
+             * @default null
+             */
+            day: string | null;
+            /**
+             * Start Time
+             * @default null
+             */
+            start_time: string | null;
+            /**
+             * User Priority
+             * @default null
+             */
+            user_priority: number | null;
         };
         /**
          * ItemSnapshotUpdate
@@ -3479,6 +3525,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContractValidationError"];
                 };
             };
+            /** @description See the module contract for HTTP 503 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
         };
     };
     post_api_destination_analyze: {
@@ -4209,6 +4264,67 @@ export interface operations {
             };
         };
     };
+    delete_api_itinerary_trip_id_items_item_id: {
+        parameters: {
+            query: {
+                expected_version: number;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
     patch_api_itinerary_trip_id_items_item_id: {
         parameters: {
             query?: never;
@@ -4222,6 +4338,68 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ItemSnapshotUpdate"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_itinerary_trip_id_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSnapshotCreate"];
             };
         };
         responses: {

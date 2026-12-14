@@ -37,7 +37,8 @@ def test_display_versions(version: str, short: str, full: str) -> None:
 def test_banner_shows_name_version_url_folder_and_how_to_stop(tmp_path: Path) -> None:
     """The start-up text has everything a demo presenter needs."""
     banner = launcher.format_banner("http://127.0.0.1:8001", tmp_path)
-    assert "TAOAS v0.1.0 EA (Early Access)" in banner
+    assert f"TAOAS {launcher.format_full_version(launcher.__version__)}" in banner
+    assert "TAOAS v0.7.5 EA (Early Access)" in banner
     assert "http://127.0.0.1:8001" in banner
     assert str(tmp_path) in banner
     assert "Close this window to stop TAOAS" in banner

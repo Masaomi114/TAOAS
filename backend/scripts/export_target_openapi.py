@@ -45,6 +45,7 @@ from app.destination.schemas import (  # noqa: E402
 from app.itinerary.schemas import (  # noqa: E402
     AttractionPage,
     GenerateSnapshotRequest,
+    ItemSnapshotCreate,
     ItemSnapshotUpdate,
     ItinerarySnapshot,
     ItineraryVersionPage,
@@ -264,7 +265,10 @@ def build_target_openapi() -> dict[str, Any]:
             operation["x-implementation-status"] = "implemented"
             operation["x-authentication"] = (
                 "require_admin" if path.startswith("/api/datasources") else
-                "public" if path == "/health" or path.endswith("/ping") else "get_current_user"
+                "public"
+                if path in {"/health", "/api/users/login", "/api/users/register", "/api/users/logout"}
+                or path.endswith("/ping")
+                else "get_current_user"
             )
 
     # Infrastructure also needs the documented errors, even when its runtime
@@ -305,8 +309,8 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "PATCH", "/api/trips/{trip_id}", "Update only supplied trip fields", TripContractRead, request_model=TripContractUpdate, errors=(404, 422))
     add_operation(document, "DELETE", "/api/trips/{trip_id}", "Delete a trip and invalidate its owned resources", status_code=204)
 
-    add_operation(document, "GET", "/api/destination/factors", "List supported scoring factors", FactorCatalog, errors=())
-    add_operation(document, "POST", "/api/destination/suggest-weights", "Suggest editable factor weights", SuggestWeightsResponse, request_model=SuggestWeightsRequest, errors=(422,))
+    add_operation(document, "GET", "/api/destination/factors", "List supported scoring factors", FactorCatalog, errors=(), implementation_status="implemented")
+    add_operation(document, "POST", "/api/destination/suggest-weights", "Suggest editable factor weights", SuggestWeightsResponse, request_model=SuggestWeightsRequest, errors=(422, 503), implementation_status="implemented")
     add_operation(document, "POST", "/api/destination/analyze", "Save a destination analysis snapshot", AnalysisSnapshot, request_model=AnalysisCreate)
     add_operation(document, "GET", "/api/destination/{trip_id}/analyses", "List saved analyses", AnalysisPage, parameters=pagination_parameters())
     add_operation(document, "GET", "/api/destination/{trip_id}/analyses/{analysis_id}", "Read a historical analysis", AnalysisSnapshot)
@@ -324,6 +328,8 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "POST", "/api/itinerary/generate", "Save a new itinerary version, preserving locked items", ItinerarySnapshot, request_model=GenerateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}", "Read the current saved itinerary", ItinerarySnapshot, implementation_status="implemented")
     add_operation(document, "PATCH", "/api/itinerary/{trip_id}/items/{item_id}", "Save an itinerary edit with version checking", ItinerarySnapshot, request_model=ItemSnapshotUpdate, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "POST", "/api/itinerary/{trip_id}/items", "Add one catalog attraction as a locked visit and save a new version", ItinerarySnapshot, request_model=ItemSnapshotCreate, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "DELETE", "/api/itinerary/{trip_id}/items/{item_id}", "Remove one visit and save a new version", ItinerarySnapshot, parameters=[query_parameter("expected_version", {"type": "integer", "minimum": 1}, required=True)], errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}/versions", "List itinerary versions", ItineraryVersionPage, parameters=pagination_parameters(), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}/versions/{version}", "Read a historical itinerary version", ItinerarySnapshot, implementation_status="implemented")
 
