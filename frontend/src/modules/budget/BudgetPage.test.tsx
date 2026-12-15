@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { BudgetPage } from './BudgetPage'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
@@ -113,7 +114,7 @@ describe('BudgetPage', () => {
 
   it('explains unavailable provider prices and generates a saved snapshot', async () => {
     const user = userEvent.setup()
-    render(<BudgetPage />)
+    render(<MemoryRouter><BudgetPage /></MemoryRouter>)
 
     expect(await screen.findByText('No flight fare provider is configured.')).toBeInTheDocument()
     expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0)
@@ -135,7 +136,7 @@ describe('BudgetPage', () => {
 
   it('refreshes both recommendation sections after category budgets are saved', async () => {
     const user = userEvent.setup()
-    render(<BudgetPage />)
+    render(<MemoryRouter><BudgetPage /></MemoryRouter>)
     await user.click(await screen.findByRole('tab', { name: 'Expense Ledger' }))
     await user.click(await screen.findByRole('button', { name: 'Save budgets' }))
 
