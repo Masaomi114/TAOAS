@@ -363,7 +363,6 @@ def suggest_weights(request_text: str) -> SuggestWeightsResponse:
     response_text = get_language_provider().complete(
         messages,
         response_format="json_object",
-        reasoning_effort="none",
         temperature=0.1,
         max_tokens=900,
     )
@@ -730,7 +729,6 @@ def consult_destination(
     response_text = provider.complete(
         messages,
         response_format="json_object",
-        reasoning_effort="none",
         temperature=0.3,
         max_tokens=1800,
     )
@@ -802,7 +800,6 @@ def consult_destination(
             response_text = provider.complete(
                 evidence_messages,
                 response_format="json_object",
-                reasoning_effort="none",
                 temperature=0.2,
                 max_tokens=1800,
             )
@@ -891,7 +888,6 @@ def translate_destination_display(
             ChatMessage(role="user", content=json.dumps(data.texts, ensure_ascii=False)),
         ],
         response_format="json_object",
-        reasoning_effort="none",
         temperature=0.0,
         max_tokens=min(8000, max(500, len(data.texts) * 160)),
     )
@@ -1328,7 +1324,6 @@ def suggest_consultation_alternatives(
             ChatMessage(role="user", content=json.dumps(user_context, ensure_ascii=False)),
         ],
         response_format="json_object",
-        reasoning_effort="none",
         temperature=0.2,
         max_tokens=12000,
     )
