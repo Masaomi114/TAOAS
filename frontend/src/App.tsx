@@ -13,6 +13,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { TripCreatePage } from './pages/TripCreatePage'
+import { TripDraftProvider } from './pages/TripDraftProvider'
 import { TripDetailPage } from './pages/TripDetailPage'
 import { TripsListPage } from './pages/TripsListPage'
 
@@ -21,8 +22,9 @@ import { TripsListPage } from './pages/TripsListPage'
  * signed-in user (RequireAuth) and renders inside AppShell (top app bar and
  * content area). The signed-in home is the travel assistant.
  *
- * - /destination and /trips/new share AssistantLayout, so a chat and a trip
- *   draft can survive moving between them.
+ * - /destination and /trips/new share TripDraftProvider and AssistantLayout,
+ *   so a trip draft (and later the chat) survives moving between them. The
+ *   provider is per account and is dropped when the user leaves both pages.
  * - The four module pages are nested under a trip; TripDetailPage loads the
  *   trip once and keeps it while the user switches modules.
  */
@@ -34,7 +36,13 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to={HOME_PATH} replace />} />
-          <Route element={<AssistantLayout />}>
+          <Route
+            element={
+              <TripDraftProvider>
+                <AssistantLayout />
+              </TripDraftProvider>
+            }
+          >
             {/* The assistant works before a trip exists, so it has its own page. */}
             <Route path="destination" element={<DestinationChatPage />} />
             <Route path="trips/new" element={<TripCreatePage />} />
