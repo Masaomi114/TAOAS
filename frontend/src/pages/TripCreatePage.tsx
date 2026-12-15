@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CircleAlert } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ApiError, FORM_ERROR_KEY, apiPost, type FieldErrors, type TripCreate, type TripRead } from '../api/client'
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   TextArea,
   TextField,
 } from '../components'
+import { tripCreateReturn } from './tripCreateOrigin'
 import styles from './TripCreatePage.module.css'
 
 /** The form values, all kept as text exactly as the user typed them. */
@@ -112,6 +113,9 @@ function placeFormErrors(fieldErrors: FieldErrors): FieldErrors {
 /** /trips/new — the form to create a trip. */
 export function TripCreatePage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Back and Cancel return to the assistant or to My trips, whichever opened this form.
+  const returnTo = tripCreateReturn(location.state)
   const [values, setValues] = useState<TripFormValues>(EMPTY_FORM)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -152,7 +156,7 @@ export function TripCreatePage() {
 
   return (
     <div className={styles.page}>
-      <LargeTitleHeader title="New Trip" back={{ to: '/trips', label: 'My Trips' }} />
+      <LargeTitleHeader title="New Trip" back={returnTo} />
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {formError && (
@@ -242,7 +246,7 @@ export function TripCreatePage() {
         </GroupedList>
 
         <div className={styles.actions}>
-          <Button variant="plain" onClick={() => navigate('/trips')}>
+          <Button variant="plain" onClick={() => navigate(returnTo.to)}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" loading={isSaving}>

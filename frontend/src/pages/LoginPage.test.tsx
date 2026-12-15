@@ -74,7 +74,7 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Email'), 'test@taoas.local')
     await userEvent.type(screen.getByLabelText('Password'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByText('Landed on /trips')).toBeInTheDocument()
+    expect(await screen.findByText('Landed on /destination')).toBeInTheDocument()
   })
 
   it('asks for missing email and password without calling the backend', async () => {
@@ -109,9 +109,9 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
   })
 
-  it('sends someone already signed in straight on', async () => {
+  it('sends someone already signed in straight to the assistant', async () => {
     stubBackend(200)
     renderLogin()
-    await waitFor(() => expect(screen.getByText('Landed on /trips')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Landed on /destination')).toBeInTheDocument())
   })
 })

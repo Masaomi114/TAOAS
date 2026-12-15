@@ -11,6 +11,7 @@ import {
   LoadingState,
 } from '../components'
 import { formatDateRange, pluralize } from '../lib/format'
+import { newTripState } from './tripCreateOrigin'
 import styles from './TripsListPage.module.css'
 
 /** /trips — the current user's trips, with a button to create a new one. */
@@ -18,7 +19,7 @@ export function TripsListPage() {
   const { data: trips, error, isLoading, reload } = useApi('trips', () => apiGet<TripRead[]>('/api/trips'))
 
   const newTripButton = (
-    <ButtonLink to="/trips/new" variant="primary" icon={Plus}>
+    <ButtonLink to="/trips/new" state={newTripState('trips')} variant="primary" icon={Plus}>
       New Trip
     </ButtonLink>
   )

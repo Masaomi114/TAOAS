@@ -63,9 +63,10 @@ describe('RequireAuth', () => {
 describe('safeNextPath', () => {
   it('keeps paths inside the app and rejects everything else', () => {
     expect(safeNextPath('/trips/3/journal')).toBe('/trips/3/journal')
-    expect(safeNextPath(null)).toBe('/trips')
-    expect(safeNextPath('//evil.example')).toBe('/trips')
-    expect(safeNextPath('https://evil.example')).toBe('/trips')
-    expect(safeNextPath('/login?next=/x')).toBe('/trips')
+    expect(safeNextPath(null)).toBe('/destination')
+    expect(safeNextPath('')).toBe('/destination')
+    expect(safeNextPath('//evil.example')).toBe('/destination')
+    expect(safeNextPath('https://evil.example')).toBe('/destination')
+    expect(safeNextPath('/login?next=/x')).toBe('/destination')
   })
 })
