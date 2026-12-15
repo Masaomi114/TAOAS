@@ -68,6 +68,39 @@ describe('analyzeRequest', () => {
 })
 
 describe('TripDestinationPage', () => {
+  it('checks saved goals with the assistant without creating a second trip', async () => {
+    const requests: RequestInit[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/factors') return ok({ factors: [] })()
+      if (path === '/api/destination/translate') return ok({ translations: [] })()
+      if (path !== '/api/destination/consult' || !init) throw new Error(path)
+      requests.push(init)
+      return ok(requests.length === 1
+        ? { reply: 'Confirm', goal_status: 'ready_for_confirmation', goals: ['Street food'], trip_info: {} }
+        : { reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 85,
+            goal_analyses: [{ goal: 'Street food', status: 'scored', score: 85, explanation: 'Night markets' }],
+            factor_analyses: [], trip_info: {} })()
+    }))
+    renderInTripHost(<TripDestinationPage />, {
+      section: 'destination', trip: makeTestTrip({ request_text: 'Street food' }),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
+    expect(screen.getByLabelText(/Destination in Malaysia/)).toHaveValue('Penang')
+    expect(screen.getByLabelText(/Goals and preferences/)).toHaveValue('culture, nature, Street food')
+    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Malaysia' } })
+    expect(screen.getByLabelText(/Departure country/)).toHaveValue('Malaysia')
+    await userEvent.click(await screen.findByRole('button', { name: 'Check goals' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm goals' }))
+    expect(await screen.findByText('Overall suitability')).toBeInTheDocument()
+    expect(requests).toHaveLength(2)
+    for (const request of requests) {
+      expect(JSON.parse(String(request.body))).toMatchObject({
+        mode: 'planning', nationality_country: 'Malaysia', selected_factors: ['weather', 'safety_news'],
+      })
+    }
+    expect(screen.queryByText('Review trip details')).not.toBeInTheDocument()
+  })
+
   it('shows the saved trip without calling any service', () => {
     const fetchMock = stubBackend(ok({}))
     renderInTripHost(<TripDestinationPage />, {

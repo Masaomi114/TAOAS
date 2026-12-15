@@ -431,6 +431,7 @@ describe('Travel assistant and the trip draft (B02)', () => {
     renderChat()
     fireEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
     fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
+    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination in Malaysia/), { target: { value: 'Russia' } })
     enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
