@@ -1,7 +1,7 @@
 # M3 nationwide catalog: review list
 
 Built 2026-12-06 21:21 UTC by `scripts/build_malaysia_catalog.py` from OpenStreetMap (ODbL) and Wikidata (CC0): 227 places in 15 regions.
-Penang is not listed: it keeps the hand-checked entries in `app/itinerary/catalog_data.py`.
+Penang is not listed: it keeps the 100 hand-checked entries in `app/itinerary/catalog_data.py`, which also holds 108 hand-checked regional supplements (`CURATED_ATTRACTIONS_BY_REGION`) for iconic landmarks, islands, highlands and smaller states (435 catalog attractions in total).
 
 Check for each place: is it open to visitors, is the pin at the entrance or the site,
 and are the hours right? Hours not shown are "unavailable" in the app on purpose.

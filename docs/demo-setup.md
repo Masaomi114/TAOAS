@@ -1,8 +1,9 @@
 # Demo setup on a fresh Windows computer
 
 How to prepare a Windows computer (for example the demo laptop) to show
-TAOAS v0.2.0 Beta. Path A needs nothing installed and is the one to use for a
-demo. Path B is for developers who want to run the code itself.
+TAOAS. Path A runs the published **v0.2.0 Beta** release zip and needs nothing
+installed (recommended for a demo). Path B runs the current `dev` branch from
+source against Oracle 11g.
 
 ## A. Windows app from the release (recommended)
 
@@ -65,9 +66,23 @@ From the repository root, run:
 
 It prompts for the development password, migrates Oracle, starts both services
 and opens <http://localhost:5173>. Ctrl+C stops both services.
+
+Sign in on `/login` as `test@taoas.local` (password `123456`, or one of the
+team admin accounts in [README.md](../README.md#temporary-authentication)).
 For demo trips, use the backend guide's `scripts.oracle_setup seed` flow in a
 second terminal with the same Client configuration; it explicitly targets
-`TAOAS_DEV` without a reset. Refresh the trips list afterwards.
+`TAOAS_DEV` without a reset and assigns the three demo trips to
+`test@taoas.local` (ID 1). Refresh the trips list afterwards.
+
+To demo live integrations on `dev`:
+- Open **Data Sources** (account menu → Data Sources; requires an admin
+  account such as `test@taoas.local`) and switch **Weather** and **Places** to
+  **Open-Meteo**, **News** to **GDELT DOC API** or **U.S. Department of State
+  Advisories** (all keyless), and optionally **Routes** to
+  **openrouteservice** (with an API key).
+- Set `DEEPSEEK_API_KEY` in `backend/.env` (and restart the backend) to enable
+  the `/destination` AI travel consultant, factor weight suggestions and
+  journal AI captions.
 
 The release launcher in path A has a separate local data directory and defaults
 to SQLite. It is retained for the historical demo and is not the Oracle

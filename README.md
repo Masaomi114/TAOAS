@@ -8,9 +8,11 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current version: v0.2.0 Beta**, the first beta. Most of the app now does
-real work; budget still uses example prices, and the frontend's move to
-Material Design 3 has only started.
+**Current version on `dev`: v0.7.6 Beta (`0.7.6-beta`)**; **latest published
+GitHub Release zip: v0.2.0 Beta (`v0.2.0-beta`)**, the first beta. Most of the
+app now does real work; budget still uses example prices, and the frontend's
+move to Material Design 3 has only started (full PR-by-PR version history from
+`0.0.1-ea` through `0.7.6-beta` is tracked in [Versions.md](Versions.md)):
 
 - **Itinerary (M3)** is complete: day-by-day plans from a Malaysia-wide
   catalog of 435 attractions (100 on Penang Island) for 95 destination names
@@ -21,13 +23,17 @@ Material Design 3 has only started.
   revocable share links and ZIP photo downloads. AI features need a DeepSeek
   API key (`DEEPSEEK_API_KEY`).
 - **Destination (M1)** has an AI travel consultant (DeepSeek) at
-  `/destination`, weight suggestions and attraction scores from the itinerary
-  catalog; weather, news and the other factor scores are still examples.
+  `/destination` (using live Open-Meteo forecasts or historical seasonal
+  climate normals and live GDELT / U.S. State Department travel advisories
+  when chosen on Data Sources), weight suggestions and attraction scores from
+  the itinerary catalog; saved-trip `/analyze` and `/{trip_id}/summary` still
+  use example weather, news and non-catalog factor scores.
 - Real sign-in and sign-up with per-user data (demo account
   `test@taoas.local`, password `123456`), Oracle 11g support and the target
   v1 contracts.
 
-See the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v0.2.0-beta.md).
+See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
+[changelog](CHANGELOG.md) and the [v0.2.0 Beta release notes](docs/releases/v0.2.0-beta.md).
 
 ## Download the Windows app
 
@@ -46,15 +52,15 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Status in v0.2.0 Beta | Owner |
+| Module | What it does | Status in v0.1.0 EA | Status in v0.2.0 Beta / `dev` (`v0.7.6 Beta`) | Owner |
 | --- | --- | --- | --- | --- |
-| Destination (`/api/destination`) | AI consultation, scores the destination, suggests alternatives | Stub | Partly real: DeepSeek consultation and weight suggestions, attraction scores from the itinerary catalog; weather, news and other factor scores are examples | M1–M4 teammates |
+| Destination (`/api/destination`) | AI consultation, scores the destination, suggests alternatives | Stub | Partly real: DeepSeek consultation (with live Open-Meteo weather and GDELT / U.S. travel advisories when enabled), weight suggestions and attraction scores from the itinerary catalog; saved-trip `/analyze` and `/summary` weather, news and other factor scores are examples | M1–M4 teammates |
 | Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | Unchanged: stub prices, real totals | M1–M4 teammates |
 | Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | Real: 435 attractions for 95 destinations, priorities, saved versions, manual edits, travel times (openrouteservice or estimates) | M1–M4 teammates |
 | Journal (`/api/journal`) | Travel journal entries and sharing | Stub | Real: posts, photos, AI captions, share links, ZIP downloads | M1–M4 teammates |
 | Trips (`/api/trips`) | The shared trip data used by every module | Real | Real; also publishes the shared 95-name destination list | integration lead |
 | Users and login (`/api/users`) | Sign in, sign up, current user | Fake login | Real: password sign-in, sign-up, per-user data | integration lead |
-| Data sources and integrations | Weather, places, news, routes, language model through one layer | Real (news and routes mock) | Real; routes through openrouteservice (with an API key, otherwise mock), DeepSeek language model (`DEEPSEEK_API_KEY`); news mock | integration lead |
+| Data sources and integrations | Weather, places, news, routes, language model through one layer | Real (news and routes mock) | Real: Open-Meteo weather (with historical climate normals) and places, GDELT and U.S. State Department news/advisories, openrouteservice routes (with an API key, otherwise mock), DeepSeek language model (`DEEPSEEK_API_KEY`) | integration lead |
 | Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real | Real (Material 3 migration in progress) | integration lead |
 
 ## Documentation
@@ -68,10 +74,10 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
   and the separate [target v1 design](backend/contracts/v1/README.md).
 - [Database design guide](backend/docs/database-design.md): existing tables and
   storage requirements for the target contracts; proposed business tables are not implemented.
-- [Documentation audit](docs/documentation-audit.md): reviewed documents, code evidence and remaining implementation gaps.
+- [Documentation audit](docs/documentation-audit.md): historical 2026-11-14 audit (`1150c6c` baseline) and merged-branch cleanup record.
 - [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
 - [Packaging](packaging/README.md): how the Windows app is built and released.
-- [Changelog](CHANGELOG.md) and [release notes](docs/releases/).
+- [Version history](Versions.md) (Chinese), [Changelog](CHANGELOG.md) and [release notes](docs/releases/).
 - [AGENTS.md](AGENTS.md): rules for every contributor; read it before contributing.
 
 ## Development

@@ -12,6 +12,14 @@ START
 
   No Python, Node.js or Git is needed.
 
+SIGN IN
+  On the sign-in page, use the built-in demo and admin account:
+    Email:     test@taoas.local
+    Password:  123456
+  (This account owns the --seed-demo trips and can change Data Sources.)
+  You can also create your own account on the register page; each account
+  sees only its own trips.
+
 "WINDOWS PROTECTED YOUR PC"
   This early version is not signed, so Windows SmartScreen may warn you the
   first time. Click "More info", then "Run anyway".
@@ -42,11 +50,10 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-SIGN IN
-  Sign in with the demo account test@taoas.local (password 123456), or
-  register your own account on the sign-in page.
-
-This is a beta release: itinerary and journal are complete, destination
-analysis is partly real, and budget still shows sample prices. AI features
-need a DeepSeek API key: add DEEPSEEK_API_KEY=<your key> to the .env file
-in %LOCALAPPDATA%\TAOAS and start TAOAS again.
+This is a beta release: itinerary planning (435 Malaysian attractions, saved
+versions and manual edits) and the travel journal (posts, photos, share links
+and ZIP downloads) are complete, destination analysis is partly real, and
+budget still shows sample prices with real totals. AI features need a DeepSeek
+API key: add DEEPSEEK_API_KEY=<your key> to %LOCALAPPDATA%\TAOAS\.env and
+start TAOAS again; real road travel times accept an openrouteservice key on
+Data Sources.

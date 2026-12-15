@@ -64,11 +64,14 @@ ENV_FILE_TEMPLATE = """\
 
 # Which provider each outside service uses. A choice saved on the app's
 # Data Sources page wins over these values. Options: weather = mock | open-meteo,
-# geocoding = mock | open-meteo, news = mock, routes = mock.
+# geocoding = mock | open-meteo, news = mock | gdelt | us-travel-advisories,
+# routes = mock | openrouteservice.
 WEATHER_PROVIDER=mock
 GEOCODING_PROVIDER=mock
 NEWS_PROVIDER=mock
 ROUTES_PROVIDER=mock
+# Optional DeepSeek key for the destination assistant and journal AI captions:
+# DEEPSEEK_API_KEY=
 
 # Encrypts API keys saved on the Data Sources page. It was generated for this
 # computer only. Never change it once keys are saved (they could not be read).

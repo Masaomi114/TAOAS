@@ -13,19 +13,21 @@ your code does not change when the provider changes.
 ```python
 from app.integrations.registry import (
     get_geocoding_provider,
+    get_language_provider,
     get_news_provider,
     get_route_provider,
     get_weather_provider,
 )
 ```
 
-Each function takes the request's `session` and returns a provider. Call it on
+Each data-source function takes the request's `session` and returns a provider
+(`get_language_provider()` reads the backend environment configuration directly). Call it on
 every request (do not store the provider in a global): it reads the current
 setting each time, so changes apply immediately.
 
 | Function | Method | Returns |
 | --- | --- | --- |
-| `get_weather_provider(session)` | `.get_forecast(lat, lng, start_date, end_date)` | `list[DailyWeather]`, one per date |
+| `get_weather_provider(session)` | `.get_forecast(lat, lng, start_date, end_date)` / `.get_climate_normals(lat, lng, start_date, end_date)` | `list[DailyWeather]` / `list[DailyClimateNormal]` |
 | `get_geocoding_provider(session)` | `.geocode(place_name)` | `GeocodingResult` or `None` (not found) |
 | `get_news_provider(session)` | `.search(location, from_date, to_date)` | `list[NewsArticle]` (may be empty) |
 | `get_route_provider(session)` | `.get_route(origin_lat, origin_lng, dest_lat, dest_lng, mode)` | `RouteResult` |
@@ -40,11 +42,19 @@ All results are Pydantic models; use their attributes, or `.model_dump()` for a 
   (list of strings: `"Heavy rain expected"` from 50 mm/day or heavy-rain codes,
   `"Thunderstorms expected"`), `weather_status` (`"available"` | `"unavailable"`),
   `source`, `retrieved_at`.
+- `DailyClimateNormal` (`app.integrations.weather`): `date`, `temp_min_c`,
+  `temp_max_c`, `precipitation_mm`, `years_sampled`, `source`, `retrieved_at`.
+  Returned by `OpenMeteoProvider.get_climate_normals()` as a historical
+  same-season estimate when a future trip date is beyond the 14-day forecast
+  window (`MockWeatherProvider` returns `[]`).
 - `GeocodingResult` (`app.integrations.geocoding`): `name`, `country`, `lat`,
   `lng`, `source`, `retrieved_at`.
 - `NewsArticle` (`app.integrations.news`): `title`, `url`, `source`, optional
   `published_at`, and optional official advisory details (`advisory_level`,
-  `advisory_label`, `regional_warning`). Time-filtered news respects the
+  `advisory_label`, `regional_warning`). Providers: `mock` (source `"Mock data"`),
+  `gdelt` (GDELT DOC API, keyless, recent international news coverage) and
+  `us-travel-advisories` (U.S. Department of State Travel Advisories public
+  ArcGIS layer, keyless). Time-filtered news respects the
   requested date range; a current official travel advisory is returned as the
   latest available guidance regardless of the planned trip dates. Advisory
   sources must state whose government's advice it represents.

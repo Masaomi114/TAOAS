@@ -18,7 +18,7 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | 版本 | 首版为 1；每次有效生成或编辑递增；请求必须携带 expected_version |
 | 锁定活动 | 重新生成保留锁定项；无法同时满足锁定条件时原子地返回 409 |
 | 地区 | 仅马来西亚；单目的地、单时区；由目的地目录（州、直辖区及城市/海岛别名）解析 Asia/Kuala_Lumpur 或 Asia/Kuching |
-| 景点来源 | 槟城采用 M3 人工维护的目录；其他州和直辖区采用离线脚本从 OpenStreetMap（ODbL）与 Wikidata（CC0）生成并标注“pending verification”的目录（见第 5 节第 8 条）；运行时不调用外部景点服务 |
+| 景点来源 | 槟城采用 M3 人工维护的 100 处目录；其他州和直辖区结合 `CURATED_ATTRACTIONS_BY_REGION` 人工精选补充与离线脚本从 OpenStreetMap（ODbL）和 Wikidata（CC0）生成并标注“pending verification”的目录（见第 5 节第 8 条）；运行时不调用外部景点服务 |
 | PATCH 显式 null | day/start_time/locked 为 null 视为不修改，保持既有输入语义 |
 | 每日活动阈值 | 超过 4 项提示 too_many_activities，不自动删除活动；仅当请求显式 `overflow: "unschedule"` 时，生成器把放不下的低优先级选择列入 `unscheduled`（见第 5 节第 6 条） |
 | 只修改 day | 保留开始时间和游览时长，不自动挑选空档；返回重新计算的冲突 |

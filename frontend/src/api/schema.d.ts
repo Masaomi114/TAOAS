@@ -2136,7 +2136,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.2.0-beta
+             * @default 0.7.6-beta
              */
             version: string;
         };

@@ -445,7 +445,7 @@
           }
         },
         "x-implementation-status": "implemented",
-        "x-authentication": "get_current_user"
+        "x-authentication": "public"
       }
     },
     "/api/users/register": {
@@ -489,7 +489,7 @@
           }
         },
         "x-implementation-status": "implemented",
-        "x-authentication": "get_current_user"
+        "x-authentication": "public"
       }
     },
     "/api/users/logout": {
@@ -506,7 +506,7 @@
           }
         },
         "x-implementation-status": "implemented",
-        "x-authentication": "get_current_user"
+        "x-authentication": "public"
       }
     },
     "/api/users/me": {
@@ -818,7 +818,7 @@
         ],
         "summary": "List supported scoring factors",
         "operationId": "get_api_destination_factors",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -851,7 +851,7 @@
         ],
         "summary": "Suggest editable factor weights",
         "operationId": "post_api_destination_suggest_weights",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "x-authentication": "get_current_user",
         "responses": {
           "200": {
@@ -880,6 +880,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See the module contract for HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
                 }
               }
             }
@@ -2012,6 +2022,180 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ItemSnapshotUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Remove one visit and save a new version",
+        "operationId": "delete_api_itinerary_trip_id_items_item_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItinerarySnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "expected_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/itinerary/{trip_id}/items": {
+      "post": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Add one catalog attraction as a locked visit and save a new version",
+        "operationId": "post_api_itinerary_trip_id_items",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItinerarySnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemSnapshotCreate"
               }
             }
           }
@@ -5760,12 +5944,74 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "0.2.0-beta"
+            "default": "0.7.6-beta"
           }
         },
         "type": "object",
         "title": "HealthResponse",
         "description": "Response contract for the application-level health check."
+      },
+      "ItemSnapshotCreate": {
+        "additionalProperties": false,
+        "description": "Add one catalog attraction to the current snapshot as a locked visit.\n\nWithout day the service picks the best free slot on any trip day; with\nday only, the best slot on that day. start_time needs a day.",
+        "properties": {
+          "expected_version": {
+            "minimum": 1,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "attraction_id": {
+            "minLength": 1,
+            "title": "Attraction Id",
+            "type": "string"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Day"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Start Time"
+          },
+          "user_priority": {
+            "anyOf": [
+              {
+                "maximum": 3,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "User Priority"
+          }
+        },
+        "required": [
+          "expected_version",
+          "attraction_id"
+        ],
+        "title": "ItemSnapshotCreate",
+        "type": "object"
       },
       "ItemSnapshotUpdate": {
         "additionalProperties": false,

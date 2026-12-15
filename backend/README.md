@@ -219,19 +219,23 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
 在子进程中明确传入 Oracle DATABASE_URL，避免在新终端误写默认 SQLite。
 只允许 TAOAS_DEV，拒绝 TAOAS_TEST 和本机管理员身份，不提供 --reset。
 
-演示内容为 George Town → Langkawi、Ipoh 和 Melaka 三个旅行，属于临时用户 ID=1。
+演示内容为 George Town → Langkawi、Ipoh 和 Melaka 三个旅行，属于默认演示用户 ID=1（`test@taoas.local`，密码 `123456`）。
 日期按运行当天向后安排。重复执行不会重复添加相同演示旅行，会更新它们的日期和
-演示字段；不删除其他旅行。完成后刷新前端旅行列表或访问 `/api/trips`。
-目的地、预算、行程、日记模块在 v0.1.0-ea 中仍有 stub，演示数据不会实现未完成的功能。
+演示字段；不删除其他旅行。完成后以 `test@taoas.local` 登录并刷新前端旅行列表或访问 `/api/trips`。
+在当前 `dev` 分支上，行程（M3）和日记（M4）已是真实持久化功能，目的地（M1）已接入 AI 咨询与景点目录评分，预算（M2）及已保存行程的部分目的地评分仍为 stub。
 
 ## Oracle 11g 存储决策和迁移影响
 
-只保留已有三张表：`user_account`、`trip_plan`、`datasource_setting`；
-四个业务模块仍是 stub，不创建讨论中的业务表，不跨模块查询表。
-Oracle 适配没有改变运行 API 字段。后续合并的 v1 目标 DTO 独立维护，尚未切换运行路由。
+当前数据库包含 12 张已实现表：基础表 `user_account`、`trip_plan`、`datasource_setting`，
+日记模块（`0004`–`0006`）的 `journal_book`、`journal_entry`、`journal_photo`、`journal_post_share`、`journal_shared_photo`，
+以及行程模块（`0007`）的 `itin_itinerary`、`itin_activity`、`itin_version`、`itin_version_item`；
+目的地（`dest_`）和预算（`budget_`）目前尚无数据表，所有模块均严格遵守不跨模块查询表的边界。
+行程模块（M3）已切入 v1 快照契约；其他模块的独立 v1 目标 DTO 继续单独维护，待切换时再更新运行路由。
 
-- 主键使用 `user_account_seq`（从 2 开始，为临时用户 ID=1 留位）、
-  `trip_plan_seq`、`datasource_setting_seq`。SQLAlchemy INSERT 使用 NEXTVAL 和
+- 整数主键使用各自的 Oracle sequence：`user_account_seq`（从 2 开始，为演示用户 ID=1 留位）、
+  `trip_plan_seq`、`datasource_setting_seq`、`journal_book_seq`、`journal_entry_seq`、
+  `itin_itinerary_seq`、`itin_activity_seq`、`itin_version_seq`、`itin_version_item_seq`
+  （`journal_photo` 与 `journal_post_share` / `journal_shared_photo` 使用定长字符串随机标识/复合主键）。SQLAlchemy INSERT 使用 NEXTVAL 和
   RETURNING，可 refresh。sequence 不保证连续，也不跟随任意人工指定的 ID；
   除规定的 ID=1 外不要直接写 ID。无 SELECT MAX(id)+1，也不使用 12c IDENTITY。
 - `interests` 在 Oracle 存为 ASCII 转义的 JSON 文本/NCLOB，读回仍为 list；
@@ -242,8 +246,8 @@ Oracle 适配没有改变运行 API 字段。后续合并的 v1 目标 DTO 独�
   这些 LOB 不用于 SQL 比较/排序/索引；现有查询只按 ID、用户 ID、service 查询，
   seed_demo 在 Python 中比较旅行内容。手写 SQL 看到的是编码文本，应经 ORM 类型读写。
 - 唯一键 `email` 为 NVARCHAR2(1000)，`service` 为 NVARCHAR2(64)，以支持索引，
-  不使用 LOB 比较。当前 API 没有用户注册字段，service 为固定四种已知服务；
-  将来新增用户注册 API 时应评估索引键长度与已核实的国家字符集。
+  不使用 LOB 比较。用户注册接口 `POST /api/users/register` 会将邮箱转为小写并校验格式后存入该唯一列，`service` 为固定四种已知服务；
+  若后续扩展索引键字段，仍应结合已核实的国家字符集评估长度限制。
 - 日期保持 DATE；时间使用 TIMESTAMP(6)，按现有约定保存无时区 UTC，保留微秒。
   带时区输入先转换为 UTC。bool 显式使用整数存储并读回 Python bool，避免新版方言离线生成 11g 不支持的 BOOLEAN。
   budget 保持原 API 的 float，Oracle 使用 BINARY_DOUBLE 保留 IEEE 双精度，
@@ -252,9 +256,9 @@ Oracle 适配没有改变运行 API 字段。后续合并的 v1 目标 DTO 独�
   和索引均小于限制。分页禁用 FETCH FIRST，使用 ROWNUM 兼容语法。
   SQLite PRAGMA 和 check_same_thread 只应用于 SQLite。
 
-必要修改了原三条建表迁移的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
-无自增的 11g 上失败，追加迁移无法补救。保留原 revision/down_revision，恰好一个
-head：`0003_datasources_setting`；SQLite/PostgreSQL 分支保持原建表定义。
+Oracle 适配时必要修改了最初三条基础建表迁移（`0001`–`0003`）的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
+无自增的 11g 上失败，追加迁移无法补救；后续新增的业务表迁移（`0004`–`0007`）同样内置了 Oracle sequence 与兼容类型。全链保持单一
+head（当前为 `0007_itinerary_snapshot`）；SQLite/PostgreSQL 分支保持原建表定义。
 Oracle 降级只删除相应迁移创建的表（PURGE 防止本测试回收站残留）和 sequence，
 不清空整个 schema 或全局回收站。已有 SQLite/PostgreSQL 部署不会重放已执行迁移，
 因此无需修改数据。**已有手工 Oracle schema 不在此方案范围内**，不得 stamp 接管；
@@ -354,7 +358,7 @@ running application's `contracts/openapi.json`. Regenerate the design with
 Travel All-in-One Assistant System is a university group project. This starter
 uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. A temporary
 development login and user accounts are available; real authentication will be
-implemented later. Outside data (weather, places, news, routes) goes through
+implemented later. Outside data (weather, places, news, routes, and the DeepSeek language model) goes through
 `app/integrations/`; see "Using outside data in your module" below.
 
 ## Development entry point
@@ -371,17 +375,17 @@ The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok","version":"0.2.0-beta"}` |
+| `GET /health` | `{"status":"ok","version":"0.7.6-beta"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
-| `/api/destination/...` | Destination scoring (stub); see [destination contract](contracts/destination.md) |
+| `/api/destination/...` | AI consultation, weight suggestions and catalog attraction scoring (saved-trip weather/news/other factors are still stubs); see [destination contract](contracts/destination.md) |
 | `GET /api/budget/ping` | `{"module":"budget","status":"ok"}` |
-| `/api/budget/...` | Cost estimates (stub); see [budget contract](contracts/budget.md) |
+| `/api/budget/...` | Cost estimates (stub prices, real arithmetic); see [budget contract](contracts/budget.md) |
 | `GET /api/itinerary/ping` | `{"module":"itinerary","status":"ok"}` |
-| `/api/itinerary/...` | Day-by-day plans (stub); see [itinerary contract](contracts/itinerary.md) |
+| `/api/itinerary/...` | Day-by-day plans, 435-place catalog, saved versions and manual edits; see [itinerary contract](contracts/itinerary.md) |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
-| `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
+| `/api/journal/...` | Persisted travel journal posts, photos, AI captions, share links and ZIP downloads; see [journal contract](contracts/journal.md) |
 | `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/logout` | Create an account, sign in (sets an HttpOnly cookie) and sign out |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 | `/api/datasources/...` | Data source settings for the integration lead; see [datasources contract](contracts/datasources.md) |
@@ -436,9 +440,11 @@ The Oracle helper deliberately does not expose that reset option.
 
 ## Version and production mode (the Windows app)
 
-The release version is `__version__` in `app/__init__.py` (`0.2.0-beta`, shown
-to people as "v0.2.0 BETA"). It must equal `version` in `frontend/package.json`;
-`tests/core/test_version.py` checks this. `/health` and `/docs` show it.
+The release version is `__version__` in `app/__init__.py` (`0.7.6-beta`, shown
+to people as "v0.7.6 BETA"). It must equal `version` in `frontend/package.json`;
+`tests/core/test_version.py` checks this. `/health` and `/docs` show it. See
+[Versions.md](../Versions.md) and [CHANGELOG.md](../CHANGELOG.md) for the
+PR-by-PR milestone history.
 
 In production mode the backend also serves the built frontend. Set
 `FRONTEND_DIST_DIR` to the output of `npm run build` (for example
@@ -472,7 +478,7 @@ for the options and how the app is built.
 - `app/trips/`: the shared trip API, available only through `/api/trips`.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
 - `app/integrations/`: the only way to reach outside services (weather, places,
-  news, routes); see [integrations.md](contracts/integrations.md).
+  news, routes, and the DeepSeek language model); see [integrations.md](contracts/integrations.md).
 - `app/datasources/`: which provider each outside service uses, and its API key
   (the Data Sources page in the app).
 - `alembic/`: database migration environment and revision files.
@@ -483,9 +489,12 @@ for the options and how the app is built.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).
-The destination, budget, itinerary, and journal modules currently have stub
-endpoints and no tables; users owns `user_account`, trips owns `trip_plan`,
-and datasources owns `datasource_setting`.
+Users owns `user_account`, trips owns `trip_plan`, datasources owns
+`datasource_setting`, journal owns `journal_book`, `journal_entry`,
+`journal_photo`, `journal_post_share` and `journal_shared_photo`, and itinerary
+owns `itin_itinerary`, `itin_activity`, `itin_version` and `itin_version_item`.
+The destination and budget modules currently have no tables (`budget` default
+prices and saved-trip parts of `destination` remain stubs).
 Read [the repository contributor rules](../AGENTS.md) before adding features.
 Each module's contract in `contracts/` (for example the
 [trips contract](contracts/trips.md)) lists its endpoints and public service
@@ -504,7 +513,9 @@ Oracle schemas must be migrated before startup.
 The existing chain is:
 
 ```text
-0001_user_account -> 0002_trip_plan -> 0003_datasources_setting (head)
+0001_user_account -> 0002_trip_plan -> 0003_datasources_setting
+  -> 0004_journal_posts -> 0005_journal_photos -> 0006_journal_share_snapshots
+  -> 0007_itinerary_snapshot (head)
 ```
 
 Never use `create_all` or `alembic stamp` to hide a missing Oracle migration.
@@ -522,7 +533,7 @@ python -m alembic heads
 Get-ChildItem alembic\versions
 ```
 
-There must be one head. At this revision it is `0003_datasources_setting`;
+There must be one head. At this revision it is `0007_itinerary_snapshot`;
 always re-check before choosing the next number.
 
 ### 2. Create one migration per database change
@@ -534,11 +545,11 @@ place credentials in shell history:
 
 ```powershell
 python -m alembic upgrade head
-python -m alembic revision --autogenerate -m "budget estimate" --rev-id 0004_budget_estimate
+python -m alembic revision --autogenerate -m "budget estimate" --rev-id 0008_budget_estimate
 ```
 
-`0004_budget_estimate` is an example only if 0004 is still free. The generated
-filename is `0004_budget_estimate.py`. A target DTO-only change does not create
+`0008_budget_estimate` is an example only if 0008 is still free. The generated
+filename is `0008_budget_estimate.py`. A target DTO-only change does not create
 a database migration; a table/schema change does.
 
 ### 3. Review before applying
@@ -573,7 +584,7 @@ PostgreSQL regression results do not establish Oracle compatibility.
 You will see a message like:
 
 ```text
-AssertionError: Alembic has 2 head revisions: 0004_budget_estimate, 0004_itin_day_plan.
+AssertionError: Alembic has 2 head revisions: 0008_budget_estimate, 0008_dest_analysis.
 ```
 
 This means someone else merged a migration into `dev` after you started. Fix
@@ -582,10 +593,10 @@ it like this:
 1. Get their migration: `git fetch origin` and then `git merge origin/dev`.
 2. Run `python -m alembic heads`. One head is yours; the other is theirs.
 3. Open **your** migration file and change `down_revision` to **their**
-   revision id (for example `down_revision = "0004_itin_day_plan"`). Also update
+   revision id (for example `down_revision = "0008_dest_analysis"`). Also update
    the `Revises:` line in the docstring.
 4. Give your file and revision the next free number: rename the file to
-   `0005_budget_estimate.py` and set `revision = "0005_budget_estimate"`.
+   `0009_budget_estimate.py` and set `revision = "0009_budget_estimate"`.
 5. Run `python -m alembic heads` again (it must show one head), then
    `python -m pytest`, then commit and push.
 
@@ -624,12 +635,15 @@ OpenAPI and `npm run gen:api`. Target exports do not register running routes.
 
 ## How to replace your module's stub
 
-The destination, budget, itinerary, and journal endpoints already work, but
-they return example data (a "stub"). This lets the frontend and other modules
-start now. Your job as module owner is to replace the example data with real
-logic while preserving the running contract until the team coordinates the
-switch to the independent v1 target DTOs. Publishing target documentation alone
-does not authorize an uncoordinated breaking change to running endpoints.
+Itinerary (M3) and journal (M4) already use persisted database tables, and
+destination (M1) already runs AI consultations, weight suggestions and catalog
+attraction scoring. Budget (M2) and the remaining saved-trip parts of
+destination still return example data (a "stub") so the frontend and other
+modules work end to end. For any remaining stub functions, replace the example
+data with real logic while preserving the running contract until the team
+coordinates the switch to the independent v1 target DTOs. Publishing target
+documentation alone does not authorize an uncoordinated breaking change to
+running endpoints.
 
 ### 1. Read your contract first
 

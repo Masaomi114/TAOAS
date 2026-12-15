@@ -2,27 +2,35 @@
 
 > Current implementation reference. The [agreed target contract](v1/journal.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
 
-`/api/journal` stores a travel journal for each trip and lets the user share
-selected entries. Every endpoint below uses `Depends(get_current_user)` from
-`app.core.auth`. Without login they return 401. Endpoints that take a
-`trip_id` look up the trip with `app.trips.service.get_trip_for_user()`; a
-missing trip or another user's trip returns 404 `{"detail": "Trip not found"}`.
-`GET /api/journal/ping` stays public.
+`/api/journal` stores a persisted travel journal for each trip, manages private
+post photos, generates AI captions, and publishes revocable single-post share
+snapshots. Every owner endpoint below uses `Depends(get_current_user)` from
+`app.core.auth` (401 without login). Endpoints that take a `trip_id` look up
+the trip with `app.trips.service.get_trip_for_user()`, and ID-only owner routes
+verify ownership through the persisted `trip_plan` → `journal_book` →
+`journal_entry` → `journal_photo` / `journal_post_share` chain; a missing
+resource or another user's resource returns 404. `GET /api/journal/ping` and
+the public snapshot routes under `/api/journal/shared/{code}` stay public.
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
+| `GET /api/journal/ping` | none | 200 `PingResponse`, public |
 | `POST /api/journal` | `JournalCreate` | 201, `JournalRead` (no entries yet); 404 if trip not found; 409 if it already has a journal |
 | `GET /api/journal/trip/{trip_id}` | none | 200, `JournalRead` with entries; 404 if trip or journal not found |
-| `POST /api/journal/{journal_id}/entries` | `EntryCreate` | 201, `EntryRead`; 404 if journal not found |
-| `PATCH /api/journal/entries/{entry_id}` | `EntryUpdate` | 200, `EntryRead`; 404 if entry not found |
+| `POST /api/journal/trip/{trip_id}/caption` | `CaptionRequest` | 200, `CaptionRead` (unsaved AI draft); 404 if trip not found; 503 if DeepSeek is unavailable |
+| `POST /api/journal/{journal_id}/entries` | `EntryCreate` | 201, `EntryRead`; 404 if journal not found; 422 for invalid text/photos |
+| `PATCH /api/journal/entries/{entry_id}` | `EntryUpdate` | 200, `EntryRead`; 404 if entry not found; 422 for invalid text/photos |
 | `DELETE /api/journal/entries/{entry_id}` | none | 204; 404 if entry not found or not owned |
-| `POST /api/journal/{journal_id}/share` | `ShareRequest` | 201, `ShareRead`; 404 if journal or any selected entry not found |
+| `GET /api/journal/photos/{photo_id}` | none | 200 `image/webp` bytes (`private, no-store`); 404 if photo not found or not owned |
+| `GET /api/journal/entries/{entry_id}/photos.zip` | none | 200 `application/zip` attachment of the post's photos; 404 if entry or photo not found |
+| `POST /api/journal/{journal_id}/share` | `ShareRequest` | 201, `ShareRead` (owner-only preview); 404 if journal or any selected entry not found |
+| `GET /api/journal/entries/{entry_id}/share-link` | none | 200 `PostShareLink` (`url` or `null`); 404 if entry not found or not owned |
+| `POST /api/journal/entries/{entry_id}/share-link` | none | 200 `PostShareLink` (creates snapshot or returns active URL); 404 if entry not found or not owned |
+| `DELETE /api/journal/entries/{entry_id}/share-link` | none | 204 (revokes snapshot and photo copies); 404 if entry not found or not owned |
+| `GET /api/journal/shared/{code}` | none (public) | 200 read-only HTML page for an active 43-char share code; 404 if unknown or revoked |
+| `GET /api/journal/shared/{code}/photos/{position}` | none (public) | 200 `image/webp` bytes from the share snapshot; 404 if unknown or revoked |
 
-The target ownership requirement is that a journal or entry belonging to
-another user returns 404. The current stub only checks trip ownership on
-create/read-by-trip routes; ID-only entry/share helpers use fixed example IDs
-and do not enforce a persisted ownership chain. They are not production
-authorization implementations. All schemas are in `app/journal/schemas.py`.
+All schemas are in `app/journal/schemas.py`.
 Field-level descriptions and examples are also in [openapi.json](openapi.json)
 and at `/docs`.
 
@@ -30,13 +38,16 @@ and at `/docs`.
 
 `JournalCreate`: `trip_id` (integer) and `title` (string, not empty).
 
-`EntryCreate`: required `place_name` (1–200 characters after trimming whitespace), `text` (string, not empty), `notes` (string or `null`, default
-`null`), `itinerary_item_id` (the `item_id` of an itinerary item, or `null`;
+`CaptionRequest`: `place` (1–200 characters after trimming) and `details`
+(1–2000 characters after trimming).
+
+`EntryCreate`: required `place_name` (1–200 characters after trimming whitespace), `text` (string), `notes` (string or `null`, default
+`null`), optional `photos` (up to 9 JPEG/PNG/WebP data URLs or existing private photo URLs), `itinerary_item_id` (the `item_id` of an itinerary item, or `null`;
 default `null`), and `photo_paths` (list of strings, default `[]`).
 
-`EntryUpdate`: any subset of `place_name`, `text`, `notes`, `itinerary_item_id`,
+`EntryUpdate`: any subset of `place_name`, `text`, `notes`, `photos`, `itinerary_item_id`,
 `photo_paths`, `is_shared` (boolean) and `order` (integer >= 1). Omitted
-fields stay unchanged. Only `notes`, `place_name` and `itinerary_item_id` may be set to
+fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_id` may be set to
 `null`; `null` for the other fields returns 422.
 
 `ShareRequest`: `entry_ids`, a non-empty list of entry IDs from this journal.
@@ -47,8 +58,13 @@ fields stay unchanged. Only `notes`, `place_name` and `itinerary_item_id` may be
 `EntryRead`, sorted by `order`) and `created_at`.
 
 `EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`,
-`photo_paths`, `is_shared` (false for a new entry), `order` (1 = first), and
+`photo_paths`, `is_shared` (false for a new entry), `share_link_active` (boolean,
+true when the post has an active public share link), `order` (1 = first), and
 `created_at` and `updated_at` (ISO 8601 datetimes).
+
+`CaptionRead`: `caption` (string generated via DeepSeek through `app.integrations`).
+
+`PostShareLink`: `url` (relative path `/api/journal/shared/{code}`, or `null` when not shared).
 
 `ShareRead`: `share_id` (string), `entries` and `created_at`. `entries`
 contains ONLY the selected entries, each with `is_shared: true`. Entries that

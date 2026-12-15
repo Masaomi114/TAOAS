@@ -14,16 +14,22 @@ Use `TAOAS_DEV` for development and the separate `TAOAS_TEST` for acceptance.
 SQLite/PostgreSQL support remains for existing regression tests and legacy
 packaging; MySQL adaptation is cancelled.
 
-| Module | Existing table | Alembic revision |
+| Module | Existing table(s) | Alembic revision |
 | --- | --- | --- |
 | users | `user_account` | `0001_user_account` |
 | trips | `trip_plan` | `0002_trip_plan` |
-| datasources | `datasource_setting` | `0003_datasources_setting` (current head) |
+| datasources | `datasource_setting` | `0003_datasources_setting` |
+| journal | `journal_book`, `journal_entry` | `0004_journal_posts` |
+| journal | `journal_photo` | `0005_journal_photos` |
+| journal | `journal_post_share`, `journal_shared_photo` | `0006_journal_share_snapshots` |
+| itinerary | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `0007_itinerary_snapshot` (current head) |
 
-These definitions live in their modules' `models.py`. Destination, budget,
-itinerary and journal currently have no tables. Their target DTOs and OpenAPI
-do not create persistence. The existing trips table also has no timezone
-column; the target trip snapshot service remains to be implemented.
+These definitions live in their modules' `models.py`. Destination (`dest_`) and
+budget (`budget_`) currently have no tables; their target DTOs and OpenAPI do
+not create persistence. `trip_plan` still has no physical `timezone` column,
+while `app.trips.service.get_trip_snapshot_for_user()` is now implemented and
+resolves the destination's IANA timezone (`Asia/Kuala_Lumpur` or `Asia/Kuching`)
+through `app/trips/timezones.py`.
 
 ## Ownership and storage rules
 
@@ -51,9 +57,11 @@ column; the target trip snapshot service remains to be implemented.
   ROUND_HALF_UP, not binary-float rounding; the current trip budget column's
   BINARY_DOUBLE compatibility does not prescribe future budget table types.
 
-## Business storage requirements (not implemented)
+## Business storage status and requirements
 
-### Destination (`dest_`)
+### Pending business storage (not implemented yet)
+
+#### Destination (`dest_`)
 
 See [M1](../contracts/v1/destination.md).
 
@@ -74,7 +82,7 @@ Possible table families include `dest_analysis`, `dest_factor_score`,
 `dest_weather_day`, `dest_news_item`, candidate and comparison tables. These
 names do not define a complete physical schema.
 
-### Budget (`budget_`)
+#### Budget (`budget_`)
 
 See [M2](../contracts/v1/budget.md).
 
@@ -92,43 +100,43 @@ See [M2](../contracts/v1/budget.md).
 A `budget_estimate` family may store structured snapshots and searchable keys;
 the module owner chooses normalization without changing the public DTO.
 
-### Itinerary (`itin_`)
+### Implemented business storage and v1 alignment notes
 
-See [M3](../contracts/v1/itinerary.md).
+#### Itinerary (`itin_` — implemented in `0007_itinerary_snapshot`)
 
-- M3 owns its reviewed attraction catalog. Preserve attraction details and
-  route evidence in each version instead of joining mutable catalog values
-  into historical responses.
-- Both generation and effective edits save immutable versions. Version
-  allocation, expected-version checks and current-version changes are atomic.
-- Separate stable, globally unique logical `item_id` from a version row's
-  physical primary key. Reusing an item in a new version retains its logical ID.
-- Save full trip/generation inputs, local date/time, timezone, locks, priority,
-  travel states and estimate metadata. Preserve locked activities on regeneration.
-- Reminders and conflicts can be calculated from the saved evidence using
-  version-consistent rules; never recalculate history from current external data.
+See [M3](../contracts/v1/itinerary.md) and the [running M3 contract](../contracts/itinerary.md).
 
-An `itin_itinerary` / `itin_item` / `itin_attraction` family needs additional
-snapshot and logical-ID design; the earlier three-table sketch is insufficient.
+- Implemented tables: `itin_itinerary` (one current-version pointer per trip),
+  `itin_activity` (stable, never-reused logical `item_id`), `itin_version`
+  (immutable saved versions with `input_snapshot`, `generation_input`,
+  `unscheduled` and `change_kind`), and `itin_version_item` (activities of one
+  version with local wall-clock seconds, route provenance and frozen attraction
+  snapshot).
+- Satisfies the v1 storage rules: M3 owns its reviewed attraction catalog,
+  generation and effective edits atomically allocate immutable versions guarded
+  by `expected_version`, locked items are preserved on regeneration, and
+  historical responses never re-join mutable catalog or live route data.
 
-### Journal (`journal_`)
+#### Journal (`journal_` — implemented in `0004`–`0006`; v1 target DTO cutover pending)
 
-See [M4](../contracts/v1/journal.md).
+See [running M4 contract](../contracts/journal.md) and [M4 v1 target](../contracts/v1/journal.md).
 
-- Enforce one `journal_book` per trip, including concurrent creates. Entries
-  have stable IDs and transactionally maintained consecutive order.
-- Keep nullable `itinerary_item_id` as a soft link. Resolve current/historical/
-  missing/unlinked through M3's target public service; do not add an itinerary FK.
-- Store private photo keys and metadata, not absolute paths or image bytes.
-  File storage and its configuration are target work, not available runtime settings.
-- Separate share-management ID from public token. Store the token's hash,
-  creation/revocation state and immutable selected-content snapshots.
-- A membership-only `journal_share_entry` is insufficient. Public text, order,
-  captions and independent photo references must survive source edits/deletions.
-  Private notes and internal resource/storage identifiers never enter public DTOs.
-- Revocation and trip deletion invalidate both public JSON and photo access.
-  Database cascade does not remove files: journal must implement retryable
-  file cleanup and compensation when file/database operations fail.
+- Currently persisted tables: `journal_book` (unique `trip_id`),
+  `journal_entry` (ordered posts with optional `place_name`, soft
+  `itinerary_item_id`, private `notes` and `photo_paths`), `journal_photo`
+  (private display-sized WebP bytes stored in `LargeBinary`), and
+  `journal_post_share` + `journal_shared_photo` (revocable single-post share
+  snapshots and isolated photo copies that omit `notes` and survive later edits
+  to the source post; `ON DELETE CASCADE` cleans rows on post or trip deletion).
+- Additional target requirements if/when cutting over to the full
+  [v1 journal DTOs](../contracts/v1/journal.md):
+  - Multi-entry share management (`ShareSnapshotRead` / `PublicShareRead`),
+    separate management `share_id` vs hashed public token, and paginated share
+    listings.
+  - If moving photo bytes from database `LargeBinary` columns to private local
+    file storage (`PhotoUploadMetadata` multipart uploads), store only opaque
+    storage keys in the database and add retryable physical file cleanup on
+    post/share revocation and trip deletion.
 
 ## Cross-module lifecycle
 
@@ -156,8 +164,8 @@ Follow the [backend migration guide](../README.md#database-migrations).
 
 1. Fetch `origin` and start a feature/fix branch from `origin/dev`.
 2. Inspect the current Alembic head and choose the next unused module-prefixed
-   revision. At this revision 0003 is occupied by datasources; 0004 is the next
-   candidate, not a permanently reserved number.
+   revision. At this revision `0001` through `0007` are occupied (`0007_itinerary_snapshot`
+   is the current head); `0008` is the next candidate, not a permanently reserved number.
 3. Add one migration for the database change; review Oracle sequence/type/DDL
    behavior. Target DTO-only changes do not require table migrations.
 4. Run regression tests and Oracle upgrade/downgrade/persistence acceptance on
