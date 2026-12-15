@@ -134,6 +134,7 @@ def test_registry_reads_model_settings(monkeypatch: pytest.MonkeyPatch) -> None:
             deepseek_api_key=SECRET,
             deepseek_model="team-model-alias",
             deepseek_base_url="https://gateway.example/v1/",
+            deepseek_reasoning_effort="low",
         ),
     )
 
@@ -142,3 +143,35 @@ def test_registry_reads_model_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     assert provider.api_key == SECRET
     assert provider.model == "team-model-alias"
     assert provider.base_url == "https://gateway.example/v1"
+    assert provider.reasoning_effort == "low"
+
+
+def test_reasoning_effort_defaults_to_none_in_settings() -> None:
+    assert config.Settings(_env_file=None).deepseek_reasoning_effort == "none"
+
+
+def test_invalid_reasoning_effort_setting_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        config.Settings(_env_file=None, deepseek_reasoning_effort="medium")
+
+
+def test_configured_reasoning_effort_is_sent_when_caller_does_not_choose() -> None:
+    handler = RecordingHandler([
+        httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+    ])
+    provider = DeepSeekProvider(SECRET, http_client=client_for(handler), reasoning_effort="low")
+
+    provider.complete([ChatMessage(role="user", content="Hello")])
+
+    assert json.loads(handler.requests[0].content)["reasoning_effort"] == "low"
+
+
+def test_caller_reasoning_effort_overrides_configured_value() -> None:
+    handler = RecordingHandler([
+        httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+    ])
+    provider = DeepSeekProvider(SECRET, http_client=client_for(handler), reasoning_effort="low")
+
+    provider.complete([ChatMessage(role="user", content="Hello")], reasoning_effort="high")
+
+    assert json.loads(handler.requests[0].content)["reasoning_effort"] == "high"

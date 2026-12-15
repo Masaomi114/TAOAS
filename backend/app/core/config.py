@@ -1,6 +1,7 @@
 """Read settings from environment variables and backend/.env."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,6 +36,8 @@ class Settings(BaseSettings):
     deepseek_api_key: str | None = None
     deepseek_model: str = "deepseek-flash"
     deepseek_base_url: str = "https://api.deepseek.com"
+    # Reasoning effort for every DeepSeek request: none, low, high or max.
+    deepseek_reasoning_effort: Literal["none", "low", "high", "max"] = "none"
     # Fernet key that encrypts API keys saved on the Data Sources page.
     settings_encryption_key: str | None = None
 

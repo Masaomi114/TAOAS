@@ -76,6 +76,7 @@ def get_language_provider() -> LanguageProvider:
         api_key=settings.deepseek_api_key,
         model=settings.deepseek_model,
         base_url=settings.deepseek_base_url,
+        reasoning_effort=settings.deepseek_reasoning_effort,
     )
 
 
