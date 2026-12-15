@@ -1,54 +1,64 @@
-import { BookOpen, Compass, Route, Wallet } from 'lucide-react'
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import { useEffect, useId, useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  Compass,
+  Route,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { apiGet, type TripRead } from '../api/client'
 import { useApi } from '../api/useApi'
-import {
-  ButtonLink,
-  ErrorState,
-  GroupedList,
-  GroupedListRow,
-  LargeTitleHeader,
-  LoadingState,
-  Money,
-  SegmentedControl,
-  type SegmentedOption,
-} from '../components'
-import { countTripDays, formatDateRange, pluralize } from '../lib/format'
+import { ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { countTripDays, formatDateRange, formatMoney, pluralize } from '../lib/format'
 import type { TripOutletContext } from './tripContext'
 import styles from './TripDetailPage.module.css'
 
-type ModuleTab = 'destination' | 'budget' | 'itinerary' | 'journal'
+interface TripSection {
+  /** The nested route, e.g. "budget" → /trips/7/budget. */
+  path: string
+  label: string
+  icon: LucideIcon
+}
 
-const MODULE_TABS: SegmentedOption<ModuleTab>[] = [
-  { value: 'destination', label: 'Destination', icon: Compass },
-  { value: 'budget', label: 'Budget', icon: Wallet },
-  { value: 'itinerary', label: 'Itinerary', icon: Route },
-  { value: 'journal', label: 'Journal', icon: BookOpen },
+/** The four parts of a trip, in planning order. There is no fifth. */
+const TRIP_SECTIONS: TripSection[] = [
+  { path: 'destination', label: 'Destination', icon: Compass },
+  { path: 'budget', label: 'Budget', icon: Wallet },
+  { path: 'itinerary', label: 'Itinerary', icon: Route },
+  { path: 'journal', label: 'Journal', icon: BookOpen },
 ]
 
-/** Find which module tab the current URL points at, e.g. /trips/3/budget → "budget". */
-function currentTab(pathname: string): ModuleTab {
-  const lastPart = pathname.split('/').filter(Boolean).pop()
-  const match = MODULE_TABS.find((tab) => tab.value === lastPart)
-  return match ? match.value : 'destination'
+/** The section after the open one, or null on the last (Journal). */
+function nextSection(pathname: string): TripSection | null {
+  const open = pathname.split('/').filter(Boolean).pop()
+  const index = TRIP_SECTIONS.findIndex((section) => section.path === open)
+  return index >= 0 && index < TRIP_SECTIONS.length - 1 ? TRIP_SECTIONS[index + 1] : null
 }
 
 /**
- * /trips/:tripId — the trip summary, then a segmented control that switches
- * between the four module pages (nested routes, rendered in <Outlet />).
+ * /trips/:tripId — loads the trip once, shows a one-line summary and a rail
+ * with the four sections, and renders the open section in <Outlet />.
+ *
+ * Switching sections only changes the nested route, so this page (and the
+ * loaded trip) stays mounted. Opening another trip id starts fresh.
  */
 export function TripDetailPage() {
   const { tripId } = useParams()
-  const navigate = useNavigate()
-  const location = useLocation()
+  useWideLayout()
   const { data: trip, error, isLoading, reload } = useApi(`trip-${tripId}`, () =>
     apiGet<TripRead>(`/api/trips/${tripId}`),
   )
 
-  if (isLoading) {
+  // While a different trip loads, show nothing from the previous one.
+  if (isLoading || (trip && String(trip.id) !== tripId)) {
     return (
-      <div className={styles.page}>
-        <LargeTitleHeader title="Trip" back={{ to: '/trips', label: 'My Trips' }} />
+      <div className={styles.statePage}>
+        <LargeTitleHeader title="Trip" back={{ to: '/trips', label: 'My trips' }} />
         <LoadingState label="Loading trip" rows={4} />
       </div>
     )
@@ -57,69 +67,126 @@ export function TripDetailPage() {
   if (error || !trip) {
     const isMissing = error?.kind === 'not_found'
     return (
-      <div className={styles.page}>
-        <LargeTitleHeader title="Trip" back={{ to: '/trips', label: 'My Trips' }} />
+      <div className={styles.statePage}>
+        <LargeTitleHeader title="Trip" back={{ to: '/trips', label: 'My trips' }} />
         {isMissing ? (
           <div className={styles.missing}>
-            <ErrorState
-              title="Trip not found"
-              message="This trip does not exist or belongs to another account."
-            />
-            <ButtonLink to="/trips" variant="secondary">
-              Back to My Trips
+            <ErrorState title="Trip not found" message="This trip does not exist or belongs to another account." />
+            <ButtonLink to="/trips" variant="tonal">
+              Back to My trips
             </ButtonLink>
           </div>
         ) : (
-          <ErrorState
-            title="Could not load this trip"
-            message={error?.message ?? 'Unknown error.'}
-            onRetry={reload}
-          />
+          <ErrorState title="Could not load this trip" message={error?.message ?? 'Unknown error.'} onRetry={reload} />
         )}
       </div>
     )
   }
 
+  // key: a different trip gets fresh section pages and a closed details panel.
+  return <TripFrame key={trip.id} trip={trip} />
+}
+
+/** The loaded trip: summary on top, section rail on the left, section page on the right. */
+function TripFrame({ trip }: { trip: TripRead }) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const detailsId = useId()
+  const location = useLocation()
+  const next = nextSection(location.pathname)
   const outletContext: TripOutletContext = { trip }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
 
+  // The browser tab names the trip, e.g. "Penang · TAOAS".
+  useEffect(() => {
+    document.title = `${trip.destination} · TAOAS`
+  }, [trip.destination])
+
   return (
     <div className={styles.page}>
-      <LargeTitleHeader
-        title={trip.destination}
-        subtitle={`From ${trip.origin} · ${formatDateRange(trip.start_date, trip.end_date)}`}
-        back={{ to: '/trips', label: 'My Trips' }}
-      />
-
-      <div className={styles.summary}>
-        <GroupedList header="Trip">
-          <GroupedListRow title="From" value={trip.origin} />
-          <GroupedListRow title="Dates" value={formatDateRange(trip.start_date, trip.end_date)} />
-          <GroupedListRow title="Length" value={pluralize(dayCount, 'day')} />
-          <GroupedListRow title="Travellers" value={trip.travellers} />
-          <GroupedListRow title="Budget" value={<Money amount={trip.budget} currency={trip.currency} />} />
-        </GroupedList>
-
-        <GroupedList header="Preferences">
-          <GroupedListRow
-            title="Interests"
-            subtitle={trip.interests.length > 0 ? trip.interests.join(', ') : 'None added'}
+      <header className={styles.summary}>
+        <h1 className={`md-headline-medium ${styles.title}`}>{trip.destination}</h1>
+        <ul className={styles.facts} aria-label="Trip summary">
+          <li className={styles.fact}>
+            <Route size={20} strokeWidth={1.75} aria-hidden="true" />
+            From {trip.origin}
+          </li>
+          <li className={styles.fact}>
+            <CalendarDays size={20} strokeWidth={1.75} aria-hidden="true" />
+            {formatDateRange(trip.start_date, trip.end_date)}
+          </li>
+          <li className={styles.fact}>
+            <Users size={20} strokeWidth={1.75} aria-hidden="true" />
+            {pluralize(trip.travellers, 'traveller')}
+          </li>
+          <li className={styles.fact}>
+            <Wallet size={20} strokeWidth={1.75} aria-hidden="true" />
+            {formatMoney(trip.budget, trip.currency)} limit
+          </li>
+        </ul>
+        <button
+          type="button"
+          className={styles.detailsToggle}
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          onClick={() => setDetailsOpen((open) => !open)}
+        >
+          <ChevronDown
+            size={20}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className={detailsOpen ? styles.chevronOpen : undefined}
           />
-          <GroupedListRow title="Request" subtitle={trip.request_text ?? 'None added'} />
-        </GroupedList>
-      </div>
+          Trip details
+        </button>
+      </header>
 
-      <div className={styles.modules}>
-        <div className={styles.tabs}>
-          <SegmentedControl
-            ariaLabel="Trip sections"
-            options={MODULE_TABS}
-            value={currentTab(location.pathname)}
-            onChange={(tab) => navigate(`/trips/${trip.id}/${tab}`)}
-            fullWidth
-          />
+      {detailsOpen && (
+        <dl id={detailsId} className={styles.details}>
+          <div>
+            <dt>Length</dt>
+            <dd>{pluralize(dayCount, 'day')}</dd>
+          </div>
+          <div>
+            <dt>Interests</dt>
+            <dd>{trip.interests.length > 0 ? trip.interests.join(', ') : 'None added'}</dd>
+          </div>
+          <div>
+            <dt>Special requests</dt>
+            <dd>{trip.request_text ?? 'None added'}</dd>
+          </div>
+        </dl>
+      )}
+
+      <div className={styles.body}>
+        <nav className={styles.rail} aria-label="Trip sections">
+          <ul>
+            {TRIP_SECTIONS.map(({ path, label, icon: Icon }) => (
+              <li key={path}>
+                <NavLink
+                  to={`/trips/${trip.id}/${path}`}
+                  className={({ isActive }) => `${styles.railItem} ${isActive ? styles.railItemActive : ''}`}
+                >
+                  <span className={styles.railIndicator}>
+                    <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span className={styles.railLabel}>{label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={styles.content}>
+          <Outlet context={outletContext} />
+          {/* A hint, not a gate: any section can be opened from the rail at any time. */}
+          {next && (
+            <p className={styles.continue}>
+              <Link to={`/trips/${trip.id}/${next.path}`} className={styles.continueLink}>
+                Continue to {next.label}
+                <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </p>
+          )}
         </div>
-        <Outlet context={outletContext} />
       </div>
     </div>
   )

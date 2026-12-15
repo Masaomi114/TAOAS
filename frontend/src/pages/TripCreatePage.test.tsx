@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TripCreatePage } from './TripCreatePage'
+import { newTripState, tripCreateReturn } from './tripCreateOrigin'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -65,5 +66,34 @@ describe('TripCreatePage', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByLabelText('Currency')).toHaveAccessibleDescription(/at least 1 character/)
     expect(screen.getByLabelText('End date')).toHaveAccessibleDescription(/on or after the start date/)
+  })
+})
+
+describe('TripCreatePage back and cancel', () => {
+  it('goes back to the travel assistant when the assistant opened the form', () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/trips/new', state: newTripState('assistant') }]}>
+        <TripCreatePage />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: /Travel assistant/ })).toHaveAttribute('href', '/destination')
+  })
+
+  it('goes back to My trips when opened from the list or from a direct link', () => {
+    render(
+      <MemoryRouter initialEntries={['/trips/new']}>
+        <TripCreatePage />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: /My trips/ })).toHaveAttribute('href', '/trips')
+  })
+})
+
+describe('tripCreateReturn', () => {
+  it('ignores unknown or missing router state', () => {
+    expect(tripCreateReturn(null).to).toBe('/trips')
+    expect(tripCreateReturn({ from: 'somewhere-else' }).to).toBe('/trips')
+    expect(tripCreateReturn({ prefill: {} }).to).toBe('/trips')
+    expect(tripCreateReturn(newTripState('assistant')).to).toBe('/destination')
   })
 })

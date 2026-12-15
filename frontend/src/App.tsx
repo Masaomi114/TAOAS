@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell, RequireAuth } from './components'
+import { HOME_PATH } from './components/RequireAuth/currentUser'
 import { BudgetPage } from './modules/budget/BudgetPage'
+import { AssistantLayout } from './modules/destination/AssistantLayout'
+import { DestinationChatPage } from './modules/destination/DestinationChatPage'
 import { DestinationPage } from './modules/destination/DestinationPage'
 import { ItineraryPage } from './modules/itinerary/ItineraryPage'
 import { JournalPage } from './modules/journal/JournalPage'
@@ -15,8 +18,13 @@ import { TripsListPage } from './pages/TripsListPage'
 
 /**
  * All routes of the app. /login and /register are open to everyone; every other page needs a
- * signed-in user (RequireAuth) and renders inside AppShell (navigation bar and
- * content column). The four module pages are nested under a trip.
+ * signed-in user (RequireAuth) and renders inside AppShell (top app bar and
+ * content area). The signed-in home is the travel assistant.
+ *
+ * - /destination and /trips/new share AssistantLayout, so a chat and a trip
+ *   draft can survive moving between them.
+ * - The four module pages are nested under a trip; TripDetailPage loads the
+ *   trip once and keeps it while the user switches modules.
  */
 export function App() {
   return (
@@ -25,13 +33,16 @@ export function App() {
       <Route path="register" element={<RegisterPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/trips" replace />} />
-          {/* Destination consultation happens before a trip exists, so it has its own page. */}
-          <Route path="destination" element={<DestinationPage />} />
+          <Route index element={<Navigate to={HOME_PATH} replace />} />
+          <Route element={<AssistantLayout />}>
+            {/* The assistant works before a trip exists, so it has its own page. */}
+            <Route path="destination" element={<DestinationChatPage />} />
+            <Route path="trips/new" element={<TripCreatePage />} />
+          </Route>
           <Route path="trips" element={<TripsListPage />} />
-          <Route path="trips/new" element={<TripCreatePage />} />
           <Route path="trips/:tripId" element={<TripDetailPage />}>
             <Route index element={<Navigate to="destination" replace />} />
+            {/* Destination inside a trip: the trip already exists (task B04 replaces this page). */}
             <Route path="destination" element={<DestinationPage />} />
             <Route path="budget" element={<BudgetPage />} />
             <Route path="itinerary" element={<ItineraryPage />} />

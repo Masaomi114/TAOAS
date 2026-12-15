@@ -26,6 +26,10 @@ to PR-ledger version `0.7.5-beta`).
   (`.md-title-large` etc.), MD3 `Button` variants (`filled`, `tonal`,
   `outlined`, `text`), `useWideLayout()` for the wide desktop container and the
   `PenangIllustration` component; MD3 samples on `/design`.
+- Trip page navigation rail: Destination, Budget, Itinerary and Journal on the
+  left, the open one taken from the URL, with a skippable "Continue to …" link
+  under each section. `AssistantLayout` now wraps `/destination` and
+  `/trips/new` so the assistant and the trip form can share state later.
 
 ### Changed
 
@@ -34,6 +38,15 @@ to PR-ledger version `0.7.5-beta`).
 - The page background and body font now use the MD3 surface and Roboto Flex;
   the sign-in page's `--m3-*` tokens now point at the orange MD3 roles. Older
   `--color-*` tokens are kept until MD3 PR 9.
+- The signed-in home is now the travel assistant: `/` and a missing or invalid
+  `?next=` after sign-in go to `/destination` (a valid in-app deep link still
+  wins).
+- The trip page shows a one-line summary (origin, dates, travellers, budget
+  limit) with "Trip details" for interests and requests, instead of two large
+  cards. Switching sections keeps the trip loaded; opening another trip starts
+  fresh.
+- Back and Cancel on `/trips/new` return to the assistant or My trips,
+  whichever opened the form.
 
 ## [0.7.6-beta] - 2026-12-15 – Repository docs, target OpenAPI & PR version ledger (PR [#31](https://github.com/Masaomi114/TAOAS/pull/31))
 
