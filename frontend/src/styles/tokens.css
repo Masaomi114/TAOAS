@@ -156,32 +156,185 @@
   --duration-slow: 250ms;
   --press-scale: 0.98;
 
-  /* ---------- Material 3 (sign-in page only) ----------
-   * Colour roles from a Material 3 tonal palette with a blue seed, plus the
-   * Material 3 type scale, shapes, state layers and component sizes.
-   * Only the sign-in page uses these; the rest of the app follows the HIG. */
-  --m3-primary: #0061a4;
-  --m3-on-primary: #ffffff;
-  --m3-primary-container: #d1e4ff;
-  --m3-on-primary-container: #001d36;
-  --m3-surface: #f8f9ff;
-  --m3-surface-container-lowest: #ffffff;
-  --m3-surface-container: #eceef4;
-  --m3-on-surface: #191c20;
-  --m3-on-surface-variant: #43474e;
-  --m3-outline: #73777f;
-  --m3-outline-variant: #c3c7cf;
-  --m3-error: #ba1a1a;
-  --m3-on-error: #ffffff;
-  --m3-error-container: #ffdad6;
-  --m3-on-error-container: #410002;
-  --m3-secondary: #535f70;
-  /* Disabled content and containers use on-surface at these opacities. */
-  --m3-disabled-content-opacity: 0.38;
-  --m3-disabled-container-opacity: 0.12;
+  /* ==========================================================
+   * Material Design 3 system tokens (--md-sys-*).
+   * New CSS uses only these. See frontend/docs/md3-design.md.
+   * Colours: Material Color Utilities, Tonal Spot scheme, seed #8B5000.
+   * Caution and success are extra colours built the same way
+   * (caution hue 90 so it never looks like the orange primary).
+   * ========================================================== */
+  --md-sys-color-primary: #865319;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdcbe;
+  --md-sys-color-on-primary-container: #6a3c01;
+  --md-sys-color-secondary: #735a42;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #ffdcbe;
+  --md-sys-color-on-secondary-container: #59422d;
+  --md-sys-color-tertiary: #586339;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #dce8b4;
+  --md-sys-color-on-tertiary-container: #414b24;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-surface: #fff8f5;
+  --md-sys-color-on-surface: #211a14;
+  --md-sys-color-on-surface-variant: #51453a;
+  --md-sys-color-surface-dim: #e6d7cd;
+  --md-sys-color-surface-bright: #fff8f5;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fff1e7;
+  --md-sys-color-surface-container: #faebe0;
+  --md-sys-color-surface-container-high: #f4e5db;
+  --md-sys-color-surface-container-highest: #efe0d5;
+  --md-sys-color-outline: #837468;
+  --md-sys-color-outline-variant: #d5c3b5;
+  --md-sys-color-inverse-surface: #372f28;
+  --md-sys-color-inverse-on-surface: #fdeee3;
+  --md-sys-color-inverse-primary: #fdb975;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-caution: #755b00;
+  --md-sys-color-on-caution: #ffffff;
+  --md-sys-color-caution-container: #ffdf92;
+  --md-sys-color-on-caution-container: #241a00;
+  --md-sys-color-success: #1b6d24;
+  --md-sys-color-on-success: #ffffff;
+  --md-sys-color-success-container: #a3f69c;
+  --md-sys-color-on-success-container: #002204;
 
-  /* Material 3 typography (Roboto where installed, otherwise the app font). */
-  --m3-font-family: Roboto, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  /* Typography. Roboto Flex is bundled; Chinese falls back to system fonts. */
+  --md-sys-typescale-font:
+    "Roboto Flex Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    system-ui, sans-serif;
+  --md-sys-typescale-display-small-size: 36px;
+  --md-sys-typescale-display-small-line: 44px;
+  --md-sys-typescale-display-small-tracking: 0;
+  --md-sys-typescale-display-small-weight: 400;
+  --md-sys-typescale-headline-large-size: 32px;
+  --md-sys-typescale-headline-large-line: 40px;
+  --md-sys-typescale-headline-large-tracking: 0;
+  --md-sys-typescale-headline-large-weight: 400;
+  --md-sys-typescale-headline-medium-size: 28px;
+  --md-sys-typescale-headline-medium-line: 36px;
+  --md-sys-typescale-headline-medium-tracking: 0;
+  --md-sys-typescale-headline-medium-weight: 400;
+  --md-sys-typescale-headline-small-size: 24px;
+  --md-sys-typescale-headline-small-line: 32px;
+  --md-sys-typescale-headline-small-tracking: 0;
+  --md-sys-typescale-headline-small-weight: 400;
+  --md-sys-typescale-title-large-size: 22px;
+  --md-sys-typescale-title-large-line: 28px;
+  --md-sys-typescale-title-large-tracking: 0;
+  --md-sys-typescale-title-large-weight: 400;
+  --md-sys-typescale-title-medium-size: 16px;
+  --md-sys-typescale-title-medium-line: 24px;
+  --md-sys-typescale-title-medium-tracking: 0.15px;
+  --md-sys-typescale-title-medium-weight: 500;
+  --md-sys-typescale-title-small-size: 14px;
+  --md-sys-typescale-title-small-line: 20px;
+  --md-sys-typescale-title-small-tracking: 0.1px;
+  --md-sys-typescale-title-small-weight: 500;
+  --md-sys-typescale-body-large-size: 16px;
+  --md-sys-typescale-body-large-line: 24px;
+  --md-sys-typescale-body-large-tracking: 0.5px;
+  --md-sys-typescale-body-large-weight: 400;
+  --md-sys-typescale-body-medium-size: 14px;
+  --md-sys-typescale-body-medium-line: 20px;
+  --md-sys-typescale-body-medium-tracking: 0.25px;
+  --md-sys-typescale-body-medium-weight: 400;
+  --md-sys-typescale-body-small-size: 12px;
+  --md-sys-typescale-body-small-line: 16px;
+  --md-sys-typescale-body-small-tracking: 0.4px;
+  --md-sys-typescale-body-small-weight: 400;
+  --md-sys-typescale-label-large-size: 14px;
+  --md-sys-typescale-label-large-line: 20px;
+  --md-sys-typescale-label-large-tracking: 0.1px;
+  --md-sys-typescale-label-large-weight: 500;
+  --md-sys-typescale-label-medium-size: 12px;
+  --md-sys-typescale-label-medium-line: 16px;
+  --md-sys-typescale-label-medium-tracking: 0.5px;
+  --md-sys-typescale-label-medium-weight: 500;
+  --md-sys-typescale-label-small-size: 11px;
+  --md-sys-typescale-label-small-line: 16px;
+  --md-sys-typescale-label-small-tracking: 0.5px;
+  --md-sys-typescale-label-small-weight: 500;
+
+  /* Shapes (corner radius). */
+  --md-sys-shape-corner-none: 0;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 999px;
+
+  /* Elevation: shadows only for floating things (menus, dialogs, FAB). */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-level2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-level3: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
+
+  /* State layers: opacity of the content colour laid over a container. */
+  --md-sys-state-hover-opacity: 0.08;
+  --md-sys-state-focus-opacity: 0.1;
+  --md-sys-state-pressed-opacity: 0.1;
+  --md-sys-state-dragged-opacity: 0.16;
+  --md-sys-state-disabled-content-opacity: 0.38;
+  --md-sys-state-disabled-container-opacity: 0.12;
+  --md-sys-state-focus-ring-width: 3px;
+
+  /* Motion (all 0 when the user asks for reduced motion, see the end). */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short: 150ms;
+  --md-sys-motion-duration-medium: 300ms;
+  --md-sys-motion-duration-long: 450ms;
+
+  /* Sizes. Anything clickable is at least 48 x 48. */
+  --md-sys-touch-target: 48px;
+  --md-sys-icon-size: 24px;
+  --md-sys-button-height: 40px;
+  --md-sys-top-app-bar-height: 64px;
+
+  /* Desktop layout (design targets for 1366 x 768; see the 7-day plan 3.1). */
+  --md-sys-layout-margin: 32px;
+  --md-sys-layout-pane-gap: 24px;
+  --md-sys-layout-max-width: 1680px;
+  /* Readable column for pages that have not moved to the wide layout. */
+  --md-sys-layout-readable-width: 1080px;
+  --md-sys-layout-side-pane-width: 408px;
+  --md-sys-layout-side-pane-min-width: 320px;
+  --md-sys-layout-trip-rail-width: 112px;
+  --md-sys-layout-detail-pane-width: 396px;
+
+  /* ---------- Material 3 (sign-in page): old names, now aliases ----------
+   * The sign-in page still uses --m3-*. They point at the --md-sys-* roles,
+   * so it follows the orange theme in light and dark. Remove in MD3 PR 9. */
+  --m3-primary: var(--md-sys-color-primary);
+  --m3-on-primary: var(--md-sys-color-on-primary);
+  --m3-primary-container: var(--md-sys-color-primary-container);
+  --m3-on-primary-container: var(--md-sys-color-on-primary-container);
+  --m3-surface: var(--md-sys-color-surface);
+  --m3-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+  --m3-surface-container: var(--md-sys-color-surface-container);
+  --m3-on-surface: var(--md-sys-color-on-surface);
+  --m3-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --m3-outline: var(--md-sys-color-outline);
+  --m3-outline-variant: var(--md-sys-color-outline-variant);
+  --m3-error: var(--md-sys-color-error);
+  --m3-on-error: var(--md-sys-color-on-error);
+  --m3-error-container: var(--md-sys-color-error-container);
+  --m3-on-error-container: var(--md-sys-color-on-error-container);
+  --m3-secondary: var(--md-sys-color-secondary);
+  /* Disabled content and containers use on-surface at these opacities. */
+  --m3-disabled-content-opacity: var(--md-sys-state-disabled-content-opacity);
+  --m3-disabled-container-opacity: var(--md-sys-state-disabled-container-opacity);
+
+  /* Material 3 typography (now Roboto Flex, via the --md-sys font stack). */
+  --m3-font-family: var(--md-sys-typescale-font);
   --m3-headline-large-size: 32px;
   --m3-headline-large-line: 40px;
   --m3-title-medium-size: 16px;
@@ -288,25 +441,48 @@
   --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
 
-  /* Material 3 colour roles, dark scheme. */
-  --m3-primary: #9ecaff;
-  --m3-on-primary: #003258;
-  --m3-primary-container: #00497d;
-  --m3-on-primary-container: #d1e4ff;
-  --m3-surface: #111418;
-  --m3-surface-container-lowest: #0c0e13;
-  --m3-surface-container: #1d2024;
-  --m3-on-surface: #e1e2e8;
-  --m3-on-surface-variant: #c3c7cf;
-  --m3-outline: #8d9199;
-  --m3-outline-variant: #43474e;
-  --m3-error: #ffb4ab;
-  --m3-on-error: #690005;
-  --m3-error-container: #93000a;
-  --m3-on-error-container: #ffdad6;
-  --m3-secondary: #bbc7db;
-  --m3-disabled-content-opacity: 0.38;
-  --m3-disabled-container-opacity: 0.12;
+  /* Material 3 colour roles, dark scheme (Tonal Spot, seed #8B5000). */
+  --md-sys-color-primary: #fdb975;
+  --md-sys-color-on-primary: #4a2800;
+  --md-sys-color-primary-container: #6a3c01;
+  --md-sys-color-on-primary-container: #ffdcbe;
+  --md-sys-color-secondary: #e1c1a4;
+  --md-sys-color-on-secondary: #402c18;
+  --md-sys-color-secondary-container: #59422d;
+  --md-sys-color-on-secondary-container: #ffdcbe;
+  --md-sys-color-tertiary: #c0cc9a;
+  --md-sys-color-on-tertiary: #2b3410;
+  --md-sys-color-tertiary-container: #414b24;
+  --md-sys-color-on-tertiary-container: #dce8b4;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-surface: #19120c;
+  --md-sys-color-on-surface: #efe0d5;
+  --md-sys-color-on-surface-variant: #d5c3b5;
+  --md-sys-color-surface-dim: #19120c;
+  --md-sys-color-surface-bright: #403830;
+  --md-sys-color-surface-container-lowest: #130d07;
+  --md-sys-color-surface-container-low: #211a14;
+  --md-sys-color-surface-container: #261e18;
+  --md-sys-color-surface-container-high: #302822;
+  --md-sys-color-surface-container-highest: #3c332c;
+  --md-sys-color-outline: #9e8e81;
+  --md-sys-color-outline-variant: #51453a;
+  --md-sys-color-inverse-surface: #efe0d5;
+  --md-sys-color-inverse-on-surface: #372f28;
+  --md-sys-color-inverse-primary: #865319;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-caution: #edc148;
+  --md-sys-color-on-caution: #3e2e00;
+  --md-sys-color-caution-container: #594400;
+  --md-sys-color-on-caution-container: #ffdf92;
+  --md-sys-color-success: #88d982;
+  --md-sys-color-on-success: #003909;
+  --md-sys-color-success-container: #005312;
+  --md-sys-color-on-success-container: #a3f69c;
 
 }
 
@@ -360,25 +536,48 @@
     --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
     --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.12);
 
-    /* Material 3 colour roles, dark scheme. */
-    --m3-primary: #9ecaff;
-    --m3-on-primary: #003258;
-    --m3-primary-container: #00497d;
-    --m3-on-primary-container: #d1e4ff;
-    --m3-surface: #111418;
-    --m3-surface-container-lowest: #0c0e13;
-    --m3-surface-container: #1d2024;
-    --m3-on-surface: #e1e2e8;
-    --m3-on-surface-variant: #c3c7cf;
-    --m3-outline: #8d9199;
-    --m3-outline-variant: #43474e;
-    --m3-error: #ffb4ab;
-    --m3-on-error: #690005;
-    --m3-error-container: #93000a;
-    --m3-on-error-container: #ffdad6;
-    --m3-secondary: #bbc7db;
-    --m3-disabled-content-opacity: 0.38;
-    --m3-disabled-container-opacity: 0.12;
+    /* Material 3 colour roles, dark scheme (Tonal Spot, seed #8B5000). */
+    --md-sys-color-primary: #fdb975;
+    --md-sys-color-on-primary: #4a2800;
+    --md-sys-color-primary-container: #6a3c01;
+    --md-sys-color-on-primary-container: #ffdcbe;
+    --md-sys-color-secondary: #e1c1a4;
+    --md-sys-color-on-secondary: #402c18;
+    --md-sys-color-secondary-container: #59422d;
+    --md-sys-color-on-secondary-container: #ffdcbe;
+    --md-sys-color-tertiary: #c0cc9a;
+    --md-sys-color-on-tertiary: #2b3410;
+    --md-sys-color-tertiary-container: #414b24;
+    --md-sys-color-on-tertiary-container: #dce8b4;
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+    --md-sys-color-surface: #19120c;
+    --md-sys-color-on-surface: #efe0d5;
+    --md-sys-color-on-surface-variant: #d5c3b5;
+    --md-sys-color-surface-dim: #19120c;
+    --md-sys-color-surface-bright: #403830;
+    --md-sys-color-surface-container-lowest: #130d07;
+    --md-sys-color-surface-container-low: #211a14;
+    --md-sys-color-surface-container: #261e18;
+    --md-sys-color-surface-container-high: #302822;
+    --md-sys-color-surface-container-highest: #3c332c;
+    --md-sys-color-outline: #9e8e81;
+    --md-sys-color-outline-variant: #51453a;
+    --md-sys-color-inverse-surface: #efe0d5;
+    --md-sys-color-inverse-on-surface: #372f28;
+    --md-sys-color-inverse-primary: #865319;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-caution: #edc148;
+    --md-sys-color-on-caution: #3e2e00;
+    --md-sys-color-caution-container: #594400;
+    --md-sys-color-on-caution-container: #ffdf92;
+    --md-sys-color-success: #88d982;
+    --md-sys-color-on-success: #003909;
+    --md-sys-color-success-container: #005312;
+    --md-sys-color-on-success-container: #a3f69c;
 
   }
 }
@@ -390,5 +589,8 @@
     --duration-normal: 0ms;
     --duration-slow: 0ms;
     --press-scale: 1;
+    --md-sys-motion-duration-short: 0ms;
+    --md-sys-motion-duration-medium: 0ms;
+    --md-sys-motion-duration-long: 0ms;
   }
 }

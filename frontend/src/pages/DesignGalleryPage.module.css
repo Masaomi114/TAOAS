@@ -143,3 +143,183 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* ---------- Material 3 samples ---------- */
+
+.md3Roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+}
+
+.md3Role {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant);
+  overflow-wrap: anywhere;
+}
+
+.md3TypeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.md3NavSample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--md-sys-button-height);
+  padding: 0 var(--space-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.md3NavSampleActive {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.md3Fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4);
+  max-width: 720px;
+}
+
+.md3Status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.md3StatusCaution {
+  background-color: var(--md-sys-color-caution-container);
+  color: var(--md-sys-color-on-caution-container);
+}
+
+.md3StatusSuccess {
+  background-color: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+}
+
+.md3StatusError {
+  background-color: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.md3StatusNeutral {
+  background-color: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.md3Cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--md-sys-layout-side-pane-min-width), var(--md-sys-layout-side-pane-width));
+  gap: var(--md-sys-layout-pane-gap);
+  align-items: start;
+}
+
+@media (max-width: 839px) {
+  .md3Cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.md3List {
+  display: flex;
+  flex-direction: column;
+}
+
+.md3ListItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background-color: transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+}
+
+.md3ListItem::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.md3ListItem:hover::before {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.md3ListIcon {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.md3ListText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.md3Card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-surface-container);
+}
+
+/* The home illustration: the title is real text, the artwork sits behind it on the right. */
+.md3Hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 176px;
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.md3HeroText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 50%;
+  padding: var(--space-6) var(--space-8);
+}
+
+.md3HeroArt {
+  position: absolute;
+  inset: 0;
+}

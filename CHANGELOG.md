@@ -16,6 +16,25 @@ to PR-ledger version `0.7.5-beta`).
 
 ## [Unreleased]
 
+### Added
+
+- Material Design 3 system tokens (`--md-sys-*`) in `frontend/src/styles/tokens.css`:
+  light, dark and system-dark colour roles from the `#8B5000` Tonal Spot scheme,
+  caution (amber) and success extra colours, type scale, shapes, elevation,
+  state layers, motion and desktop layout sizes, with contrast tests.
+- Roboto Flex font (`@fontsource-variable/roboto-flex`), MD3 text classes
+  (`.md-title-large` etc.), MD3 `Button` variants (`filled`, `tonal`,
+  `outlined`, `text`), `useWideLayout()` for the wide desktop container and the
+  `PenangIllustration` component; MD3 samples on `/design`.
+
+### Changed
+
+- Top app bar: 64 px MD3 bar; the brand and "Travel assistant" open
+  `/destination`, and "My trips" stays selected inside a trip.
+- The page background and body font now use the MD3 surface and Roboto Flex;
+  the sign-in page's `--m3-*` tokens now point at the orange MD3 roles. Older
+  `--color-*` tokens are kept until MD3 PR 9.
+
 ## [0.7.6-beta] - 2026-12-15 – Repository docs, target OpenAPI & PR version ledger (PR [#31](https://github.com/Masaomi114/TAOAS/pull/31))
 
 ### Added
