@@ -10,13 +10,24 @@ and the project uses [Semantic Versioning](https://semver.org/). Pre-release
 versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
 "v0.7.6 BETA" (or `0.1.0-ea` → "v0.1.0 EA"). Major capability/module PRs bump
 the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
-documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases
-currently carry tags `v0.1.0-ea` (PR #12) and `v0.2.0-beta` (PR #30, corresponding
-to PR-ledger version `0.7.5-beta`).
+documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases currently carry tags `v0.1.0-ea` (PR #12),
+`v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`) and
+`v0.8.4-beta` (this release).
 
-## [Unreleased]
+## [0.8.4-beta] - 2026-12-15 – MD3 desktop shell, travel assistant draft flow & DeepSeek startup setup
 
 ### Added
+
+- Standalone pre-launch DeepSeek API setup dialog (`app/launcher_setup.py`,
+  Tkinter) in `TAOAS.exe`: double-clicking `TAOAS.exe` opens a setup window to
+  enter, show/hide, paste, clear or review the DeepSeek API key, model and
+  reasoning effort before starting the server, with **Save & Start TAOAS** and
+  **Skip (Start without AI)** actions. Settings are saved locally to
+  `%LOCALAPPDATA%\TAOAS\.env` without disturbing `SETTINGS_ENCRYPTION_KEY`.
+  Added `--skip-setup` and `--setup-only` CLI options (`--no-browser` and
+  `TAOAS_SKIP_SETUP=1` also bypass the dialog for automated/CI runs).
+- `DEEPSEEK_REASONING_EFFORT` backend configuration setting (`none`, `low`,
+  `high`, `max`) for DeepSeek language provider requests (PR [#32](https://github.com/Masaomi114/TAOAS/pull/32)).
 
 - Material Design 3 system tokens (`--md-sys-*`) in `frontend/src/styles/tokens.css`:
   light, dark and system-dark colour roles from the `#8B5000` Tonal Spot scheme,
@@ -37,8 +48,27 @@ to PR-ledger version `0.7.5-beta`).
   `lib/tripBudget.ts` with `useTripBudget()` (the latest budget calculation of
   the open trip, kept per account and trip; edits clear it and out-of-order
   answers are ignored). Test hosts in `frontend/src/test/tripHost.tsx`.
+- Malaysian destination catalogue (`lib/malaysiaDestinations.ts`: 16 states and
+  federal territories, 67 standard names, 28 aliases, matching the backend's
+  timezone and area tables) and the `DestinationPicker` component (search,
+  quick picks, browse by state, keyboard and input-method safe).
+- The trip's Destination section shows the saved trip, a one-time "Trip saved"
+  note after creation, and an optional "Check destination" (culture/nature
+  balance, catalogue scores with source).
+- `DraftSuggestions`: values the assistant proposed for fields the user already
+  filled in, with "Use" and "Keep mine".
 
 ### Changed
+
+- The travel assistant fills the shared trip draft: replies are merged field
+  by field, a "Plan by hand" / trip draft column sits on the right, "Review
+  trip details" is always available, chats survive a visit to `/trips/new`,
+  messages are sent before (not after) the display translation, and the goal
+  check is optional with Malaysia fixed and nationality optional.
+- `/trips/new` is now "Check your trip": every value comes from the shared
+  draft, the destination must be on the Malaysian list, "Create trip" sends
+  one request (no resend on double click, repeated Enter or a network error)
+  and opens the new trip on its Destination section.
 
 - Top app bar: 64 px MD3 bar; the brand and "Travel assistant" open
   `/destination`, and "My trips" stays selected inside a trip.

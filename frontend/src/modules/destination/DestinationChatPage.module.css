@@ -1,11 +1,14 @@
 .workspace {
   display: grid;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  min-height: min(76vh, 820px);
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-rows: minmax(0, 1fr);
+  /* Fill the window under the top bar; the chat scrolls inside, so the
+     message box stays in view (design desk p. 10). */
+  height: max(440px, calc(100dvh - 120px));
   overflow: hidden;
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-card);
-  background: var(--color-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface);
 }
 
 .sidebar {
@@ -13,8 +16,8 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
-  border-right: 1px solid var(--color-separator);
-  background: var(--color-secondary-system-background);
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .sidebarHeader,
@@ -33,12 +36,12 @@
 }
 
 .brand {
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--md-sys-typescale-title-large-weight);
 }
 
 .smallHeading {
-  font-size: var(--text-footnote-size);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--md-sys-typescale-body-small-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
 }
 
 .history {
@@ -57,17 +60,17 @@
   min-height: var(--hit-target);
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-row);
+  border-radius: var(--md-sys-shape-corner-medium);
   background: transparent;
-  color: var(--color-label);
+  color: var(--md-sys-color-on-surface);
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .activeHistory {
-  border-color: var(--color-separator);
-  background: var(--color-secondary-grouped-background);
+  border-color: var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .renameButton,
@@ -75,7 +78,7 @@
   min-height: var(--hit-target);
   border: 0;
   background: transparent;
-  color: var(--color-accent-text);
+  color: var(--md-sys-color-primary);
   text-align: left;
   cursor: pointer;
 }
@@ -89,10 +92,10 @@
   min-width: 0;
   width: 100%;
   padding: var(--space-2);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-control);
-  background: var(--color-system-background);
-  color: var(--color-label);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
 }
 
 .panel {
@@ -105,7 +108,7 @@
 .header {
   min-height: 64px;
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-separator);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .conversation {
@@ -126,8 +129,8 @@
   width: min(100%, 520px);
   margin: 0 auto var(--space-6);
   padding: var(--space-1);
-  border-radius: var(--radius-row);
-  background: var(--color-fill);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .mode,
@@ -135,18 +138,18 @@
   min-height: var(--hit-target);
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--md-sys-shape-corner-small);
   background: transparent;
-  color: var(--color-label);
+  color: var(--md-sys-color-on-surface);
   font: inherit;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   cursor: pointer;
 }
 
 .selected {
-  border-color: var(--color-separator);
-  background: var(--color-secondary-grouped-background);
-  box-shadow: var(--shadow-thumb);
+  border-color: var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-sys-elevation-level1);
 }
 
 .form {
@@ -154,9 +157,9 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-card);
-  background: var(--color-secondary-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .form h3,
@@ -172,7 +175,7 @@
 }
 
 .defaultedOrigin :global(input) {
-  color: var(--color-secondary-label);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .factorGroups {
@@ -183,9 +186,9 @@
 .factorGroups h4,
 .optionalFactors legend {
   margin-bottom: var(--space-2);
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  font-weight: var(--font-weight-semibold);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
 }
 
 .fixedFactors {
@@ -196,8 +199,8 @@
 
 .fixedFactor {
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-row);
-  background: var(--color-fill);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .optionalFactors {
@@ -221,16 +224,16 @@
   gap: var(--space-2);
   min-height: var(--hit-target);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-row);
-  background: var(--color-secondary-grouped-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
   cursor: pointer;
 }
 
 .factorChoice input {
   width: 20px;
   height: 20px;
-  accent-color: var(--color-accent);
+  accent-color: var(--md-sys-color-primary);
 }
 
 .messages {
@@ -247,14 +250,15 @@
 .assistant {
   max-width: 88%;
   padding: var(--space-4);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-card);
-  background: var(--color-secondary-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .user {
   align-self: flex-end;
-  background: var(--color-accent-tint);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
 .assistant {
@@ -272,7 +276,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--color-separator);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .composer {
@@ -297,9 +301,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-card);
-  background: var(--color-secondary-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .suggestion ul {
@@ -335,9 +339,9 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-row);
-  background: var(--color-secondary-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .formSummary table {
@@ -349,22 +353,22 @@
 
 .formSummary caption {
   padding-bottom: var(--space-2);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
   text-align: left;
 }
 
 .formSummary th,
 .formSummary td {
   padding: var(--space-2);
-  border-top: 1px solid var(--color-separator);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
   text-align: left;
   vertical-align: top;
 }
 
 .formSummary th {
   width: 38%;
-  color: var(--color-secondary-label);
-  font-weight: var(--font-weight-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: var(--md-sys-typescale-label-large-weight);
 }
 
 .formSummary td {
@@ -384,14 +388,15 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-card);
-  background: var(--color-accent-tint);
+  border: 1px solid var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
 .scoreSummary span {
-  font-size: var(--text-title2-size);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--md-sys-typescale-title-large-size);
+  font-weight: var(--md-sys-typescale-title-large-weight);
 }
 
 .scoreList {
@@ -404,9 +409,9 @@
 
 .scoreList > li {
   padding: var(--space-3);
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-row);
-  background: var(--color-secondary-system-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 .scoreHeading {
@@ -417,7 +422,7 @@
 
 .scoreHeading > span {
   flex: none;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
 }
 
 .analysis details {
@@ -425,7 +430,7 @@
 }
 
 .analysis details summary {
-  color: var(--color-accent-text);
+  color: var(--md-sys-color-primary);
   cursor: pointer;
 }
 
@@ -438,9 +443,68 @@
   padding-left: var(--space-5);
 }
 
-.workspace :where(button, input, textarea, summary):focus-visible {
-  outline: 3px solid var(--color-focus-ring);
+.embedded .conversation {
+  padding: 0;
+  overflow: visible;
+}
+
+.embedded .welcome {
+  margin: 0 auto;
+}
+
+.embedded .form {
+  background: var(--md-sys-color-surface);
+}
+
+.embedded .assistant {
+  max-width: 100%;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+:is(.embedded, .workspace) :where(button, input, textarea, summary):focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
   outline-offset: 2px;
+}
+
+/* Right-hand trip draft ("Plan by hand" before the first message). */
+.draftColumn {
+  padding: var(--space-4);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  overflow-y: auto;
+}
+
+/* Below wide desktop the chat history becomes a strip above the chat. */
+@media (max-width: 1439px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sidebar {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .history {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .draftColumn {
+    border-left: 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
 }
 
 @media (max-width: 720px) {
@@ -450,7 +514,7 @@
 
   .sidebar {
     border-right: 0;
-    border-bottom: 1px solid var(--color-separator);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
   }
 
   .history {
@@ -489,5 +553,11 @@
   .scoreHeading {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (max-height: 700px) {
+  .welcome {
+    margin: var(--space-3) auto;
   }
 }

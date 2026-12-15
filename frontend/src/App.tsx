@@ -4,7 +4,7 @@ import { HOME_PATH } from './components/RequireAuth/currentUser'
 import { BudgetPage } from './modules/budget/BudgetPage'
 import { AssistantLayout } from './modules/destination/AssistantLayout'
 import { DestinationChatPage } from './modules/destination/DestinationChatPage'
-import { DestinationPage } from './modules/destination/DestinationPage'
+import { TripDestinationPage } from './modules/destination/TripDestinationPage'
 import { ItineraryPage } from './modules/itinerary/ItineraryPage'
 import { JournalPage } from './modules/journal/JournalPage'
 import { DataSourcesPage } from './pages/DataSourcesPage'
@@ -50,8 +50,8 @@ export function App() {
           <Route path="trips" element={<TripsListPage />} />
           <Route path="trips/:tripId" element={<TripDetailPage />}>
             <Route index element={<Navigate to="destination" replace />} />
-            {/* Destination inside a trip: the trip already exists (task B04 replaces this page). */}
-            <Route path="destination" element={<DestinationPage />} />
+            {/* Destination inside a trip: the saved trip, never a new chat or a second create. */}
+            <Route path="destination" element={<TripDestinationPage />} />
             <Route path="budget" element={<BudgetPage />} />
             <Route path="itinerary" element={<ItineraryPage />} />
             <Route path="journal" element={<JournalPage />} />
