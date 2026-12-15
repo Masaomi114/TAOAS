@@ -1,16 +1,34 @@
 /**
  * Where /trips/new was opened from, so its Back and Cancel return there.
  *
- * The page that links to /trips/new passes this as router state:
- *   <Link to="/trips/new" state={newTripState('assistant')}>
- *   navigate('/trips/new', { state: { ...newTripState('assistant'), prefill } })
+ * The page that links to /trips/new passes this as router state, with the
+ * draft to review when it has one:
+ *   <Link to="/trips/new" state={newTripState('trips')}>
+ *   navigate('/trips/new', { state: newTripState('assistant', draftId) })
  * A deep link without state goes back to My trips.
  */
 export type TripCreateOrigin = 'assistant' | 'trips'
 
 /** Router state that marks where the new-trip form was opened from. */
-export function newTripState(from: TripCreateOrigin): { from: TripCreateOrigin } {
-  return { from }
+export function newTripState(from: TripCreateOrigin, draftId?: string): { from: TripCreateOrigin; draftId?: string } {
+  return draftId ? { from, draftId } : { from }
+}
+
+/** Which page opened /trips/new, or null for a direct link. */
+export function tripCreateFrom(state: unknown): TripCreateOrigin | null {
+  const from = typeof state === 'object' && state !== null ? (state as { from?: unknown }).from : undefined
+  return from === 'assistant' || from === 'trips' ? from : null
+}
+
+/** The draft /trips/new was opened for (e.g. the active chat's), if the state names one. */
+export function tripCreateDraftId(state: unknown): string | null {
+  const draftId = typeof state === 'object' && state !== null ? (state as { draftId?: unknown }).draftId : undefined
+  return typeof draftId === 'string' && draftId !== '' ? draftId : null
+}
+
+/** An older page's one-time `prefill` hand-over, if any (read with tripInfoToDraftValues). */
+export function tripCreatePrefill(state: unknown): unknown {
+  return typeof state === 'object' && state !== null ? (state as { prefill?: unknown }).prefill : undefined
 }
 
 /** Where Back and Cancel on /trips/new go, read from the router state. */

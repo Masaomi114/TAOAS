@@ -1,45 +1,32 @@
-import { useState, type FormEvent } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ChevronDown, CircleAlert, MapPin } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError, FORM_ERROR_KEY, apiPost, type FieldErrors, type TripCreate, type TripRead } from '../api/client'
 import {
   Button,
   DateField,
-  GroupedList,
+  DestinationPicker,
   LargeTitleHeader,
   NumberField,
   TextArea,
   TextField,
 } from '../components'
-import { tripCreateReturn } from './tripCreateOrigin'
+import { countTripDays, formatDateRange, pluralize } from '../lib/format'
+import { resolveDestination } from '../lib/malaysiaDestinations'
+import { DEFAULT_DRAFT_VALUES, type DraftField, type DraftValues } from '../lib/tripDraft'
+import { tripInfoToDraftValues } from '../lib/tripInfoDraft'
+import {
+  newTripState,
+  tripCreateDraftId,
+  tripCreateFrom,
+  tripCreatePrefill,
+  tripCreateReturn,
+  tripCreatedState,
+} from './tripCreateOrigin'
+import { useTripDraft } from './tripDraftContext'
 import styles from './TripCreatePage.module.css'
 
-/** The form values, all kept as text exactly as the user typed them. */
-interface TripFormValues {
-  origin: string
-  destination: string
-  start_date: string
-  end_date: string
-  travellers: string
-  budget: string
-  currency: string
-  interests: string
-  request_text: string
-}
-
-const EMPTY_FORM: TripFormValues = {
-  origin: '',
-  destination: '',
-  start_date: '',
-  end_date: '',
-  travellers: '1',
-  budget: '',
-  currency: 'MYR',
-  interests: '',
-  request_text: '',
-}
-
-const REQUIRED_FIELDS: (keyof TripFormValues)[] = ['origin', 'destination', 'start_date', 'end_date', 'budget']
+const REQUIRED_FIELDS: DraftField[] = ['origin', 'destination', 'start_date', 'end_date', 'budget']
 
 const END_DATE_MESSAGE = 'The end date must be on or after the start date.'
 
@@ -49,7 +36,7 @@ const END_DATE_MESSAGE = 'The end date must be on or after the start date.'
  * rule when every field is valid, so checking here lets all errors show
  * together. The backend still checks everything and may return 422.
  */
-function findClientErrors(values: TripFormValues): FieldErrors {
+function findClientErrors(values: DraftValues): FieldErrors {
   const errors: FieldErrors = {}
   for (const field of REQUIRED_FIELDS) {
     if (values[field].trim() === '') {
@@ -73,7 +60,7 @@ function findClientErrors(values: TripFormValues): FieldErrors {
 }
 
 /** Turn the text values into the TripCreate body the backend expects. */
-function toTripCreate(values: TripFormValues): TripCreate {
+function toTripCreate(values: DraftValues): TripCreate {
   return {
     origin: values.origin.trim(),
     destination: values.destination.trim(),
@@ -110,149 +97,347 @@ function placeFormErrors(fieldErrors: FieldErrors): FieldErrors {
   return placed
 }
 
-/** /trips/new — the form to create a trip. */
+const DESTINATION_MESSAGE = 'Choose a destination from the Malaysian list.'
+
+/**
+ * /trips/new — check the trip details and create the trip (design trip p. 3,
+ * desk p. 7). The only page that creates a trip.
+ *
+ * The values live in the shared trip draft (useTripDraft), so they survive a
+ * trip back to the assistant; this page keeps no copy of its own. Opened from
+ * My trips it starts a separate draft; opened from the assistant it reviews
+ * that chat's draft. An older page's one-time `prefill` only fills empty
+ * fields and is then removed from the history entry.
+ *
+ * "Create trip" sends one POST /api/trips; double clicks and repeated Enter
+ * are ignored while it runs, and nothing is ever re-sent automatically. On
+ * success the draft is consumed and the trip opens on its Destination section.
+ */
 export function TripCreatePage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const draft = useTripDraft()
+  const from = tripCreateFrom(location.state)
   // Back and Cancel return to the assistant or to My trips, whichever opened this form.
   const returnTo = tripCreateReturn(location.state)
-  const [values, setValues] = useState<TripFormValues>(EMPTY_FORM)
+  const values = draft.fields
+  const selected = draft.selectedDestination
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [changingDestination, setChangingDestination] = useState(false)
+  const [preferencesOpen, setPreferencesOpen] = useState(() => values.interests !== '' || values.request_text !== '')
+  // A ref, not state: two clicks in the same frame both see it at once.
+  const savingRef = useRef(false)
+  const setUpRef = useRef(false)
+
+  // Once per visit: pick the draft to review and take in an older hand-over.
+  useEffect(() => {
+    if (setUpRef.current) return
+    setUpRef.current = true
+    const requestedId = tripCreateDraftId(location.state)
+    let draftId = requestedId && draft.activate(requestedId) ? requestedId : null
+    if (draftId === null) {
+      // "New Trip" on My trips is a new trip: never reuse a chat's draft silently.
+      draftId = from === 'trips' ? draft.startDraft() : (draft.activeId ?? draft.startDraft())
+    }
+    const prefill = tripInfoToDraftValues(tripCreatePrefill(location.state))
+    if (Object.keys(prefill).length > 0) {
+      // Empty fields take the hand-over; so do the replaceable defaults
+      // (1 traveller, MYR). Anything the user typed or cleared is kept.
+      draft.fillEmpty(prefill)
+      const meta = draft.getDraft(draftId)?.meta
+      const overDefaults = Object.fromEntries(
+        Object.entries(prefill).filter(
+          ([field]) =>
+            DEFAULT_DRAFT_VALUES[field as DraftField] !== '' &&
+            (meta?.[field as DraftField].source ?? 'default') === 'default',
+        ),
+      )
+      if (Object.keys(overDefaults).length > 0) {
+        draft.mergeSuggestion(draftId, overDefaults, Number.MAX_SAFE_INTEGER)
+      }
+    }
+    // Remember the draft in this history entry and drop the one-time prefill,
+    // so Back / Forward return to the same draft without filling it again.
+    if (draftId !== requestedId || tripCreatePrefill(location.state) !== undefined) {
+      navigate(location.pathname, {
+        replace: true,
+        state: from ? newTripState(from, draftId) : { draftId },
+      })
+    }
+  }, [draft, from, location.pathname, location.state, navigate])
 
   /** Update one field and clear its error. */
-  function setField(field: keyof TripFormValues, value: string) {
-    setValues((current) => ({ ...current, [field]: value }))
+  function setField(field: DraftField, value: string) {
+    draft.setManual(field, value)
     setFieldErrors((current) => ({ ...current, [field]: [] }))
+  }
+
+  function chooseDestination(name: string | null) {
+    draft.selectDestination(name)
+    setFieldErrors((current) => ({ ...current, destination: [] }))
+    setChangingDestination(false)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (savingRef.current) return
     setFormError(null)
 
     const clientErrors = findClientErrors(values)
+    if (selected === null) {
+      clientErrors.destination = [DESTINATION_MESSAGE]
+    }
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors)
       setFormError('Please fix the highlighted fields.')
       return
     }
 
+    savingRef.current = true
     setIsSaving(true)
+    const draftId = draft.activeId
     try {
-      const trip = await apiPost<TripRead, TripCreate>('/api/trips', toTripCreate(values))
-      navigate(`/trips/${trip.id}`)
+      const trip = await apiPost<TripRead, TripCreate>(
+        '/api/trips',
+        toTripCreate({ ...values, destination: selected ?? '' }),
+      )
+      if (draftId) draft.consume(draftId)
+      // replace: Back from the new trip never lands on a filled-in form again.
+      navigate(`/trips/${trip.id}/destination`, { replace: true, state: tripCreatedState() })
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'validation') {
         const placed = placeFormErrors(error.fieldErrors)
         setFieldErrors(placed)
         setFormError(placed[FORM_ERROR_KEY]?.join(' ') ?? 'Please fix the highlighted fields.')
+      } else if (error instanceof ApiError && error.kind === 'network') {
+        // The trip may or may not exist now: say so, and never resend by ourselves.
+        setFormError(
+          'We could not reach TAOAS, so we do not know whether the trip was created. Check My trips before trying again.',
+        )
       } else {
         setFormError(error instanceof Error ? error.message : 'Could not create the trip.')
       }
+      savingRef.current = false
       setIsSaving(false)
     }
   }
 
+  const suggested = selected === null && values.destination !== '' ? resolveDestination(values.destination) : null
+  const showPicker = selected === null || changingDestination
+  const dayCount =
+    values.start_date && values.end_date && values.end_date >= values.start_date
+      ? countTripDays(values.start_date, values.end_date)
+      : null
+
   return (
     <div className={styles.page}>
-      <LargeTitleHeader title="New Trip" back={returnTo} />
+      <LargeTitleHeader title="Check your trip" subtitle="Nothing is saved until you create the trip." back={returnTo} />
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        {formError && (
-          <div className={styles.formError} role="alert">
-            <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>{formError}</span>
+      <form className={styles.layout} onSubmit={handleSubmit} noValidate>
+        <div className={styles.form}>
+          {formError && (
+            <div className={styles.formError} role="alert">
+              <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <section className={styles.section} aria-labelledby="trip-where">
+            <h2 id="trip-where" className="md-title-medium">
+              Where
+            </h2>
+            <TextField
+              label="From"
+              value={values.origin}
+              onChange={(value) => setField('origin', value)}
+              error={fieldErrors.origin}
+              hint="Any city or place you start from."
+              autoComplete="off"
+            />
+
+            <div className={styles.destination}>
+              <span className={styles.fieldLabel} id="trip-destination-label">
+                To
+              </span>
+              {selected !== null && !changingDestination && (
+                <div className={styles.chosen}>
+                  <MapPin size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <span className={styles.chosenName} aria-labelledby="trip-destination-label">
+                    {selected}
+                  </span>
+                  <Button variant="text" onClick={() => setChangingDestination(true)}>
+                    Change destination
+                  </Button>
+                </div>
+              )}
+              {selected === null && values.destination !== '' && (
+                <div className={styles.suggestion} role="note">
+                  {suggested ? (
+                    <>
+                      <span>
+                        Suggested destination: <strong>{suggested}</strong>
+                      </span>
+                      <Button variant="tonal" onClick={() => chooseDestination(suggested)}>
+                        Use {suggested}
+                      </Button>
+                    </>
+                  ) : (
+                    <span>“{values.destination}” is not in the Malaysian destination list. Choose one below.</span>
+                  )}
+                </div>
+              )}
+              {showPicker && (
+                <DestinationPicker
+                  value={selected}
+                  onSelect={chooseDestination}
+                  onClear={() => chooseDestination(null)}
+                  onCancel={() => setChangingDestination(false)}
+                  view={from === 'trips' && selected === null && values.destination === '' ? 'browse' : 'compact'}
+                  label="Search a destination in Malaysia"
+                />
+              )}
+              {fieldErrors.destination && fieldErrors.destination.length > 0 && (
+                <p className={styles.fieldError} role="alert">
+                  {fieldErrors.destination.join(' ')}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section className={styles.section} aria-labelledby="trip-when">
+            <h2 id="trip-when" className="md-title-medium">
+              When
+            </h2>
+            <div className={styles.pair}>
+              <DateField
+                label="Start date"
+                value={values.start_date}
+                onChange={(value) => setField('start_date', value)}
+                error={fieldErrors.start_date}
+              />
+              <DateField
+                label="End date"
+                value={values.end_date}
+                min={values.start_date || undefined}
+                onChange={(value) => setField('end_date', value)}
+                error={fieldErrors.end_date}
+              />
+            </div>
+          </section>
+
+          <section className={styles.section} aria-labelledby="trip-who">
+            <h2 id="trip-who" className="md-title-medium">
+              Travellers and budget
+            </h2>
+            <div className={styles.triple}>
+              <NumberField
+                label="Travellers"
+                value={values.travellers}
+                min={1}
+                onChange={(value) => setField('travellers', value)}
+                error={fieldErrors.travellers}
+              />
+              <NumberField
+                label="Budget limit"
+                value={values.budget}
+                min={0}
+                allowDecimals
+                onChange={(value) => setField('budget', value)}
+                error={fieldErrors.budget}
+                hint="Total for the whole trip and everyone."
+              />
+              <TextField
+                label="Currency"
+                value={values.currency}
+                maxLength={3}
+                onChange={(value) => setField('currency', value.toUpperCase())}
+                error={fieldErrors.currency}
+                hint="e.g. MYR"
+                autoComplete="off"
+              />
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <button
+              type="button"
+              className={styles.disclosure}
+              aria-expanded={preferencesOpen}
+              aria-controls="trip-preferences"
+              onClick={() => setPreferencesOpen((open) => !open)}
+            >
+              <ChevronDown
+                size={20}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={preferencesOpen ? styles.chevronOpen : undefined}
+              />
+              Preferences <span className={styles.optional}>Optional</span>
+            </button>
+            {preferencesOpen && (
+              <div id="trip-preferences" className={styles.preferences}>
+                <TextField
+                  label="Interests"
+                  value={values.interests}
+                  onChange={(value) => setField('interests', value)}
+                  error={fieldErrors.interests}
+                  hint="Separate with commas, e.g. nature, local markets."
+                  autoComplete="off"
+                />
+                <TextArea
+                  label="Special requests"
+                  value={values.request_text}
+                  onChange={(value) => setField('request_text', value)}
+                  error={fieldErrors.request_text}
+                  hint="Describe the trip in your own words."
+                />
+              </div>
+            )}
+          </section>
+
+          <div className={styles.actions}>
+            <Button variant="text" onClick={() => navigate(returnTo.to)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="filled" loading={isSaving}>
+              Create trip
+            </Button>
           </div>
-        )}
-
-        <GroupedList as="div" header="Route">
-          <TextField
-            label="From"
-            value={values.origin}
-            onChange={(value) => setField('origin', value)}
-            error={fieldErrors.origin}
-            autoComplete="off"
-          />
-          <TextField
-            label="To"
-            value={values.destination}
-            onChange={(value) => setField('destination', value)}
-            error={fieldErrors.destination}
-            autoComplete="off"
-          />
-        </GroupedList>
-
-        <GroupedList as="div" header="Dates">
-          <DateField
-            label="Start date"
-            value={values.start_date}
-            onChange={(value) => setField('start_date', value)}
-            error={fieldErrors.start_date}
-          />
-          <DateField
-            label="End date"
-            value={values.end_date}
-            min={values.start_date || undefined}
-            onChange={(value) => setField('end_date', value)}
-            error={fieldErrors.end_date}
-          />
-        </GroupedList>
-
-        <GroupedList as="div" header="Travellers and budget">
-          <NumberField
-            label="Travellers"
-            value={values.travellers}
-            min={1}
-            onChange={(value) => setField('travellers', value)}
-            error={fieldErrors.travellers}
-          />
-          <NumberField
-            label="Budget"
-            value={values.budget}
-            min={0}
-            allowDecimals
-            onChange={(value) => setField('budget', value)}
-            error={fieldErrors.budget}
-            hint="The total for the whole trip and all travellers."
-          />
-          <TextField
-            label="Currency"
-            value={values.currency}
-            maxLength={3}
-            onChange={(value) => setField('currency', value)}
-            error={fieldErrors.currency}
-            hint="Three-letter code, e.g. MYR."
-            autoComplete="off"
-          />
-        </GroupedList>
-
-        <GroupedList as="div" header="Preferences">
-          <TextField
-            label="Interests"
-            value={values.interests}
-            onChange={(value) => setField('interests', value)}
-            error={fieldErrors.interests}
-            hint="Separate with commas, e.g. nature, local markets."
-            autoComplete="off"
-          />
-          <TextArea
-            label="Request"
-            value={values.request_text}
-            onChange={(value) => setField('request_text', value)}
-            error={fieldErrors.request_text}
-            hint="Optional. Describe the trip in your own words."
-          />
-        </GroupedList>
-
-        <div className={styles.actions}>
-          <Button variant="plain" onClick={() => navigate(returnTo.to)}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" loading={isSaving}>
-            Create Trip
-          </Button>
         </div>
+
+        {/* Read-only preview, derived from the same draft values. */}
+        <aside className={styles.preview} aria-label="Trip preview">
+          <h2 className="md-title-medium">Trip preview</h2>
+          <dl>
+            <div>
+              <dt>Route</dt>
+              <dd>
+                {values.origin || '—'} → {selected ?? '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Dates</dt>
+              <dd>
+                {values.start_date && values.end_date
+                  ? `${formatDateRange(values.start_date, values.end_date)}${dayCount ? ` · ${pluralize(dayCount, 'day')}` : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Travellers</dt>
+              <dd>{values.travellers || '—'}</dd>
+            </div>
+            <div>
+              <dt>Budget limit</dt>
+              <dd>{values.budget === '' ? 'Not set' : `${values.currency || 'MYR'} ${values.budget}`}</dd>
+            </div>
+          </dl>
+          <p className={styles.previewNote}>
+            Transport and hotel prices come later, on the trip&apos;s Budget section.
+          </p>
+        </aside>
       </form>
     </div>
   )
