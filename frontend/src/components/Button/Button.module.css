@@ -100,3 +100,90 @@
 .fullWidth {
   width: 100%;
 }
+
+/* ---------- MD3 buttons (filled, tonal, outlined, text) ----------
+ * 40 px tall, fully rounded, label-large text; the hit area is 48 px
+ * (see ::after). Hover and press use a state layer (::before) in the
+ * content colour instead of changing the background. */
+
+.md3 {
+  min-height: var(--md-sys-button-height);
+  padding: 0 var(--space-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  transition: none;
+}
+
+.md3::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--md-sys-button-height) - var(--md-sys-touch-target)) / 2) 0;
+}
+
+.md3::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  pointer-events: none;
+}
+
+.md3:hover:not(:disabled)::before {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.md3:focus-visible::before {
+  opacity: var(--md-sys-state-focus-opacity);
+}
+
+.md3:active:not(:disabled)::before {
+  opacity: var(--md-sys-state-pressed-opacity);
+}
+
+/* MD3 buttons do not shrink when pressed. */
+.md3:active:not(:disabled) {
+  transform: none;
+}
+
+.filled {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.tonal {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.outlined {
+  background-color: transparent;
+  color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline);
+}
+
+.text {
+  background-color: transparent;
+  color: var(--md-sys-color-primary);
+  padding: 0 var(--space-3);
+}
+
+/* MD3 disabled: on-surface content at 38 %, container at 12 %. */
+.md3:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
+}
+
+.filled:disabled,
+.tonal:disabled {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+}
+
+.outlined:disabled {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+}

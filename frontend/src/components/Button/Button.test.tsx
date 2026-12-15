@@ -32,6 +32,44 @@ describe('Button', () => {
   })
 })
 
+describe('Button (MD3 variants)', () => {
+  it.each(['filled', 'tonal', 'outlined', 'text'] as const)('renders the %s style at the single MD3 size', (variant) => {
+    render(
+      <Button variant={variant} size="large">
+        Continue
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Continue' })
+    expect(button).toHaveClass('button', variant, 'md3')
+    // MD3 buttons have one size; the old size classes are not applied.
+    expect(button).not.toHaveClass('large')
+  })
+
+  it('keeps the old variants and sizes working', () => {
+    render(
+      <Button variant="primary" size="small">
+        Save
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Save' })
+    expect(button).toHaveClass('primary', 'small')
+    expect(button).not.toHaveClass('md3')
+  })
+
+  it('makes an MD3 link button too', () => {
+    render(
+      <MemoryRouter>
+        <ButtonLink variant="tonal" to="/trips/7/budget">
+          Continue to budget
+        </ButtonLink>
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: 'Continue to budget' })
+    expect(link).toHaveAttribute('href', '/trips/7/budget')
+    expect(link).toHaveClass('tonal', 'md3')
+  })
+})
+
 describe('ButtonLink', () => {
   it('renders a link', () => {
     render(

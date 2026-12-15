@@ -4,7 +4,11 @@
  * and that every token used in a CSS file is actually defined.
  */
 import { describe, expect, it } from 'vitest'
-import tokensCss from './tokens.css?raw'
+import tokensCssWithComments from './tokens.css?raw'
+
+// Comments are removed first: the file header mentions the selectors in prose,
+// and blockAfter() must find the real rules, not the comment.
+const tokensCss = tokensCssWithComments.replace(/\/\*[\s\S]*?\*\//g, '')
 
 const cssFiles = import.meta.glob('/src/**/*.css', { query: '?raw', import: 'default', eager: true }) as Record<
   string,
@@ -55,5 +59,89 @@ describe('tokens.css', () => {
       }
     }
     expect(missing).toEqual([])
+  })
+})
+
+/** Read "--name: #rrggbb;" declarations from one block into a map. */
+function colourMap(block: string): Map<string, string> {
+  const colours = new Map<string, string>()
+  for (const match of block.matchAll(/(--md-sys-color-[a-z-]+)\s*:\s*(#[0-9a-f]{6})\s*;/gi)) {
+    colours.set(match[1], match[2].toLowerCase())
+  }
+  return colours
+}
+
+/** WCAG relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+  const [red, green, blue] = channels.map((value) =>
+    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+  )
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/** WCAG contrast ratio between two colours (1 to 21). */
+function contrast(first: string, second: string): number {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+/** Text-on-background pairs that must reach 4.5:1 in both themes. */
+const TEXT_PAIRS: [content: string, background: string][] = [
+  ['on-primary', 'primary'],
+  ['on-primary-container', 'primary-container'],
+  ['on-secondary-container', 'secondary-container'],
+  ['on-tertiary-container', 'tertiary-container'],
+  ['on-error', 'error'],
+  ['on-error-container', 'error-container'],
+  ['on-caution-container', 'caution-container'],
+  ['on-success-container', 'success-container'],
+  ['on-surface', 'surface'],
+  ['on-surface-variant', 'surface'],
+  ['on-surface', 'surface-container'],
+  ['on-surface-variant', 'surface-container-high'],
+  ['inverse-on-surface', 'inverse-surface'],
+  ['primary', 'surface'],
+  ['caution', 'surface'],
+  ['error', 'surface'],
+]
+
+describe('MD3 colour roles', () => {
+  const light = colourMap(blockAfter(tokensCss, ':root {'))
+  const dark = colourMap(blockAfter(tokensCss, ':root[data-theme="dark"]'))
+
+  it('comes from the #8B5000 Tonal Spot scheme (checked against the design)', () => {
+    expect(light.get('--md-sys-color-primary')).toBe('#865319')
+    expect(light.get('--md-sys-color-surface')).toBe('#fff8f5')
+    expect(dark.get('--md-sys-color-primary')).toBe('#fdb975')
+    expect(dark.get('--md-sys-color-surface')).toBe('#19120c')
+  })
+
+  it('defines the same colour roles in light and dark', () => {
+    expect([...dark.keys()].sort()).toEqual([...light.keys()].sort())
+    expect(light.size).toBeGreaterThanOrEqual(40)
+  })
+
+  it.each(TEXT_PAIRS)('%s on %s reaches 4.5:1 in both themes', (content, background) => {
+    for (const scheme of [light, dark]) {
+      const text = scheme.get(`--md-sys-color-${content}`)
+      const fill = scheme.get(`--md-sys-color-${background}`)
+      expect(text, content).toBeDefined()
+      expect(fill, background).toBeDefined()
+      expect(contrast(text!, fill!)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('keeps control borders (outline) at 3:1 on the surface in both themes', () => {
+    for (const scheme of [light, dark]) {
+      expect(contrast(scheme.get('--md-sys-color-outline')!, scheme.get('--md-sys-color-surface')!)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('turns every MD3 animation off for reduced motion', () => {
+    const reduced = blockAfter(tokensCss, '@media (prefers-reduced-motion: reduce)')
+    for (const name of ['short', 'medium', 'long']) {
+      expect(reduced).toContain(`--md-sys-motion-duration-${name}: 0ms`)
+    }
   })
 })
