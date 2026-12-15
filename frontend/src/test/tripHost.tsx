@@ -30,6 +30,7 @@ import {
 } from '../lib/tripBudget'
 import { useTripBudgetState, type TripOutletContext } from '../pages/tripContext'
 import { TripDraftProvider } from '../pages/TripDraftProvider'
+import { ThemeProvider } from '../theme/ThemeProvider'
 
 /** A normal (non-admin) account. Never the built-in demo accounts. */
 export const TEST_USER: UserRead = {
@@ -166,6 +167,8 @@ export interface DraftHostOptions {
   state?: unknown
   /** Extra routes inside the provider (e.g. the other page of the pair). */
   extraRoutes?: ReactNode
+  /** A layout route around the page and the extra routes, e.g. <AssistantLayout />. */
+  layout?: ReactElement
 }
 
 /** Render the assistant or the trip form inside TripDraftProvider. */
@@ -175,23 +178,30 @@ export function renderWithTripDraft(page: ReactElement, options: DraftHostOption
   const takeSetter = (setUser: HostControls['setUser']) => {
     host.setUser = setUser
   }
+  const routes = (
+    <>
+      <Route path={path} element={page} />
+      {options.extraRoutes}
+    </>
+  )
   const result = render(
-    <AccountHost initialUser={options.user ?? TEST_USER} onSetUser={takeSetter}>
-      <MemoryRouter initialEntries={[{ pathname: path, state: options.state }]}>
-        <Routes>
-          <Route
-            element={
-              <TripDraftProvider>
-                <Outlet />
-              </TripDraftProvider>
-            }
-          >
-            <Route path={path} element={page} />
-            {options.extraRoutes}
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </AccountHost>,
+    <ThemeProvider>
+      <AccountHost initialUser={options.user ?? TEST_USER} onSetUser={takeSetter}>
+        <MemoryRouter initialEntries={[{ pathname: path, state: options.state }]}>
+          <Routes>
+            <Route
+              element={
+                <TripDraftProvider>
+                  <Outlet />
+                </TripDraftProvider>
+              }
+            >
+              {options.layout ? <Route element={options.layout}>{routes}</Route> : routes}
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AccountHost>
+    </ThemeProvider>,
   )
   return Object.assign(result, { host })
 }
