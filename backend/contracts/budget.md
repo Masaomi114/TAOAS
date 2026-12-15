@@ -58,6 +58,10 @@ The service must always follow these rules:
 - `get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`:
   the same data as `GET /{trip_id}`, for the itinerary module. The caller must
   look up `trip` with `get_trip_for_user()` first.
+- `record_itinerary_expense(session, trip_id, user_id, data) -> BudgetExpenseRead`:
+  the itinerary module can use this function to add local transport, attraction,
+  or activity expenses without importing budget models. The function verifies
+  trip ownership and prefixes the ledger description with `[Module 3]`.
 
 ## Stub status
 
@@ -80,3 +84,36 @@ The earlier open questions are resolved in [v1 decisions](v1/decisions.md).
 Use the [module target contract](v1/budget.md) for new implementation and
 acceptance; the runtime behavior described above remains unchanged until the
 coordinated endpoint transition.
+
+## Local snapshot API
+
+The additive snapshot implementation is currently available under the explicit
+`/api/budget/v1` prefix so existing clients keep their original response shape:
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /api/budget/v1/estimate` | Save an immutable estimate snapshot. |
+| `GET /api/budget/v1/{trip_id}` | Read the latest saved snapshot; 404 before the first save. |
+| `GET /api/budget/v1/{trip_id}/estimates` | Read stable cursor-paginated history. |
+| `GET /api/budget/v1/{trip_id}/estimates/{estimate_id}` | Read one snapshot owned by that trip. |
+| `POST /api/budget/v1/{trip_id}/plan` | Save three separate category budgets and adult/minor counts. |
+| `GET /api/budget/v1/{trip_id}/plan` | Read the saved category budgets. |
+| `POST /api/budget/v1/{trip_id}/expenses` | Add an income or expense row. |
+| `GET /api/budget/v1/{trip_id}/expenses` | List the trip ledger. |
+| `PATCH /api/budget/v1/{trip_id}/expenses/{expense_id}` | Edit a row within the trip ledger. |
+| `DELETE /api/budget/v1/{trip_id}/expenses/{expense_id}` | Delete a row within the trip ledger. |
+| `GET /api/budget/v1/{trip_id}/summary` | Read income, expenses, category totals, and remaining budgets. |
+| `POST /api/budget/v1/recommendations/transport` | Search flight/train fares independently. |
+| `POST /api/budget/v1/recommendations/accommodation` | Search hotel/homestay listings independently. |
+
+This version has no flight, train, hotel, or homestay price provider configured.
+Without a user-entered amount, it returns an unavailable value and does not use
+the legacy demonstration fares. The route prefix can be removed only as part of
+the coordinated transition to the target paths in `contracts/v1/budget.md`.
+Category per-person values use the adult count only. Ledger records can be
+associated with a traveller by name; this does not create traveller accounts
+or grant separate permissions. Records include `expense_date`; creates default
+to the current UTC date when omitted, and authorized users may edit it.
+The two recommendation endpoints are independent. Fare quotes represent a
+whole-party return trip. Stay quotes declare their price basis; without assigned
+stay dates, per-night prices are not compared with the whole-trip budget.

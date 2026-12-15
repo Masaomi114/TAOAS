@@ -15,8 +15,11 @@ Files in this package:
 - catalog.py: the list of services and providers shown on the Data Sources page.
 - weather.py, geocoding.py, news.py, routes.py: one interface per service,
   with a real provider (where available) and a mock provider.
+- budget_quotes.py: flight/train fare and accommodation quote interfaces;
+  no providers have been selected yet.
 - deepseek.py: the backend-only DeepSeek language-model provider.
-- registry.py: get_weather_provider(session), get_language_provider(), and friends.
+- registry.py: get_weather_provider(session),
+  get_transportation_quote_provider(session), and friends.
 
 See contracts/integrations.md for the return shapes and examples.
 """

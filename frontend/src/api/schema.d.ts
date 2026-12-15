@@ -276,6 +276,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/v1/recommendations/transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transportation Recommendations
+         * @description Return independent flight/train fare recommendations.
+         */
+        post: operations["transportation_recommendations_api_budget_v1_recommendations_transport_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/recommendations/accommodation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accommodation Recommendations
+         * @description Return independent hotel/homestay recommendations.
+         */
+        post: operations["accommodation_recommendations_api_budget_v1_recommendations_accommodation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/budget/ping": {
         parameters: {
             query?: never;
@@ -328,6 +368,178 @@ export interface paths {
          * @description Return the latest estimate for a trip, for the itinerary module.
          */
         get: operations["latest_estimate_api_budget__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Snapshot Estimate
+         * @description Save an immutable estimate snapshot for an owned trip.
+         */
+        post: operations["create_snapshot_estimate_api_budget_v1_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate History
+         * @description List immutable estimate snapshots for an owned trip.
+         */
+        get: operations["estimate_history_api_budget_v1__trip_id__estimates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates/{estimate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate Detail
+         * @description Read one immutable snapshot belonging to the authorized trip.
+         */
+        get: operations["estimate_detail_api_budget_v1__trip_id__estimates__estimate_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Snapshot Estimate
+         * @description Read the latest saved snapshot without recalculating it.
+         */
+        get: operations["latest_snapshot_estimate_api_budget_v1__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Budget Plan
+         * @description Read saved independent category budgets.
+         */
+        get: operations["read_budget_plan_api_budget_v1__trip_id__plan_get"];
+        put?: never;
+        /**
+         * Save Budget Plan
+         * @description Save travel, accommodation, and other budgets independently.
+         */
+        post: operations["save_budget_plan_api_budget_v1__trip_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Expenses
+         * @description List income and expenses recorded for the trip.
+         */
+        get: operations["read_expenses_api_budget_v1__trip_id__expenses_get"];
+        put?: never;
+        /**
+         * Create Expense
+         * @description Add an income or expense to the trip ledger.
+         */
+        post: operations["create_expense_api_budget_v1__trip_id__expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Expense
+         * @description Delete a ledger row that belongs to the authorized trip.
+         */
+        delete: operations["remove_expense_api_budget_v1__trip_id__expenses__expense_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Expense
+         * @description Edit a ledger row that belongs to the authorized trip.
+         */
+        patch: operations["change_expense_api_budget_v1__trip_id__expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget Summary
+         * @description Summarize ledger totals and remaining category budgets.
+         */
+        get: operations["budget_summary_api_budget_v1__trip_id__summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -959,6 +1171,124 @@ export interface components {
             location_status: "available" | "unavailable";
         };
         /**
+         * AccommodationOptionRead
+         * @description A sourced hotel or homestay listing, without an assigned stay duration.
+         */
+        AccommodationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hotel" | "homestay";
+            /** Location */
+            location: string | null;
+            /**
+             * Location Status
+             * @enum {string}
+             */
+            location_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Price Basis */
+            price_basis: ("per_night" | "per_room_night" | "per_stay") | null;
+            /**
+             * Price Basis Status
+             * @enum {string}
+             */
+            price_basis_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /** Rating */
+            rating: number | null;
+            /**
+             * Rating Status
+             * @enum {string}
+             */
+            rating_status: "available" | "unavailable";
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * AccommodationRecommendationRequest
+         * @description Request locally bookable accommodation without choosing stay dates.
+         */
+        AccommodationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "rating" | "rating_highest" | "rating_lowest";
+        };
+        /**
+         * AccommodationRecommendationsRead
+         * @description Independent hotel/homestay results and their accommodation-budget comparison.
+         */
+        AccommodationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["AccommodationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+        };
+        /**
          * AlternativeDestination
          * @description A destination that scores higher than the trip's destination.
          */
@@ -1196,6 +1526,62 @@ export interface components {
             visit_duration_estimate: components["schemas"]["DurationEstimate"];
         };
         /**
+         * BudgetAccommodationSnapshot
+         * @description Per-room accommodation cost; a same-day trip needs no accommodation.
+         */
+        BudgetAccommodationSnapshot: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /** Source */
+            source: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Nights */
+            nights: number;
+            /** Rooms */
+            rooms: number;
+            /** Price Per Night */
+            price_per_night: number | null;
+            /**
+             * Price Per Night Status
+             * @enum {string}
+             */
+            price_per_night_status: "available" | "unavailable";
+            location: components["schemas"]["Location"] | null;
+            /**
+             * Location Status
+             * @enum {string}
+             */
+            location_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetCategoryInput
+         * @description Accept either the total or adult per-person value for one category.
+         */
+        BudgetCategoryInput: {
+            /** Total Budget */
+            total_budget?: number | null;
+            /** Per Person Budget */
+            per_person_budget?: number | null;
+        };
+        /**
+         * BudgetCategoryRead
+         * @description Show both budget entry values for one category.
+         */
+        BudgetCategoryRead: {
+            /** Total Budget */
+            total_budget: number;
+            /** Per Person Budget */
+            per_person_budget: number;
+        };
+        /**
          * BudgetEstimate
          * @description Estimated trip cost compared with the trip budget.
          */
@@ -1264,6 +1650,253 @@ export interface components {
              * @example 2026-10-29T08:00:00Z
              */
             estimated_at: string;
+        };
+        /**
+         * BudgetEstimatePage
+         * @description Cursor page of saved estimates, with the cursor bound to a frozen upper bound.
+         */
+        BudgetEstimatePage: {
+            /** Items */
+            items: components["schemas"]["BudgetEstimateSnapshot"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * BudgetEstimateSnapshot
+         * @description Target saved estimate with immutable inputs and complete availability flags.
+         */
+        BudgetEstimateSnapshot: {
+            /** Estimate Id */
+            estimate_id: number;
+            /** Trip Id */
+            trip_id: number;
+            /** Currency */
+            currency: string;
+            /** Budget */
+            budget: number;
+            transport: components["schemas"]["BudgetTransportSnapshot"];
+            accommodation: components["schemas"]["BudgetAccommodationSnapshot"];
+            /** Total */
+            total: number | null;
+            /**
+             * Total Status
+             * @enum {string}
+             */
+            total_status: "available" | "unavailable";
+            /** Difference */
+            difference: number | null;
+            /**
+             * Difference Status
+             * @enum {string}
+             */
+            difference_status: "available" | "unavailable";
+            /** Over Budget */
+            over_budget: boolean | null;
+            /**
+             * Over Budget Status
+             * @enum {string}
+             */
+            over_budget_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /**
+             * Estimated At
+             * Format: date-time
+             */
+            estimated_at: string;
+            input_snapshot: components["schemas"]["BudgetInputSnapshot"];
+            /** Calculation Version */
+            calculation_version: string;
+        };
+        /**
+         * BudgetExpenseCreate
+         * @description Create an income or expense and optionally assign it to a traveller.
+         */
+        BudgetExpenseCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description: string;
+            /** Traveller Name */
+            traveller_name?: string | null;
+        };
+        /**
+         * BudgetExpenseRead
+         * @description A complete income or expense row.
+         */
+        BudgetExpenseRead: {
+            /** Expense Id */
+            expense_id: number;
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description: string;
+            /** Traveller Name */
+            traveller_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BudgetExpenseUpdate
+         * @description Change supplied fields on an existing ledger row.
+         */
+        BudgetExpenseUpdate: {
+            /** Kind */
+            kind?: ("income" | "expense") | null;
+            /** Category */
+            category?: ("travel" | "accommodation" | "other") | null;
+            /** Amount */
+            amount?: number | null;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Traveller Name */
+            traveller_name?: string | null;
+        };
+        /**
+         * BudgetInputSnapshot
+         * @description Keep the authorized trip and user inputs used for this historical result.
+         */
+        BudgetInputSnapshot: {
+            trip: components["schemas"]["TripInputSnapshot"];
+            /** Transport Mode */
+            transport_mode: ("car" | "bus" | "train" | "flight" | "ferry") | null;
+            /** Transport Price */
+            transport_price: number | null;
+            /** Accommodation Price Per Night */
+            accommodation_price_per_night: number | null;
+            /** Rooms */
+            rooms: number;
+        };
+        /**
+         * BudgetPlanInput
+         * @description Configure category budgets and the adult/minor traveller counts.
+         */
+        BudgetPlanInput: {
+            /** Adults */
+            adults: number;
+            /**
+             * Minors
+             * @default 0
+             */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryInput"];
+            accommodation: components["schemas"]["BudgetCategoryInput"];
+            other: components["schemas"]["BudgetCategoryInput"];
+        };
+        /**
+         * BudgetPlanRead
+         * @description Return the saved category budgets for a trip.
+         */
+        BudgetPlanRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Adults */
+            adults: number;
+            /** Minors */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryRead"];
+            accommodation: components["schemas"]["BudgetCategoryRead"];
+            other: components["schemas"]["BudgetCategoryRead"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BudgetRemaining
+         * @description Remaining category budget with an explicit unavailable state.
+         */
+        BudgetRemaining: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetSummary
+         * @description Basic ledger totals with remaining amounts for each configured category.
+         */
+        BudgetSummary: {
+            /** Trip Id */
+            trip_id: number;
+            /** Currency */
+            currency: string;
+            /** Total Income */
+            total_income: number;
+            /** Total Expenses */
+            total_expenses: number;
+            /** Travel Expenses */
+            travel_expenses: number;
+            /** Accommodation Expenses */
+            accommodation_expenses: number;
+            /** Other Expenses */
+            other_expenses: number;
+            travel_remaining: components["schemas"]["BudgetRemaining"];
+            accommodation_remaining: components["schemas"]["BudgetRemaining"];
+            other_remaining: components["schemas"]["BudgetRemaining"];
+        };
+        /**
+         * BudgetTransportSnapshot
+         * @description Whole-party round-trip amount, never multiplied again by travellers.
+         */
+        BudgetTransportSnapshot: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /** Source */
+            source: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Details */
+            details: string;
         };
         /** CaptionRead */
         CaptionRead: {
@@ -1967,6 +2600,31 @@ export interface components {
              * @example 240
              */
             transport_price?: number | null;
+        };
+        /**
+         * EstimateSnapshotRequest
+         * @description Request a saved round-trip, whole-party transport and per-room estimate.
+         */
+        EstimateSnapshotRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /** Transport Mode */
+            transport_mode?: ("car" | "bus" | "train" | "flight" | "ferry") | null;
+            /**
+             * Transport Price
+             * @description Whole-party return transport total in trip currency.
+             */
+            transport_price?: number | null;
+            /**
+             * Accommodation Price Per Night
+             * @description Price per room per night in trip currency.
+             */
+            accommodation_price_per_night?: number | null;
+            /**
+             * Rooms
+             * @default 1
+             */
+            rooms: number;
         };
         /**
          * FactorCatalog
@@ -2735,6 +3393,156 @@ export interface components {
              * @example Return bus fare: 60.00 x 2 traveller(s) x 2 ways
              */
             details: string;
+        };
+        /**
+         * TransportationOptionRead
+         * @description A sourced flight or train quote and its explicit optional values.
+         */
+        TransportationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "flight" | "train";
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /**
+             * Return Date
+             * Format: date
+             */
+            return_date: string;
+            /** Departure Location */
+            departure_location: string;
+            /** Arrival Location */
+            arrival_location: string;
+            /** Departure Time */
+            departure_time: string | null;
+            /**
+             * Departure Time Status
+             * @enum {string}
+             */
+            departure_time_status: "available" | "unavailable";
+            /** Arrival Time */
+            arrival_time: string | null;
+            /**
+             * Arrival Time Status
+             * @enum {string}
+             */
+            arrival_time_status: "available" | "unavailable";
+            /** Return Departure Time */
+            return_departure_time?: string | null;
+            /**
+             * Return Departure Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_departure_time_status: "available" | "unavailable";
+            /** Return Arrival Time */
+            return_arrival_time?: string | null;
+            /**
+             * Return Arrival Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_arrival_time_status: "available" | "unavailable";
+            /** Service Number */
+            service_number: string | null;
+            /**
+             * Service Number Status
+             * @enum {string}
+             */
+            service_number_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * TransportationRecommendationRequest
+         * @description Select which supported methods to search between trip endpoints.
+         */
+        TransportationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "departure" | "departure_earliest" | "departure_latest" | "return_earliest" | "return_latest";
+        };
+        /**
+         * TransportationRecommendationsRead
+         * @description Independent flight/train results, provenance and travel-budget comparison.
+         */
+        TransportationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["TransportationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
         };
         /**
          * TripCreate
@@ -3597,6 +4405,76 @@ export interface operations {
             };
         };
     };
+    transportation_recommendations_api_budget_v1_recommendations_transport_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportationRecommendationsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accommodation_recommendations_api_budget_v1_recommendations_accommodation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccommodationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccommodationRecommendationsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_api_budget_ping_get: {
         parameters: {
             query?: never;
@@ -3672,6 +4550,387 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_snapshot_estimate_api_budget_v1_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_history_api_budget_v1__trip_id__estimates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimatePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_detail_api_budget_v1__trip_id__estimates__estimate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                estimate_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_snapshot_estimate_api_budget_v1__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_budget_plan_api_budget_v1__trip_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_budget_plan_api_budget_v1__trip_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_expenses_api_budget_v1__trip_id__expenses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_expense_api_budget_v1__trip_id__expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_expense_api_budget_v1__trip_id__expenses__expense_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_expense_api_budget_v1__trip_id__expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_summary_api_budget_v1__trip_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetSummary"];
                 };
             };
             /** @description Validation Error */

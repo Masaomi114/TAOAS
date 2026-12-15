@@ -23,6 +23,7 @@ from app.itinerary.service import resolve_item_reference
 from app.main import app
 from app.trips.models import Trip
 from app.trips.service import get_trip_for_user
+from app.users.builtin_accounts import INITIAL_PASSWORD, TEST_ACCOUNT
 from app.users.models import User
 from app.users.schemas import UserRead
 
@@ -218,10 +219,12 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(settings, "settings_encryption_key", Fernet.generate_key().decode())
     long_text = "中文😀" * 12000
     moment = datetime(2026, 11, 2, 0, 0, 0, 123456)
-    payload = dict(origin="吉隆坡😀", destination="槟城", start_date="2026-11-02",
+    payload = dict(origin="吉隆坡😀", destination="Penang", start_date="2026-11-02",
                    end_date="2026-11-03", budget=1234.56789012345,
                    interests=["中文", "😀", ""], request_text=long_text)
     with TestClient(app) as client:
+        login = client.post("/api/users/login", json={"email": TEST_ACCOUNT.email, "password": INITIAL_PASSWORD})
+        assert login.status_code == 200, login.text
         assert client.get("/api/users/me").json()["id"] == 1
         with Session(engine) as session:
             user = User(name="第二位😀", email="second@taoas.test", created_at=moment, password_hash="")
@@ -241,6 +244,64 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert created["budget"] == payload["budget"]
         assert created["start_date"] == payload["start_date"]
         assert created["origin"] == payload["origin"]
+
+        category_plan = client.post(
+            f"/api/budget/v1/{trip_id}/plan",
+            json={
+                "adults": 2,
+                "minors": 1,
+                "travel": {"per_person_budget": 100},
+                "accommodation": {"total_budget": 500},
+                "other": {"total_budget": 30},
+            },
+        )
+        assert category_plan.status_code == 200, category_plan.text
+        assert category_plan.json()["travel"] == {
+            "total_budget": 200,
+            "per_person_budget": 100,
+        }
+        ledger_record = client.post(
+            f"/api/budget/v1/{trip_id}/expenses",
+            json={
+                "kind": "expense",
+                "category": "travel",
+                "amount": 120,
+                "expense_date": "2026-11-02",
+                "description": "Train ticket",
+                "traveller_name": "Adult 1",
+            },
+        )
+        assert ledger_record.status_code == 201, ledger_record.text
+        expense_id = ledger_record.json()["expense_id"]
+        assert ledger_record.json()["expense_date"] == "2026-11-02"
+        changed_record = client.patch(
+            f"/api/budget/v1/{trip_id}/expenses/{expense_id}",
+            json={"amount": 125, "expense_date": "2026-11-03"},
+        )
+        assert changed_record.status_code == 200, changed_record.text
+        assert changed_record.json()["expense_date"] == "2026-11-03"
+        saved_estimate = client.post(
+            "/api/budget/v1/estimate",
+            json={
+                "trip_id": trip_id,
+                "transport_mode": "train",
+                "transport_price": 240,
+                "accommodation_price_per_night": 180,
+                "rooms": 2,
+            },
+        )
+        assert saved_estimate.status_code == 200, saved_estimate.text
+        estimate_id = saved_estimate.json()["estimate_id"]
+        persisted_estimate = client.get(
+            f"/api/budget/v1/{trip_id}/estimates/{estimate_id}"
+        )
+        assert persisted_estimate.status_code == 200
+        assert persisted_estimate.json() == saved_estimate.json()
+        summary = client.get(f"/api/budget/v1/{trip_id}/summary")
+        assert summary.status_code == 200, summary.text
+        assert summary.json()["travel_expenses"] == 125
+        assert summary.json()["travel_remaining"]["amount"] == 75
+
         with Session(engine) as session:
             session.delete(session.get(User, 1))
             with pytest.raises(IntegrityError):
@@ -249,6 +310,8 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         # Releasing the pool ensures persistence is checked on a fresh connection.
         engine.dispose()
         assert client.get(f"/api/trips/{trip_id}").json() == created
+        # Budget plan, expenses and immutable snapshots survive a fresh connection.
+        assert client.get(f"/api/budget/v1/{trip_id}/expenses").json()[0]["expense_date"] == "2026-11-03"
         for value in ("", None, "\x00", long_text):
             changed = client.patch(f"/api/trips/{trip_id}", json={"request_text": value})
             assert changed.status_code == 200

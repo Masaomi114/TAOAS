@@ -21,6 +21,10 @@ from sqlmodel import Session
 
 from app.datasources.service import resolve_setting
 from app.integrations.base import ExternalServiceError
+from app.integrations.budget_quotes import (
+    AccommodationQuoteProvider,
+    TransportationQuoteProvider,
+)
 from app.integrations.cache import TTLCache, shared_cache
 from app.integrations.catalog import get_service_info
 from app.integrations.deepseek import DeepSeekProvider, LanguageProvider
@@ -66,6 +70,24 @@ def get_route_provider(session: Session) -> RouteProvider:
     """The route provider chosen right now."""
     setting = resolve_setting(session, "routes")
     return build_route_provider(setting.provider, setting.api_key, shared_cache)
+
+
+def get_transportation_quote_provider(
+    session: Session,
+) -> TransportationQuoteProvider | None:
+    """Return the selected fare provider, or None until one is configured.
+
+    Fare vendors have not been chosen or added to the Data Sources catalog.
+    This getter is the integration boundary the budget module uses meanwhile.
+    """
+    return None
+
+
+def get_accommodation_quote_provider(
+    session: Session,
+) -> AccommodationQuoteProvider | None:
+    """Return the selected stay provider, or None until one is configured."""
+    return None
 
 
 def get_language_provider() -> LanguageProvider:

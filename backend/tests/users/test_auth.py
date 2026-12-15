@@ -87,10 +87,13 @@ def test_a_changed_or_expired_cookie_is_rejected() -> None:
         token = client.cookies[security.SESSION_COOKIE_NAME]
         user_id, expires, signature = token.split(".")
 
+        # Replace the server-scoped cookie rather than adding a second cookie.
+        client.cookies.clear()
         client.cookies.set(security.SESSION_COOKIE_NAME, f"1.{expires}.{signature}")
         assert client.get("/api/users/me").status_code == 401
 
         expired = security.create_session_token(int(user_id), now=0)
+        client.cookies.clear()
         client.cookies.set(security.SESSION_COOKIE_NAME, expired)
         assert client.get("/api/users/me").status_code == 401
 

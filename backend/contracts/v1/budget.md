@@ -1,7 +1,8 @@
 # M2 预算 API 目标契约
 
-状态：待业务实现。当前服务使用无持久化的示例数据；运行 OpenAPI 与目标契约分别维护。
-目标请求、响应和校验模型定义于 `app/budget/schemas.py`。
+状态：目标估算、分类预算和费用账本已在兼容前缀 `/api/budget/v1` 下实现；
+原有运行时接口暂时保留。运行 OpenAPI 与目标契约分别维护。请求、响应和校验模型
+定义于 `app/budget/schemas.py`。
 
 ## 业务规则
 
@@ -14,6 +15,30 @@
 
 本文范围只包括往返交通和住宿；`total` 不包含餐饮、门票、购物和保险，前端应显示
 “交通与住宿合计”，避免当作所有旅行支出。
+
+## 已实现的兼容 API 扩展
+
+以下接口位于 `/api/budget/v1`，在旧接口完成协调迁移之前用于本地模块开发：
+
+| 方法及路径 | 用途 |
+| --- | --- |
+| `POST /api/budget/v1/{trip_id}/plan` | 保存成人、未成年人及交通/住宿/其他预算。 |
+| `GET /api/budget/v1/{trip_id}/plan` | 读取分类预算。 |
+| `POST /api/budget/v1/{trip_id}/expenses` | 添加收入或支出并关联日期、旅客姓名。 |
+| `GET /api/budget/v1/{trip_id}/expenses` | 读取账本。 |
+| `PATCH /api/budget/v1/{trip_id}/expenses/{expense_id}` | 编辑本行程账目的金额、说明、日期和旅客。 |
+| `DELETE /api/budget/v1/{trip_id}/expenses/{expense_id}` | 删除本行程账目。 |
+| `GET /api/budget/v1/{trip_id}/summary` | 汇总收入、支出、分类支出和剩余预算。 |
+
+分类预算可输入总额或成人均摊金额。两者的换算只计入成人；剩余预算可以为负值，
+用来表示超支。账目归属和修改权限仍以 trips 公共服务核验过的 trip 为界；旅客姓名
+只是账目标签，不建立独立账号。
+账目必须有交易日期；用户未提供时，服务使用请求接收时的 UTC 日期，并按交易日期
+从新到旧显示。模块3通过 `ItineraryExpenseInput` 也可以传入本地交通或活动的交易日期。
+
+目前没有交通票价、酒店或民宿提供器。未输入的价格以 unavailable 返回，不能用路线
+时长或示例票价替代。真实推荐选项与选择后自动记账需要在 `app.integrations` 接入
+相应提供器后完成。
 
 ## 所有权与访问控制
 
@@ -318,6 +343,30 @@ def get_estimate(
 不返回 ORM 实例。传入的 trip
 用于授权范围，不用其当前预算/币种改写历史快照。无估算时抛具名异常，不能改为
 返回 None 或重新计算，从而让调用方遗漏“尚未生成”状态。
+
+## 当前本地推荐接口
+
+本地实现另提供独立的 `POST /api/budget/v1/recommendations/transport` 和
+`POST /api/budget/v1/recommendations/accommodation`。它们通过 `app.integrations`
+中的报价接口查询。当前没有配置机票、火车或住宿报价服务，因此返回空列表、
+`unavailable` 状态、`unconfigured` 来源和检索时间，不会生成示例价格。
+
+交通请求支持 `price_asc`、`price_desc`、`departure_earliest`、
+`departure_latest`、`return_earliest`、`return_latest`；住宿请求支持
+`price_asc`、`price_desc`、`rating_highest`、`rating_lowest`。旧值 `price`、
+`departure` 和 `rating` 为兼容别名。排序时没有对应值的选项排在最后。交通选项可提供
+去程 `departure_time` / `arrival_time` 和返程 `return_departure_time` /
+`return_arrival_time`；后两项无数据时返回 null 及 `unavailable` 状态。
+
+预算页的行程信息卡通过公共 `PATCH /api/trips/{trip_id}` 更新出发地、目的地和日期，
+用户输入出发日与行程天数后，返程日按含首尾日规则计算为
+`start_date + duration - 1 day`。预算模块直接创建行程时通过公共
+`POST /api/trips`，随后保存成人/未成年人数量和分类预算；旅行目标不在这里重复输入，
+只展示或保留共享行程里由现有流程提供的数据。
+
+Module 3 可调用 `app.budget.service.record_itinerary_expense(session, trip_id,
+user_id, data)` 记录本地交通、门票或活动费用。此公开函数会检查行程所有权，
+并在描述前加上 `[Module 3]`；调用方不得导入预算模块的 ORM 模型或直接操作预算表。
 
 ## 业务实现的验收场景
 

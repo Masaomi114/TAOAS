@@ -1714,6 +1714,862 @@
         ]
       }
     },
+    "/api/budget/v1/estimate": {
+      "post": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Save a whole-party round-trip budget estimate",
+        "operationId": "post_api_budget_v1_estimate",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetEstimateSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateSnapshotRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/budget/v1/{trip_id}": {
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Read the latest saved budget estimate",
+        "operationId": "get_api_budget_v1_trip_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetEstimateSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/estimates": {
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "List saved budget estimates",
+        "operationId": "get_api_budget_v1_trip_id_estimates",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetEstimatePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/estimates/{estimate_id}": {
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Read an immutable budget estimate",
+        "operationId": "get_api_budget_v1_trip_id_estimates_estimate_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetEstimateSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "estimate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/plan": {
+      "post": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Save three independent category budgets",
+        "operationId": "post_api_budget_v1_trip_id_plan",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPlanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetPlanInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Read category budgets",
+        "operationId": "get_api_budget_v1_trip_id_plan",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPlanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/expenses": {
+      "post": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Add an income or expense",
+        "operationId": "post_api_budget_v1_trip_id_expenses",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "201": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetExpenseRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetExpenseCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "List a trip's ledger rows",
+        "operationId": "get_api_budget_v1_trip_id_expenses",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetExpenseRead"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/expenses/{expense_id}": {
+      "patch": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Edit a trip ledger row",
+        "operationId": "patch_api_budget_v1_trip_id_expenses_expense_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetExpenseRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "expense_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetExpenseUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Delete a trip ledger row",
+        "operationId": "delete_api_budget_v1_trip_id_expenses_expense_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "204": {
+            "description": "Target successful response"
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "expense_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/{trip_id}/summary": {
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Summarize ledger totals and remaining budgets",
+        "operationId": "get_api_budget_v1_trip_id_summary",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/budget/v1/recommendations/transport": {
+      "post": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Search flight/train fares independently",
+        "operationId": "post_api_budget_v1_recommendations_transport",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportationRecommendationsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransportationRecommendationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/budget/v1/recommendations/accommodation": {
+      "post": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Search hotel/homestay listings independently",
+        "operationId": "post_api_budget_v1_recommendations_accommodation",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccommodationRecommendationsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccommodationRecommendationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/itinerary/attractions": {
       "get": {
         "tags": [
@@ -3409,6 +4265,307 @@
   },
   "components": {
     "schemas": {
+      "AccommodationOptionRead": {
+        "additionalProperties": false,
+        "description": "A sourced hotel or homestay listing, without an assigned stay duration.",
+        "properties": {
+          "option_id": {
+            "minLength": 1,
+            "title": "Option Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "hotel",
+              "homestay"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "location_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Location Status",
+            "type": "string"
+          },
+          "estimated_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Price"
+          },
+          "estimated_price_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Estimated Price Status",
+            "type": "string"
+          },
+          "price_basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "per_night",
+                  "per_room_night",
+                  "per_stay"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Basis"
+          },
+          "price_basis_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Price Basis Status",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "rating_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Rating Status",
+            "type": "string"
+          },
+          "is_estimate": {
+            "const": true,
+            "title": "Is Estimate",
+            "type": "boolean"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "booking_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Url"
+          },
+          "booking_url_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Booking Url Status",
+            "type": "string"
+          },
+          "within_budget": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Budget"
+          },
+          "within_budget_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Within Budget Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id",
+          "name",
+          "kind",
+          "location",
+          "location_status",
+          "estimated_price",
+          "estimated_price_status",
+          "price_basis",
+          "price_basis_status",
+          "currency",
+          "rating",
+          "rating_status",
+          "is_estimate",
+          "source",
+          "retrieved_at",
+          "booking_url",
+          "booking_url_status",
+          "within_budget",
+          "within_budget_status"
+        ],
+        "title": "AccommodationOptionRead",
+        "type": "object"
+      },
+      "AccommodationRecommendationRequest": {
+        "additionalProperties": false,
+        "description": "Request locally bookable accommodation without choosing stay dates.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "sort_by": {
+            "default": "price_asc",
+            "enum": [
+              "price",
+              "price_asc",
+              "price_desc",
+              "rating",
+              "rating_highest",
+              "rating_lowest"
+            ],
+            "title": "Sort By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id"
+        ],
+        "title": "AccommodationRecommendationRequest",
+        "type": "object"
+      },
+      "AccommodationRecommendationsRead": {
+        "additionalProperties": false,
+        "description": "Independent hotel/homestay results and their accommodation-budget comparison.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccommodationOptionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Budget Status",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "status",
+          "items",
+          "source",
+          "retrieved_at",
+          "reason",
+          "budget",
+          "budget_status",
+          "currency"
+        ],
+        "title": "AccommodationRecommendationsRead",
+        "type": "object"
+      },
       "AlternativeComparisonPage": {
         "additionalProperties": false,
         "description": "A cursor page of saved comparisons belonging to one saved analysis.",
@@ -4328,6 +5485,62 @@
         "title": "BudgetAccommodationSnapshot",
         "type": "object"
       },
+      "BudgetCategoryInput": {
+        "additionalProperties": false,
+        "description": "Accept either the total or adult per-person value for one category.",
+        "properties": {
+          "total_budget": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Total Budget"
+          },
+          "per_person_budget": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Per Person Budget"
+          }
+        },
+        "title": "BudgetCategoryInput",
+        "type": "object"
+      },
+      "BudgetCategoryRead": {
+        "additionalProperties": false,
+        "description": "Show both budget entry values for one category.",
+        "properties": {
+          "total_budget": {
+            "minimum": 0,
+            "title": "Total Budget",
+            "type": "number"
+          },
+          "per_person_budget": {
+            "minimum": 0,
+            "title": "Per Person Budget",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_budget",
+          "per_person_budget"
+        ],
+        "title": "BudgetCategoryRead",
+        "type": "object"
+      },
       "BudgetEstimatePage": {
         "additionalProperties": false,
         "description": "Cursor page of saved estimates, with the cursor bound to a frozen upper bound.",
@@ -4492,6 +5705,257 @@
         "title": "BudgetEstimateSnapshot",
         "type": "object"
       },
+      "BudgetExpenseCreate": {
+        "additionalProperties": false,
+        "description": "Create an income or expense and optionally assign it to a traveller.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "income",
+              "expense"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "travel",
+              "accommodation",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "amount": {
+            "minimum": 0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "expense_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expense Date"
+          },
+          "description": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "traveller_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Traveller Name"
+          }
+        },
+        "required": [
+          "kind",
+          "category",
+          "amount",
+          "description"
+        ],
+        "title": "BudgetExpenseCreate",
+        "type": "object"
+      },
+      "BudgetExpenseRead": {
+        "additionalProperties": false,
+        "description": "A complete income or expense row.",
+        "properties": {
+          "expense_id": {
+            "exclusiveMinimum": 0,
+            "title": "Expense Id",
+            "type": "integer"
+          },
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "income",
+              "expense"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "travel",
+              "accommodation",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "amount": {
+            "minimum": 0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "expense_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expense Date"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "traveller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traveller Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expense_id",
+          "trip_id",
+          "kind",
+          "category",
+          "amount",
+          "description",
+          "traveller_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BudgetExpenseRead",
+        "type": "object"
+      },
+      "BudgetExpenseUpdate": {
+        "additionalProperties": false,
+        "description": "Change supplied fields on an existing ledger row.",
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "income",
+                  "expense"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "travel",
+                  "accommodation",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Category"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Amount"
+          },
+          "expense_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expense Date"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "traveller_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Traveller Name"
+          }
+        },
+        "title": "BudgetExpenseUpdate",
+        "type": "object"
+      },
       "BudgetInputSnapshot": {
         "additionalProperties": false,
         "description": "Keep the authorized trip and user inputs used for this historical result.",
@@ -4555,6 +6019,180 @@
           "rooms"
         ],
         "title": "BudgetInputSnapshot",
+        "type": "object"
+      },
+      "BudgetPlanInput": {
+        "additionalProperties": false,
+        "description": "Configure category budgets and the adult/minor traveller counts.",
+        "properties": {
+          "adults": {
+            "minimum": 1,
+            "title": "Adults",
+            "type": "integer"
+          },
+          "minors": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minors",
+            "type": "integer"
+          },
+          "travel": {
+            "$ref": "#/components/schemas/BudgetCategoryInput"
+          },
+          "accommodation": {
+            "$ref": "#/components/schemas/BudgetCategoryInput"
+          },
+          "other": {
+            "$ref": "#/components/schemas/BudgetCategoryInput"
+          }
+        },
+        "required": [
+          "adults",
+          "travel",
+          "accommodation",
+          "other"
+        ],
+        "title": "BudgetPlanInput",
+        "type": "object"
+      },
+      "BudgetPlanRead": {
+        "additionalProperties": false,
+        "description": "Return the saved category budgets for a trip.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "adults": {
+            "minimum": 1,
+            "title": "Adults",
+            "type": "integer"
+          },
+          "minors": {
+            "minimum": 0,
+            "title": "Minors",
+            "type": "integer"
+          },
+          "travel": {
+            "$ref": "#/components/schemas/BudgetCategoryRead"
+          },
+          "accommodation": {
+            "$ref": "#/components/schemas/BudgetCategoryRead"
+          },
+          "other": {
+            "$ref": "#/components/schemas/BudgetCategoryRead"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "adults",
+          "minors",
+          "travel",
+          "accommodation",
+          "other",
+          "updated_at"
+        ],
+        "title": "BudgetPlanRead",
+        "type": "object"
+      },
+      "BudgetRemaining": {
+        "additionalProperties": false,
+        "description": "Remaining category budget with an explicit unavailable state.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Amount Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "amount_status"
+        ],
+        "title": "BudgetRemaining",
+        "type": "object"
+      },
+      "BudgetSummary": {
+        "additionalProperties": false,
+        "description": "Basic ledger totals with remaining amounts for each configured category.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "total_income": {
+            "minimum": 0,
+            "title": "Total Income",
+            "type": "number"
+          },
+          "total_expenses": {
+            "minimum": 0,
+            "title": "Total Expenses",
+            "type": "number"
+          },
+          "travel_expenses": {
+            "minimum": 0,
+            "title": "Travel Expenses",
+            "type": "number"
+          },
+          "accommodation_expenses": {
+            "minimum": 0,
+            "title": "Accommodation Expenses",
+            "type": "number"
+          },
+          "other_expenses": {
+            "minimum": 0,
+            "title": "Other Expenses",
+            "type": "number"
+          },
+          "travel_remaining": {
+            "$ref": "#/components/schemas/BudgetRemaining"
+          },
+          "accommodation_remaining": {
+            "$ref": "#/components/schemas/BudgetRemaining"
+          },
+          "other_remaining": {
+            "$ref": "#/components/schemas/BudgetRemaining"
+          }
+        },
+        "required": [
+          "trip_id",
+          "currency",
+          "total_income",
+          "total_expenses",
+          "travel_expenses",
+          "accommodation_expenses",
+          "other_expenses",
+          "travel_remaining",
+          "accommodation_remaining",
+          "other_remaining"
+        ],
+        "title": "BudgetSummary",
         "type": "object"
       },
       "BudgetTransportSnapshot": {
@@ -7182,6 +8820,393 @@
           "matched_keywords"
         ],
         "title": "SuggestedFactor",
+        "type": "object"
+      },
+      "TransportationOptionRead": {
+        "additionalProperties": false,
+        "description": "A sourced flight or train quote and its explicit optional values.",
+        "properties": {
+          "option_id": {
+            "minLength": 1,
+            "title": "Option Id",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "flight",
+              "train"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "departure_date": {
+            "format": "date",
+            "title": "Departure Date",
+            "type": "string"
+          },
+          "return_date": {
+            "format": "date",
+            "title": "Return Date",
+            "type": "string"
+          },
+          "departure_location": {
+            "minLength": 1,
+            "title": "Departure Location",
+            "type": "string"
+          },
+          "arrival_location": {
+            "minLength": 1,
+            "title": "Arrival Location",
+            "type": "string"
+          },
+          "departure_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Time"
+          },
+          "departure_time_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Departure Time Status",
+            "type": "string"
+          },
+          "arrival_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Time"
+          },
+          "arrival_time_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Arrival Time Status",
+            "type": "string"
+          },
+          "return_departure_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Return Departure Time"
+          },
+          "return_departure_time_status": {
+            "default": "unavailable",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Return Departure Time Status",
+            "type": "string"
+          },
+          "return_arrival_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Return Arrival Time"
+          },
+          "return_arrival_time_status": {
+            "default": "unavailable",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Return Arrival Time Status",
+            "type": "string"
+          },
+          "service_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Number"
+          },
+          "service_number_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Service Number Status",
+            "type": "string"
+          },
+          "estimated_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Price"
+          },
+          "estimated_price_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Estimated Price Status",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "is_estimate": {
+            "const": true,
+            "title": "Is Estimate",
+            "type": "boolean"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "booking_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Url"
+          },
+          "booking_url_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Booking Url Status",
+            "type": "string"
+          },
+          "within_budget": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Budget"
+          },
+          "within_budget_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Within Budget Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id",
+          "method",
+          "departure_date",
+          "return_date",
+          "departure_location",
+          "arrival_location",
+          "departure_time",
+          "departure_time_status",
+          "arrival_time",
+          "arrival_time_status",
+          "service_number",
+          "service_number_status",
+          "estimated_price",
+          "estimated_price_status",
+          "currency",
+          "is_estimate",
+          "source",
+          "retrieved_at",
+          "booking_url",
+          "booking_url_status",
+          "within_budget",
+          "within_budget_status"
+        ],
+        "title": "TransportationOptionRead",
+        "type": "object"
+      },
+      "TransportationRecommendationRequest": {
+        "additionalProperties": false,
+        "description": "Select which supported methods to search between trip endpoints.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "methods": {
+            "items": {
+              "enum": [
+                "flight",
+                "train"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Methods",
+            "type": "array"
+          },
+          "sort_by": {
+            "default": "price_asc",
+            "enum": [
+              "price",
+              "price_asc",
+              "price_desc",
+              "departure",
+              "departure_earliest",
+              "departure_latest",
+              "return_earliest",
+              "return_latest"
+            ],
+            "title": "Sort By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "methods"
+        ],
+        "title": "TransportationRecommendationRequest",
+        "type": "object"
+      },
+      "TransportationRecommendationsRead": {
+        "additionalProperties": false,
+        "description": "Independent flight/train results, provenance and travel-budget comparison.",
+        "properties": {
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "methods": {
+            "items": {
+              "enum": [
+                "flight",
+                "train"
+              ],
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransportationOptionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Budget Status",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "methods",
+          "status",
+          "items",
+          "source",
+          "retrieved_at",
+          "reason",
+          "budget",
+          "budget_status",
+          "currency"
+        ],
+        "title": "TransportationRecommendationsRead",
         "type": "object"
       },
       "TripContractCreate": {
