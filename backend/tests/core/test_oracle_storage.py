@@ -89,6 +89,8 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     assert "CREATE TABLE datasource_setting" in sql
     assert "CREATE TABLE itin_version_item" in sql
     assert "expense_date DATE NOT NULL" in sql
+    assert "ALTER TABLE budget_plan ADD" in sql and "ALTER TABLE budget_expense ADD" in sql
+    assert "currency VARCHAR2(3" in sql
     assert "ON DELETE CASCADE" in sql
 
 
@@ -109,6 +111,8 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
         assert f"DROP TABLE {table} PURGE" in sql
         assert f"DROP SEQUENCE {table}_seq" in sql
     assert "PURGE RECYCLEBIN" not in sql
+    assert "ALTER TABLE budget_plan DROP COLUMN currency" in sql
+    assert "ALTER TABLE budget_expense DROP COLUMN currency" in sql
 
 
 def test_client_initialized_before_dbapi_connect(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -96,7 +96,12 @@ export function TripDetailPage() {
 }
 
 /** The loaded trip: summary on top, section rail on the left, section page on the right. */
-function TripFrame({ ownerId, trip }: { ownerId: number; trip: TripRead }) {
+function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: TripRead }) {
+  const [trip, setTrip] = useState(initialTrip)
+  function updateTrip(updated: TripRead) {
+    setTrip((current) => updated.id === current.id && updated.user_id === ownerId && updated.updated_at >= current.updated_at
+      ? updated : current)
+  }
   // The latest budget calculation lives here, so it survives switching
   // sections and is dropped when the user leaves the trip.
   const budget = useTripBudgetState(ownerId, trip)
@@ -104,7 +109,7 @@ function TripFrame({ ownerId, trip }: { ownerId: number; trip: TripRead }) {
   const detailsId = useId()
   const location = useLocation()
   const next = nextSection(location.pathname)
-  const outletContext: TripOutletContext = { trip, budget }
+  const outletContext: TripOutletContext = { trip, budget, updateTrip }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".

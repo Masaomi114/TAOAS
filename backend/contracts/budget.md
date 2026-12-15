@@ -1,6 +1,6 @@
 # Budget API contract
 
-> Current implementation reference. The [agreed target contract](v1/budget.md) supersedes the earlier design discussion. Target HTTP operations still require implementation where marked.
+> Current implementation reference. The [v1 contract](v1/budget.md) describes the persisted, currency-aware API.
 
 `/api/budget` estimates trip costs and compares them with the trip budget.
 Every endpoint below uses `Depends(get_current_user)` from `app.core.auth` and

@@ -245,8 +245,13 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert created["start_date"] == payload["start_date"]
         assert created["origin"] == payload["origin"]
 
+        # Preserve the original storage edge cases; snapshots require nonblank interests.
+        valid_trip = client.post("/api/trips", json={**payload, "interests": ["中文", "😀"]})
+        assert valid_trip.status_code == 201, valid_trip.text
+        budget_trip_id = valid_trip.json()["id"]
+        assert budget_trip_id != trip_id
         category_plan = client.post(
-            f"/api/budget/v1/{trip_id}/plan",
+            f"/api/budget/v1/{budget_trip_id}/plan",
             json={
                 "adults": 2,
                 "minors": 1,
@@ -261,7 +266,7 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
             "per_person_budget": 100,
         }
         ledger_record = client.post(
-            f"/api/budget/v1/{trip_id}/expenses",
+            f"/api/budget/v1/{budget_trip_id}/expenses",
             json={
                 "kind": "expense",
                 "category": "travel",
@@ -275,7 +280,7 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         expense_id = ledger_record.json()["expense_id"]
         assert ledger_record.json()["expense_date"] == "2026-11-02"
         changed_record = client.patch(
-            f"/api/budget/v1/{trip_id}/expenses/{expense_id}",
+            f"/api/budget/v1/{budget_trip_id}/expenses/{expense_id}",
             json={"amount": 125, "expense_date": "2026-11-03"},
         )
         assert changed_record.status_code == 200, changed_record.text
@@ -283,7 +288,7 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         saved_estimate = client.post(
             "/api/budget/v1/estimate",
             json={
-                "trip_id": trip_id,
+                "trip_id": budget_trip_id,
                 "transport_mode": "train",
                 "transport_price": 240,
                 "accommodation_price_per_night": 180,
@@ -293,11 +298,11 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert saved_estimate.status_code == 200, saved_estimate.text
         estimate_id = saved_estimate.json()["estimate_id"]
         persisted_estimate = client.get(
-            f"/api/budget/v1/{trip_id}/estimates/{estimate_id}"
+            f"/api/budget/v1/{budget_trip_id}/estimates/{estimate_id}"
         )
         assert persisted_estimate.status_code == 200
         assert persisted_estimate.json() == saved_estimate.json()
-        summary = client.get(f"/api/budget/v1/{trip_id}/summary")
+        summary = client.get(f"/api/budget/v1/{budget_trip_id}/summary")
         assert summary.status_code == 200, summary.text
         assert summary.json()["travel_expenses"] == 125
         assert summary.json()["travel_remaining"]["amount"] == 75
@@ -311,7 +316,9 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         engine.dispose()
         assert client.get(f"/api/trips/{trip_id}").json() == created
         # Budget plan, expenses and immutable snapshots survive a fresh connection.
-        assert client.get(f"/api/budget/v1/{trip_id}/expenses").json()[0]["expense_date"] == "2026-11-03"
+        assert client.get(f"/api/budget/v1/{budget_trip_id}/expenses").json()[0]["expense_date"] == "2026-11-03"
+        assert client.get(f"/api/budget/v1/{budget_trip_id}/plan").json()["currency"] == "MYR"
+        assert client.get(f"/api/budget/v1/{budget_trip_id}/estimates/{estimate_id}").json() == saved_estimate.json()
         for value in ("", None, "\x00", long_text):
             changed = client.patch(f"/api/trips/{trip_id}", json={"request_text": value})
             assert changed.status_code == 200
@@ -322,6 +329,8 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert client.patch(f"/api/trips/{trip_id}", json={"budget": 1}).status_code == 404
         assert client.delete(f"/api/trips/{trip_id}").status_code == 404
         app.dependency_overrides.clear()
+        assert client.delete(f"/api/trips/{budget_trip_id}").status_code == 204
+        assert client.get(f"/api/budget/v1/{budget_trip_id}/expenses").status_code == 404
         assert client.delete(f"/api/trips/{trip_id}").status_code == 204
         assert client.get(f"/api/trips/{trip_id}").status_code == 404
         exercise_itinerary(client, engine)

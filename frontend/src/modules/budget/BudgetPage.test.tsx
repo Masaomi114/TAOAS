@@ -6,8 +6,10 @@ import { BudgetPage } from './BudgetPage'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 
-vi.mock('../../api/client', () => ({ apiGet: api.get, apiPost: api.post }))
-vi.mock('../../pages/tripContext', () => ({ useCurrentTrip: () => ({
+vi.mock('../../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/client')>()), apiGet: api.get, apiPost: api.post,
+}))
+vi.mock('../../pages/tripContext', () => ({ useUpdateCurrentTrip: () => vi.fn(), useCurrentTrip: () => ({
   id: 7, user_id: 1, origin: 'Kuala Lumpur', destination: 'Penang', start_date: '2026-12-01', end_date: '2026-12-05',
   travellers: 2, budget: 1500, currency: 'MYR', interests: ['nature'], request_text: 'A relaxed nature trip',
   created_at: '2026-11-09T01:00:00Z', updated_at: '2026-11-09T01:30:00Z',
@@ -82,7 +84,7 @@ describe('BudgetPage', () => {
         other_remaining: { amount: null, amount_status: 'unavailable' },
       })
       if (path.endsWith('/plan')) return Promise.resolve({
-        trip_id: 7, adults: 2, minors: 0,
+        trip_id: 7, adults: 2, minors: 0, currency: 'MYR',
         travel: { total_budget: 0, per_person_budget: 0 },
         accommodation: { total_budget: 0, per_person_budget: 0 },
         other: { total_budget: 0, per_person_budget: 0 }, updated_at: '2026-11-09T02:00:00Z',
@@ -92,7 +94,7 @@ describe('BudgetPage', () => {
     api.post.mockImplementation((path: string) => {
       if (path.endsWith('/estimate')) return Promise.resolve(estimate)
       if (path.endsWith('/plan')) return Promise.resolve({
-        trip_id: 7, adults: 2, minors: 0,
+        trip_id: 7, adults: 2, minors: 0, currency: 'MYR',
         travel: { total_budget: 0, per_person_budget: 0 },
         accommodation: { total_budget: 0, per_person_budget: 0 },
         other: { total_budget: 0, per_person_budget: 0 }, updated_at: '2026-11-09T02:00:00Z',
@@ -116,8 +118,7 @@ describe('BudgetPage', () => {
     const user = userEvent.setup()
     render(<MemoryRouter><BudgetPage /></MemoryRouter>)
 
-    expect(await screen.findByText('No flight fare provider is configured.')).toBeInTheDocument()
-    expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0)
+    expect(await screen.findAllByText('Unavailable')).not.toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/estimate', expect.objectContaining({
@@ -126,6 +127,7 @@ describe('BudgetPage', () => {
       transport_price: null,
       rooms: 1,
     })))
+    expect(await screen.findByText(/No flight or train fare provider/)).toBeInTheDocument()
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/transport', {
       trip_id: 7, methods: ['flight', 'train'], sort_by: 'price_asc',
     }))

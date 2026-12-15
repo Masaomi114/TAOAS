@@ -420,6 +420,7 @@ class BudgetPlanInput(_BudgetContractModel):
     travel: BudgetCategoryInput
     accommodation: BudgetCategoryInput
     other: BudgetCategoryInput
+    expected_currency: CurrencyCode | None = None
 
 
 class BudgetCategoryRead(_BudgetContractModel):
@@ -439,6 +440,8 @@ class BudgetPlanRead(_BudgetContractModel):
     accommodation: BudgetCategoryRead
     other: BudgetCategoryRead
     updated_at: UtcDatetime
+    currency: str | None = None
+    currency_status: DataStatus = "unavailable"
 
 
 ExpenseKind = Literal["income", "expense"]
@@ -454,6 +457,7 @@ class BudgetExpenseCreate(_BudgetContractModel):
     expense_date: date | None = None
     description: str = Field(min_length=1, max_length=1000)
     traveller_name: str | None = Field(default=None, max_length=200)
+    expected_currency: CurrencyCode | None = None
 
     @model_validator(mode="after")
     def reject_blank_description(self) -> Self:
@@ -516,6 +520,8 @@ class BudgetExpenseRead(_BudgetContractModel):
     traveller_name: str | None
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    currency: str | None = None
+    currency_status: DataStatus = "unavailable"
 
 
 class BudgetRemaining(_BudgetContractModel):
@@ -544,6 +550,7 @@ class BudgetSummary(_BudgetContractModel):
     travel_remaining: BudgetRemaining
     accommodation_remaining: BudgetRemaining
     other_remaining: BudgetRemaining
+    excluded_entry_count: int = 0
 
 
 RecommendationTransportMode = Literal["flight", "train"]

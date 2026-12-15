@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import type { TripRead } from '../../api/client'
@@ -32,8 +32,7 @@ describe('TripSetupPanel', () => {
 
     expect(screen.getByRole('link', { name: 'Create My Trip' })).toHaveAttribute('href', '/trips/new')
     expect(screen.getByText('2026-12-05')).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Departure date'))
-    await user.type(screen.getByLabelText('Departure date'), '20/12/2026')
+    fireEvent.change(screen.getByLabelText('Departure date'), { target: { value: '2026-12-20' } })
     expect(screen.getByText('2026-12-24')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save trip details' }))
 

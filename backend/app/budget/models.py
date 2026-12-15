@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Column, Date, ForeignKey, Integer
+from sqlalchemy import Column, Date, ForeignKey, Integer, String
 from sqlmodel import Field, SQLModel
 
 from app.core.db_types import OracleText, PortableDateTime, PortableJSON, budget_type, primary_key
@@ -36,6 +36,7 @@ class BudgetPlanRecord(SQLModel, table=True):
     )
     adults: int
     minors: int
+    currency: str | None = Field(default=None, sa_column=Column(String(3), nullable=True))
     travel_total: float = Field(sa_column=Column(budget_type(), nullable=False))
     accommodation_total: float = Field(sa_column=Column(budget_type(), nullable=False))
     other_total: float = Field(sa_column=Column(budget_type(), nullable=False))
@@ -56,6 +57,7 @@ class BudgetExpenseRecord(SQLModel, table=True):
     kind: str = Field(max_length=16)
     category: str = Field(max_length=24)
     amount: float = Field(sa_column=Column(budget_type(), nullable=False))
+    currency: str | None = Field(default=None, sa_column=Column(String(3), nullable=True))
     expense_date: date = Field(sa_column=Column(Date, nullable=False))
     description: str = Field(sa_column=Column(OracleText(), nullable=False))
     traveller_name: str | None = Field(default=None, sa_column=Column(OracleText(), nullable=True))

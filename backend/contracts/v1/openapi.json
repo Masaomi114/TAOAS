@@ -5762,6 +5762,19 @@
             ],
             "default": null,
             "title": "Traveller Name"
+          },
+          "expected_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Currency"
           }
         },
         "required": [
@@ -5845,6 +5858,27 @@
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "currency_status": {
+            "default": "unavailable",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Currency Status",
             "type": "string"
           }
         },
@@ -6044,6 +6078,19 @@
           },
           "other": {
             "$ref": "#/components/schemas/BudgetCategoryInput"
+          },
+          "expected_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Currency"
           }
         },
         "required": [
@@ -6086,6 +6133,27 @@
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "currency_status": {
+            "default": "unavailable",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Currency Status",
             "type": "string"
           }
         },
@@ -6178,6 +6246,11 @@
           },
           "other_remaining": {
             "$ref": "#/components/schemas/BudgetRemaining"
+          },
+          "excluded_entry_count": {
+            "default": 0,
+            "title": "Excluded Entry Count",
+            "type": "integer"
           }
         },
         "required": [

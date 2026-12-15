@@ -48,7 +48,7 @@
 - 路由先通过 trips 公开服务检查归属。目标 POST 使用已发布的
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 获取包含已解析
   timezone 的统一输入快照。既有
-  `get_trip_for_user(session, trip_id, user_id)` 仍是当前示例运行入口。
+  历史读取和账本使用 `get_trip_for_user(session, trip_id, user_id)` 核验归属。
   行程不存在或不属于当前用户均返回 404 `{"detail":"Trip not found"}`。
 - 估算详情必须同时匹配已授权的 `trip_id` 和 `estimate_id`。不能通过遍历估算 ID
   读取其他行程或用户的快照。
@@ -60,9 +60,8 @@
 
 ## HTTP 接口全表
 
-下表为后续业务实现的目标行为，保留原 POST `/estimate` 和 GET `/{trip_id}` 入口。
-`BudgetEstimateSnapshot` 定义目标响应结构，预算模块完成持久化后接入。
-当前路由仍使用原有响应模型。
+下表描述 v1 契约路径的行为。当前持久化接口使用 `/api/budget/v1` 前缀，
+保留原 POST `/estimate` 和 GET `/{trip_id}` 的旧版响应模型。
 
 | 方法及路径 | 请求 | 成功响应 | 失败情形 |
 | --- | --- | --- | --- |
@@ -314,10 +313,9 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 
 ## 跨模块公开 Python 服务
 
-以下函数尚待实现。当前函数签名为
-`get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`，不支持历史存储。
-接入目标 schema 时，同名函数按下列签名切换输入和返回 DTO。
-估算写入和历史列表由预算模块内部实现。
+当前公开服务保留 `get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`
+供旧版调用者使用。v1 历史读取通过 `get_saved_estimate(session, trip, estimate_id=None)`
+实现，接收已授权的 TripRead 并返回 BudgetEstimateSnapshot。行程当前内容不会改写快照。
 
 ```python
 from sqlmodel import Session
@@ -338,8 +336,8 @@ def get_estimate(
 跨模块调用者可捕获并显示“尚未生成预算”，不得触发自动估算。
 异常没有携带另一行程/用户的资料。
 
-目标调用者必须首先通过 `get_trip_snapshot_for_user()` 获取属于当前用户的
-`TripInputSnapshot`，不能自行构造一个只含 ID 的对象绕过检查。返回值为 DTO，
+历史调用者必须首先通过 `get_trip_for_user()` 获取属于当前用户的
+`TripRead`，不能自行构造一个只含 ID 的对象绕过检查。返回值为 DTO，
 不返回 ORM 实例。传入的 trip
 用于授权范围，不用其当前预算/币种改写历史快照。无估算时抛具名异常，不能改为
 返回 None 或重新计算，从而让调用方遗漏“尚未生成”状态。
@@ -393,9 +391,11 @@ schema 校验测试位于 `backend/tests/budget/test_budget_snapshot_schemas.py`
 10. 通过 integrations 注入报价替身测试用户输入优先和失败路径，不访问真实网络；
     删除行程后读取结果为 404，不导入其他模块 models 或跨模块直接查表。
 
-## 与现有 Stub 的差异清单
+## 币种与迁移
 
-当前示例服务使用固定单程交通票价×人数×2、每晚住宿 150、默认 bus；GET 重新计算，
-结果不持久化。这些示例值不能用于正式报价。
-当前行为见 `../budget.md` 和运行 OpenAPI。目标 schema 与校验测试已提供；
-估算保存、历史读取和外部报价接入尚待实现。
+分类预算和账目保存写入时的行程币种。编辑账目保留原币种。
+`expected_currency` 是创建账目和保存计划时的可选防过期字段，币种不一致返回 409。
+汇总只包含当前行程币种，`excluded_entry_count` 表示未纳入的记录数。
+预算币种不匹配或未知时，余额和推荐预算比较返回 unavailable。
+迁移 `0009_budget_currency` 对历史记录保留空币种，响应提供
+`currency_status: unavailable`。重新保存分类预算可确认当前币种，历史账目仍保留未知状态。

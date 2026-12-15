@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from fastapi.responses import Response
+from pydantic import ValidationError
 from sqlmodel import Session
 
 from app.budget import service
@@ -16,13 +17,19 @@ from app.budget.schemas import (
 from app.core.auth import get_current_user
 from app.core.db import get_session
 from app.trips.schemas import TripRead
-from app.trips.service import get_trip_for_user, get_trip_snapshot_for_user
+from app.trips.service import UnsupportedDestinationError, get_trip_for_user, get_trip_snapshot_for_user
 from app.trips.schemas import TripInputSnapshot
 from app.users.schemas import UserRead
 
 router = APIRouter(prefix="/api/budget", tags=["budget"])
 
 TRIP_NOT_FOUND = "Trip not found"
+
+
+def check_expected_currency(expected: str | None, actual: str) -> None:
+    """Reject stale forms when the trip currency changed before submission."""
+    if expected is not None and expected != actual:
+        raise HTTPException(status_code=409, detail="Trip currency changed. Reload the trip before saving.")
 
 
 @router.post("/v1/recommendations/transport", response_model=TransportationRecommendationsRead)
@@ -59,8 +66,12 @@ def get_trip_snapshot_or_404(session: Session, trip_id: int, user: UserRead) -> 
     """Return the public, timezone-resolved trip snapshot for budget v1."""
     try:
         trip = get_trip_snapshot_for_user(session, trip_id, user.id)
-    except ValueError as exc:
+    except UnsupportedDestinationError as exc:
         raise HTTPException(status_code=422, detail="Destination is not supported") from exc
+    except ValidationError as exc:
+        errors = [{"loc": ["body", "trip", *error["loc"]], "msg": error["msg"], "type": error["type"]}
+                  for error in exc.errors(include_input=False, include_context=False)]
+        raise HTTPException(status_code=422, detail=errors) from exc
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
     return trip
@@ -116,7 +127,7 @@ def estimate_history(
     current_user: UserRead = Depends(get_current_user),
 ) -> BudgetEstimatePage:
     """List immutable estimate snapshots for an owned trip."""
-    trip = get_trip_snapshot_or_404(session, trip_id, current_user)
+    trip = get_trip_or_404(session, trip_id, current_user)
     try:
         return service.list_estimate_snapshots(session, trip, limit, cursor)
     except ValueError as exc:
@@ -131,7 +142,7 @@ def estimate_detail(
     current_user: UserRead = Depends(get_current_user),
 ) -> BudgetEstimateSnapshot:
     """Read one immutable snapshot belonging to the authorized trip."""
-    trip = get_trip_snapshot_or_404(session, trip_id, current_user)
+    trip = get_trip_or_404(session, trip_id, current_user)
     try:
         return service.get_saved_estimate(session, trip, estimate_id)
     except service.BudgetEstimateNotFoundError as exc:
@@ -145,7 +156,7 @@ def latest_snapshot_estimate(
     current_user: UserRead = Depends(get_current_user),
 ) -> BudgetEstimateSnapshot:
     """Read the latest saved snapshot without recalculating it."""
-    trip = get_trip_snapshot_or_404(session, trip_id, current_user)
+    trip = get_trip_or_404(session, trip_id, current_user)
     try:
         return service.get_saved_estimate(session, trip)
     except service.BudgetEstimateNotFoundError as exc:
@@ -160,8 +171,9 @@ def save_budget_plan(
     current_user: UserRead = Depends(get_current_user),
 ) -> BudgetPlanRead:
     """Save travel, accommodation, and other budgets independently."""
-    get_trip_or_404(session, trip_id, current_user)
-    return service.save_budget_plan(session, trip_id, data)
+    trip = get_trip_or_404(session, trip_id, current_user)
+    check_expected_currency(data.expected_currency, trip.currency)
+    return service.save_budget_plan(session, trip_id, data, trip.currency)
 
 
 @router.get("/v1/{trip_id}/plan", response_model=BudgetPlanRead)
@@ -186,8 +198,9 @@ def create_expense(
     current_user: UserRead = Depends(get_current_user),
 ) -> BudgetExpenseRead:
     """Add an income or expense to the trip ledger."""
-    get_trip_or_404(session, trip_id, current_user)
-    return service.add_expense(session, trip_id, data)
+    trip = get_trip_or_404(session, trip_id, current_user)
+    check_expected_currency(data.expected_currency, trip.currency)
+    return service.add_expense(session, trip_id, data, trip.currency)
 
 
 @router.get("/v1/{trip_id}/expenses", response_model=list[BudgetExpenseRead])

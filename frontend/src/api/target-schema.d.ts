@@ -1574,6 +1574,11 @@ export interface components {
              * @default null
              */
             traveller_name: string | null;
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
         };
         /**
          * BudgetExpenseRead
@@ -1615,6 +1620,17 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Currency
+             * @default null
+             */
+            currency: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
         };
         /**
          * BudgetExpenseUpdate
@@ -1682,6 +1698,11 @@ export interface components {
             travel: components["schemas"]["BudgetCategoryInput"];
             accommodation: components["schemas"]["BudgetCategoryInput"];
             other: components["schemas"]["BudgetCategoryInput"];
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
         };
         /**
          * BudgetPlanRead
@@ -1702,6 +1723,17 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Currency
+             * @default null
+             */
+            currency: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
         };
         /**
          * BudgetRemaining
@@ -1738,6 +1770,11 @@ export interface components {
             travel_remaining: components["schemas"]["BudgetRemaining"];
             accommodation_remaining: components["schemas"]["BudgetRemaining"];
             other_remaining: components["schemas"]["BudgetRemaining"];
+            /**
+             * Excluded Entry Count
+             * @default 0
+             */
+            excluded_entry_count: number;
         };
         /**
          * BudgetTransportSnapshot

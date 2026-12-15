@@ -38,6 +38,12 @@ export interface TripBudgetApi {
 export interface TripOutletContext {
   trip: TripRead
   budget: TripBudgetApi
+  updateTrip: (trip: TripRead) => void
+}
+
+/** Publish a successful trip update to the current trip frame. */
+export function useUpdateCurrentTrip(): (trip: TripRead) => void {
+  return useOutletContext<TripOutletContext>().updateTrip
 }
 
 /**

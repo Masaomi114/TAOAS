@@ -186,7 +186,7 @@ class BudgetEstimateNotFoundError(LookupError):
     """Raised when an authorized trip has no estimate with the requested ID."""
 
 
-def _money(value: float) -> float:
+def _money(value: float | Decimal) -> float:
     """Round a finite monetary value to cents using the target contract rule."""
     with localcontext() as context:
         context.prec = 400
@@ -288,7 +288,7 @@ def create_estimate_snapshot(
 
 
 def get_saved_estimate(
-    session: Session, trip: TripInputSnapshot, estimate_id: int | None = None
+    session: Session, trip: TripRead | TripInputSnapshot, estimate_id: int | None = None
 ) -> BudgetEstimateSnapshot:
     """Read a saved estimate for an already authorized trip."""
     statement = select(BudgetEstimateRecord).where(BudgetEstimateRecord.trip_id == trip.id)
@@ -330,7 +330,7 @@ def _decode_cursor(cursor: str, trip_id: int) -> dict[str, object]:
 
 
 def list_estimate_snapshots(
-    session: Session, trip: TripInputSnapshot, limit: int, cursor: str | None
+    session: Session, trip: TripRead | TripInputSnapshot, limit: int, cursor: str | None
 ) -> BudgetEstimatePage:
     """Return stable descending history pages, frozen at the first page's upper bound."""
     if cursor is None:
@@ -387,10 +387,10 @@ def _category_values(category: BudgetCategoryInput, adults: int) -> tuple[float,
     """Calculate the category total and adult per-person amount."""
     total_input = category.total_budget
     if total_input is None:
-        total = _money(category.per_person_budget * adults)
+        total = _money(Decimal(str(_money(category.per_person_budget))) * adults)
     else:
         total = _money(total_input)
-    return total, _money(total / adults)
+    return total, _money(Decimal(str(total)) / Decimal(adults))
 
 
 def _budget_plan_read(record: BudgetPlanRecord) -> BudgetPlanRead:
@@ -399,27 +399,35 @@ def _budget_plan_read(record: BudgetPlanRecord) -> BudgetPlanRead:
         trip_id=record.trip_id,
         adults=record.adults,
         minors=record.minors,
+        currency=record.currency,
+        currency_status="available" if record.currency else "unavailable",
         travel=BudgetCategoryRead(
             total_budget=_money(record.travel_total),
-            per_person_budget=_money(record.travel_total / record.adults),
+            per_person_budget=_money(Decimal(str(record.travel_total)) / record.adults),
         ),
         accommodation=BudgetCategoryRead(
             total_budget=_money(record.accommodation_total),
-            per_person_budget=_money(record.accommodation_total / record.adults),
+            per_person_budget=_money(Decimal(str(record.accommodation_total)) / record.adults),
         ),
         other=BudgetCategoryRead(
             total_budget=_money(record.other_total),
-            per_person_budget=_money(record.other_total / record.adults),
+            per_person_budget=_money(Decimal(str(record.other_total)) / record.adults),
         ),
         updated_at=_aware_utc(record.updated_at),
     )
 
 
-def save_budget_plan(session: Session, trip_id: int, data: BudgetPlanInput) -> BudgetPlanRead:
+def _ledger_currency(currency: str) -> str | None:
+    """Store only a known three-letter currency, leaving invalid legacy values unknown."""
+    return currency if len(currency) == 3 and currency.isascii() and currency.isalpha() and currency.isupper() else None
+
+
+def save_budget_plan(session: Session, trip_id: int, data: BudgetPlanInput, currency: str) -> BudgetPlanRead:
     """Create or replace one trip's three independent category budgets."""
     values = {
         "adults": data.adults,
         "minors": data.minors,
+        "currency": _ledger_currency(currency),
         "travel_total": _category_values(data.travel, data.adults)[0],
         "accommodation_total": _category_values(data.accommodation, data.adults)[0],
         "other_total": _category_values(data.other, data.adults)[0],
@@ -451,6 +459,8 @@ def _expense_read(record: BudgetExpenseRecord) -> BudgetExpenseRead:
         kind=record.kind,
         category=record.category,
         amount=_money(record.amount),
+        currency=record.currency,
+        currency_status="available" if record.currency else "unavailable",
         expense_date=record.expense_date,
         description=record.description,
         traveller_name=record.traveller_name,
@@ -459,7 +469,7 @@ def _expense_read(record: BudgetExpenseRecord) -> BudgetExpenseRead:
     )
 
 
-def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate) -> BudgetExpenseRead:
+def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate, currency: str) -> BudgetExpenseRead:
     """Add a manual income or expense row to the trip ledger."""
     now = utc_now()
     record = BudgetExpenseRecord(
@@ -467,6 +477,7 @@ def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate) -> Bu
         kind=data.kind,
         category=data.category,
         amount=_money(data.amount),
+        currency=_ledger_currency(currency),
         expense_date=data.expense_date or now.date(),
         description=data.description.strip(),
         traveller_name=data.traveller_name.strip() if data.traveller_name else None,
@@ -505,7 +516,7 @@ def record_itinerary_expense(
         description=f"[Module 3] {data.description.strip()}",
         traveller_name=data.traveller_name,
     )
-    return add_expense(session, trip.id, expense)
+    return add_expense(session, trip.id, expense, trip.currency)
 
 
 def list_expenses(session: Session, trip_id: int) -> list[BudgetExpenseRead]:
@@ -567,29 +578,33 @@ def get_budget_summary(session: Session, trip: TripRead) -> BudgetSummary:
     records = session.exec(
         select(BudgetExpenseRecord).where(BudgetExpenseRecord.trip_id == trip.id)
     ).all()
-    income = sum((_money(row.amount) for row in records if row.kind == "income"), 0.0)
-    expenses = [row for row in records if row.kind == "expense"]
-    travel = sum((_money(row.amount) for row in expenses if row.category == "travel"), 0.0)
-    accommodation = sum((_money(row.amount) for row in expenses if row.category == "accommodation"), 0.0)
-    other = sum((_money(row.amount) for row in expenses if row.category == "other"), 0.0)
+    included = [row for row in records if row.currency is not None and row.currency == trip.currency]
+    income = sum((Decimal(str(row.amount)) for row in included if row.kind == "income"), Decimal(0))
+    expenses = [row for row in included if row.kind == "expense"]
+    travel = sum((Decimal(str(row.amount)) for row in expenses if row.category == "travel"), Decimal(0))
+    accommodation = sum((Decimal(str(row.amount)) for row in expenses if row.category == "accommodation"), Decimal(0))
+    other = sum((Decimal(str(row.amount)) for row in expenses if row.category == "other"), Decimal(0))
     plan = session.exec(select(BudgetPlanRecord).where(BudgetPlanRecord.trip_id == trip.id)).first()
+    if plan is not None and (plan.currency is None or plan.currency != trip.currency):
+        plan = None
 
-    def remaining(category_budget: float | None, amount_spent: float) -> BudgetRemaining:
+    def remaining(category_budget: float | None, amount_spent: Decimal) -> BudgetRemaining:
         if category_budget is None:
             return BudgetRemaining(amount=None, amount_status="unavailable")
-        return BudgetRemaining(amount=_money(category_budget - amount_spent), amount_status="available")
+        return BudgetRemaining(amount=_money(Decimal(str(category_budget)) - amount_spent), amount_status="available")
 
     return BudgetSummary(
         trip_id=trip.id,
         currency=trip.currency,
         total_income=_money(income),
-        total_expenses=_money(sum((_money(row.amount) for row in expenses), 0.0)),
+        total_expenses=_money(sum((Decimal(str(row.amount)) for row in expenses), Decimal(0))),
         travel_expenses=_money(travel),
         accommodation_expenses=_money(accommodation),
         other_expenses=_money(other),
         travel_remaining=remaining(None if plan is None else plan.travel_total, travel),
         accommodation_remaining=remaining(None if plan is None else plan.accommodation_total, accommodation),
         other_remaining=remaining(None if plan is None else plan.other_total, other),
+        excluded_entry_count=len(records) - len(included),
     )
 
 
@@ -601,7 +616,7 @@ def get_transportation_recommendations(
     """Search configured flight/train providers and compare sourced quotes."""
     now = utc_now()
     plan = get_budget_plan(session, trip.id)
-    budget = None if plan is None else plan.travel.total_budget
+    budget = None if plan is None or plan.currency != trip.currency else plan.travel.total_budget
     budget_status = "unavailable" if budget is None else "available"
     provider = get_transportation_quote_provider(session)
     if provider is None:
@@ -748,7 +763,7 @@ def get_accommodation_recommendations(
     """Search configured hotel/homestay providers without assigning stay dates."""
     now = utc_now()
     plan = get_budget_plan(session, trip.id)
-    budget = None if plan is None else plan.accommodation.total_budget
+    budget = None if plan is None or plan.currency != trip.currency else plan.accommodation.total_budget
     budget_status = "unavailable" if budget is None else "available"
     provider = get_accommodation_quote_provider(session)
     if provider is None:

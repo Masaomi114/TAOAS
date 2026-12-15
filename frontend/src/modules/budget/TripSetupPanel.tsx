@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiPatch, type TripRead, type TripUpdate } from '../../api/client'
-import { Button, ButtonLink, Card, DateField, DestinationPicker, NumberField, TextField } from '../../components'
+import { Button, ButtonLink, DestinationPicker, OutlinedTextField } from '../../components'
+import { BudgetDateField as DateField, BudgetNumberField as NumberField } from './BudgetFields'
 import { resolveDestination } from '../../lib/malaysiaDestinations'
 import { newTripState } from '../../pages/tripCreateOrigin'
 import styles from './BudgetPage.module.css'
@@ -10,6 +11,7 @@ import { calculateReturnDate, inclusiveTripDays } from './tripDates'
 export function TripSetupPanel({ trip, onSaved }: { trip: TripRead; onSaved: (trip: TripRead) => void }) {
   const [origin, setOrigin] = useState(trip.origin)
   const [destination, setDestination] = useState<string | null>(() => resolveDestination(trip.destination))
+  const [choosingDestination, setChoosingDestination] = useState(false)
   const [startDate, setStartDate] = useState(trip.start_date)
   const [duration, setDuration] = useState(String(inclusiveTripDays(trip.start_date, trip.end_date)))
   const [isSaving, setIsSaving] = useState(false)
@@ -45,25 +47,32 @@ export function TripSetupPanel({ trip, onSaved }: { trip: TripRead; onSaved: (tr
   }
 
   return <>
-    <Card>
+    <section className={styles.surface}>
       <div className={styles.formHeading}>
-        <h3 className="text-headline">My Trip details</h3>
-        <p className="text-subheadline text-secondary">Edit the route and enter a departure date plus trip duration. The return date is calculated automatically.</p>
+        <h3 className="md-title-medium">My Trip details</h3>
+        <p className="md-body-medium">Edit the route and enter a departure date plus trip duration.</p>
       </div>
       <div className={styles.formGrid}>
-        <TextField label="Origin" value={origin} onChange={setOrigin} />
-        <DestinationPicker value={destination} onSelect={setDestination} onClear={() => setDestination(null)} />
+        <OutlinedTextField type="text" autoComplete="off" label="Origin" value={origin} onChange={setOrigin} />
+        {choosingDestination || !destination ? <DestinationPicker value={destination}
+          onSelect={(name) => { setDestination(name); setChoosingDestination(false) }}
+          onClear={() => { setDestination(null); setChoosingDestination(true) }} /> :
+          <div className={styles.inputField}>
+            <span>Destination</span>
+            <div className={styles.destinationValue}><strong>{destination}</strong>
+              <Button variant="text" onClick={() => setChoosingDestination(true)}>Change destination</Button></div>
+          </div>}
         <DateField label="Departure date" value={startDate} onChange={setStartDate} />
         <NumberField label="Trip duration (days)" value={duration} onChange={setDuration} min="1" />
       </div>
-      <p className="text-footnote text-secondary">Calculated return date: <output>{returnDate || '—'}</output></p>
-      <p className="text-footnote text-secondary">Travel goals from the shared trip record: {trip.request_text || (trip.interests.length ? trip.interests.join(', ') : 'No goals were transferred yet.')}</p>
+      <p className="md-body-small">Calculated return date: <output>{returnDate || '—'}</output></p>
+      <p className="md-body-small">Travel goals: {trip.request_text || (trip.interests.length ? trip.interests.join(', ') : 'No goals were transferred yet.')}</p>
       <div className={styles.formAction}>
-        <Button variant="secondary" onClick={saveTripDetails} loading={isSaving}>Save trip details</Button>
+        <Button variant="outlined" onClick={saveTripDetails} loading={isSaving}>Save trip details</Button>
         <ButtonLink variant="tonal" to="/trips/new" state={newTripState('trips')}>Create My Trip</ButtonLink>
-        {message && <p className="text-footnote" role="status">{message}</p>}
-        {error && <p className="text-footnote" role="alert">{error}</p>}
+        {message && <p className="md-body-small" role="status">{message}</p>}
+        {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
-    </Card>
+    </section>
   </>
 }
