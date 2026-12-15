@@ -1,15 +1,14 @@
 # Demo setup on a fresh Windows computer
 
 How to prepare a Windows computer (for example the demo laptop) to show
-TAOAS. Path A runs the historical **v0.1.0 EA** release zip (no login prompt,
-all four module tabs on stub data) and needs nothing installed. Path B runs
-the current `dev` branch from source (real sign-in, Oracle 11g, complete
-itinerary and journal modules, and AI destination consultation).
+TAOAS. Path A runs the published **v0.2.0 Beta** release zip and needs nothing
+installed (recommended for a demo). Path B runs the current `dev` branch from
+source against Oracle 11g.
 
 ## A. Windows app from the release (recommended)
 
-1. Open the GitHub release **v0.1.0 EA (Early Access)** and download
-   **`TAOAS-v0.1.0-ea-windows-x64.zip`** from its Assets.
+1. Open the GitHub release **v0.2.0 Beta** and download
+   **`TAOAS-v0.2.0-beta-windows-x64.zip`** from its Assets.
 2. Right-click the zip, choose **Extract All...**, and extract it somewhere
    permanent, for example `C:\TAOAS`. Do not run it from inside the zip.
 3. Open the extracted `TAOAS` folder and double-click **`TAOAS.exe`**.
@@ -104,7 +103,7 @@ failures; use the connection-test result to check connectivity.
 ## Pre-demo checklist (one day before)
 
 - [ ] The demo computer has the latest release zip extracted (check the
-      version in the account menu: "TAOAS v0.1.0 EA").
+      version in the account menu: "TAOAS v0.2.0 BETA").
 - [ ] `TAOAS.exe` starts with a double-click; SmartScreen was already
       accepted once ("More info", "Run anyway").
 - [ ] Run `TAOAS.exe --seed-demo` on the demo day, or the day before, so

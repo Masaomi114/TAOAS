@@ -8,15 +8,11 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current version on `dev`: v0.7.5 EA (`0.7.5-ea`, Early Access)**; **latest
-published GitHub Release zip: v0.1.0 EA (`0.1.0-ea`)**, the "foundation"
-release. In `v0.1.0 EA`, the app shell, the shared trips API, the data-source
-layer and the Windows app were ready while the four module features returned
-example (stub) data.
-
-Since `v0.1.0 EA` (across PRs #13–#29 and this update, tracked version by
-version from `0.2.0-ea` to `0.7.5-ea` in [Versions.md](Versions.md); none of
-this is in the original `v0.1.0-ea` release zip):
+**Current version on `dev`: v0.7.6 Beta (`0.7.6-beta`)**; **latest published
+GitHub Release zip: v0.2.0 Beta (`v0.2.0-beta`)**, the first beta. Most of the
+app now does real work; budget still uses example prices, and the frontend's
+move to Material Design 3 has only started (full PR-by-PR version history from
+`0.0.1-ea` through `0.7.6-beta` is tracked in [Versions.md](Versions.md)):
 
 - **Itinerary (M3)** is complete: day-by-day plans from a Malaysia-wide
   catalog of 435 attractions (100 on Penang Island) for 95 destination names
@@ -32,20 +28,23 @@ this is in the original `v0.1.0-ea` release zip):
   when chosen on Data Sources), weight suggestions and attraction scores from
   the itinerary catalog; saved-trip `/analyze` and `/{trip_id}/summary` still
   use example weather, news and non-catalog factor scores.
-- Real sign-in and sign-up with per-user data, Oracle 11g support and the
-  target v1 contracts.
+- Real sign-in and sign-up with per-user data (demo account
+  `test@taoas.local`, password `123456`), Oracle 11g support and the target
+  v1 contracts.
 
-See [Versions.md](Versions.md) (Chinese milestone overview), the
-[changelog](CHANGELOG.md) and the [v0.1.0 EA release notes](docs/releases/v0.1.0-ea.md).
+See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
+[changelog](CHANGELOG.md) and the [v0.2.0 Beta release notes](docs/releases/v0.2.0-beta.md).
 
 ## Download the Windows app
 
 1. Open the project's **Releases** page on GitHub and download
-   `TAOAS-v0.1.0-ea-windows-x64.zip` from the latest release.
+   `TAOAS-v0.2.0-beta-windows-x64.zip` from the latest release.
 2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
    Your browser opens TAOAS. No Python, Node.js or Git needed.
 3. If Windows says "Windows protected your PC", click **More info**, then
    **Run anyway** (the app is not code-signed yet).
+4. Sign in with `test@taoas.local` and password `123456`, or register your
+   own account.
 
 Data is stored in `%LOCALAPPDATA%\TAOAS`. Run `TAOAS.exe --seed-demo` for demo
 trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
@@ -53,7 +52,7 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Status on `dev` (`v0.7.5 EA`) | Owner |
+| Module | What it does | Status in v0.1.0 EA | Status in v0.2.0 Beta / `dev` (`v0.7.6 Beta`) | Owner |
 | --- | --- | --- | --- | --- |
 | Destination (`/api/destination`) | AI consultation, scores the destination, suggests alternatives | Stub | Partly real: DeepSeek consultation (with live Open-Meteo weather and GDELT / U.S. travel advisories when enabled), weight suggestions and attraction scores from the itinerary catalog; saved-trip `/analyze` and `/summary` weather, news and other factor scores are examples | M1–M4 teammates |
 | Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | Unchanged: stub prices, real totals | M1–M4 teammates |

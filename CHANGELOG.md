@@ -7,26 +7,26 @@ ledger, module readiness matrix and database migration timeline, see
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/). Pre-release
-versions carry a tag after a dash, for example `0.7.5-ea`, shown to people as
-"v0.7.5 EA". Major capability/module PRs bump the minor version (`0.X.0-ea`),
-while follow-up enhancements, fixes and documentation PRs bump the patch
-version (`0.X.Y-ea`). The Git tag of a published GitHub Release is `v` plus the
-version (currently `v0.1.0-ea`; `0.2.0-ea` through `0.7.5-ea` track `dev`
-milestones prior to the next tagged release on `main`).
+versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
+"v0.7.6 BETA" (or `0.1.0-ea` → "v0.1.0 EA"). Major capability/module PRs bump
+the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
+documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases
+currently carry tags `v0.1.0-ea` (PR #12) and `v0.2.0-beta` (PR #30, corresponding
+to PR-ledger version `0.7.5-beta`).
 
 ## [Unreleased]
 
-## [0.7.5-ea] - 2026-12-14 – Repository docs, target OpenAPI & PR version ledger (`fix/sync-docs-with-dev`)
+## [0.7.6-beta] - 2026-12-15 – Repository docs, target OpenAPI & PR version ledger (PR [#31](https://github.com/Masaomi114/TAOAS/pull/31))
 
 ### Added
 
 - [Versions.md](Versions.md): Chinese PR-by-PR version history (`0.0.1-ea`
-  through `0.7.5-ea`), module readiness matrix and Alembic migration timeline,
+  through `0.7.6-beta`), module readiness matrix and Alembic migration timeline,
   cross-linked from the READMEs and this changelog.
 
 ### Changed
 
-- Application version bumped to `0.7.5-ea` (`v0.7.5 EA`) in
+- Application version updated to `0.7.6-beta` (`v0.7.6 BETA`) in
   `backend/app/__init__.py`, `frontend/package.json`, `frontend/package-lock.json`
   and the exported OpenAPI contracts, backfilling intermediate SemVer versions
   for every merged PR since `0.0.1-ea`.
@@ -42,6 +42,21 @@ milestones prior to the next tagged release on `main`).
   `GET /api/destination/factors` and `POST /api/destination/suggest-weights` as
   implemented, and set `x-authentication: public` on `/api/users/login`,
   `/register` and `/logout`.
+
+## [0.7.5-beta] - 2026-12-14 – First Beta release: `v0.2.0 Beta` (PR [#30](https://github.com/Masaomi114/TAOAS/pull/30), tag `v0.2.0-beta`)
+
+The first published **Beta** build on GitHub Releases
+(`TAOAS-v0.2.0-beta-windows-x64.zip`). **Beta means most of the app now does
+real work**: accounts, trips, itineraries and the journal are real, destination
+analysis is partly real, and budget still uses example prices. Release notes:
+[docs/releases/v0.2.0-beta.md](docs/releases/v0.2.0-beta.md).
+
+### Added
+
+- Windows app release `TAOAS-v0.2.0-beta-windows-x64.zip` (published under Git
+  tag `v0.2.0-beta`), [v0.2.0 Beta release notes](docs/releases/v0.2.0-beta.md),
+  and updated sign-in guidance in `packaging/README-FIRST.txt` and
+  `docs/demo-setup.md`.
 
 ## [0.7.4-ea] - 2026-12-14 – README feature status & changelog sync (PR [#29](https://github.com/Masaomi114/TAOAS/pull/29))
 
@@ -313,7 +328,8 @@ The ten merged Pull Requests on `dev` that built the `0.1.0-ea` foundation
 - **`0.0.1-ea`** (2026-10-29, PR [#1](https://github.com/Masaomi114/TAOAS/pull/1), `b0d4f5a` & initial commit `2398517`): FastAPI backend skeleton and `AGENTS.md` Git workflow rules.
 
 [Unreleased]: https://github.com/Masaomi114/TAOAS/compare/dev...HEAD
-[0.7.5-ea]: https://github.com/Masaomi114/TAOAS/compare/e70d01b...dev
+[0.7.6-beta]: https://github.com/Masaomi114/TAOAS/compare/e0b3139...dev
+[0.7.5-beta]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.2.0-beta
 [0.7.4-ea]: https://github.com/Masaomi114/TAOAS/compare/a6fae18...e70d01b
 [0.7.3-ea]: https://github.com/Masaomi114/TAOAS/compare/fc1c429...a6fae18
 [0.7.2-ea]: https://github.com/Masaomi114/TAOAS/compare/608d1ef...fc1c429

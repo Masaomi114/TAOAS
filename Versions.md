@@ -1,27 +1,29 @@
 # TAOAS 版本演进记录（基于历史 Pull Request）
 
-本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #29 及本次更新）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `0.7.5-ea`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)。
+本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #30 及本次 PR #31）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `0.7.6-beta`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)（`v0.1.0-ea` 与 `v0.2.0-beta`）。
 
 ## 1. 版本编号与同步机制
 
-- **逐 PR 语义化版本规则（`0.MINOR.PATCH-ea`）**：
+- **逐 PR 语义化版本规则（`0.MINOR.PATCH-<tag>`）**：
   - **`0.0.1-ea` – `0.0.10-ea`（PR #1 – #11）**：首个发布版前的底座构建期，按合并时间顺序逐 PR 递增；
   - **`0.1.0-ea`（PR #12，已打标签 `v0.1.0-ea`）**：首个公开 Early Access 基础发布版；
-  - **`0.2.x-ea` – `0.7.x-ea`（PR #13 至今）**：每当新的**核心架构能力或独立业务模块**合入（`#13` Oracle 11g、`#15` v1 目标契约、`#20` M1 目的地、`#21` M4 日志、`#24` M3 行程、`#25` 真实密码登录）时升级**次版本号（Minor）**；同一模块内的后续增强、缺陷修复、分支同步与文档治理 PR 升级**修订号（Patch）**。
+  - **`0.2.x-ea` – `0.7.4-ea`（PR #13 – #29）**：每当新的**核心架构能力或独立业务模块**合入（`#13` Oracle 11g、`#15` v1 目标契约、`#20` M1 目的地、`#21` M4 日志、`#24` M3 行程、`#25` 真实密码登录）时升级**次版本号（Minor）**；同一模块内的后续增强、缺陷修复、分支同步与文档治理 PR 升级**修订号（Patch）**；
+  - **`0.7.5-beta`（PR #30，GitHub Release 标签 `v0.2.0-beta`）起转入 `-beta` 阶段**：多数业务模块（账号、行程、M3 日程、M4 日志及 M1 咨询）已进入真实可用阶段，当前最新 PR #31 为 **`0.7.6-beta`**。
   - *(注：GitHub 上的 PR `#7` 与 `#23` 未合并关闭，因此不占用版本号。)*
 - **代码中的版本单一事实来源（CI 强校验）**：
-  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "0.7.5-ea"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
-  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "0.7.5-ea"`（驱动右上角账户菜单 `"TAOAS v0.7.5 EA"` 与打包脚本 `packaging/build_windows.ps1`）；
+  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "0.7.6-beta"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
+  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "0.7.6-beta"`（驱动右上角账户菜单 `"TAOAS v0.7.6 BETA"` 与打包脚本 `packaging/build_windows.ps1`）；
   - 测试：[`backend/tests/core/test_version.py`](backend/tests/core/test_version.py) 强制校验前后端与运行期 OpenAPI 的版本号完全一致。
 - **每次版本递增的同步命令**：更新 `__version__` 与 `npm version <ver> --no-git-tag-version` 后，在 `backend/` 运行 `python scripts/export_openapi.py` 和 `python scripts/export_target_openapi.py`，在 `frontend/` 运行 `npm run gen:api` 和 `npm run gen:api:target`，并登记到本文件与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
-## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `0.7.5-ea`）
+## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `0.7.6-beta`）
 
 | 版本号 | 展示名 | 合并日期 | 对应 PR | 分支名 | 合并提交 | 主要贡献者 | Alembic Head（表数） | 核心变更摘要 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`0.7.5-ea`** | **v0.7.5 EA** | 2026-12-14 | 本次 PR | `fix/sync-docs-with-dev` | *当前分支* | JI TIANJIAO | `0007`（12 张） | **当前 `dev` 版本**：补齐基于历史 PR 的全套版本号与 `Versions.md`，对齐全仓落后文档、环境注释与 `v1/openapi.json` |
+| **`0.7.6-beta`** | **v0.7.6 BETA** | 2026-12-15 | [#31](https://github.com/Masaomi114/TAOAS/pull/31) | `fix/sync-docs-with-dev` | *当前分支* | JI TIANJIAO | `0007`（12 张） | **当前 `dev` 版本**：补齐基于历史 PR 的全套版本号与 `Versions.md`，对齐全仓落后文档、环境注释与 `v1/openapi.json` |
+| **`0.7.5-beta`** | **v0.7.5 BETA** *(Release `v0.2.0-beta`)* | 2026-12-14 | [#30](https://github.com/Masaomi114/TAOAS/pull/30) | `feature/release-0.2.0-beta` | `e0b3139` *(tag `v0.2.0-beta`)* | JI TIANJIAO | `0007`（12 张） | **首个公开 Beta 发行版**（`TAOAS-v0.2.0-beta-windows-x64.zip`）：进入 Beta 阶段，新增 [`docs/releases/v0.2.0-beta.md`](docs/releases/v0.2.0-beta.md) 发布说明与打包登录提示 |
 | `0.7.4-ea` | v0.7.4 EA | 2026-12-14 | [#29](https://github.com/Masaomi114/TAOAS/pull/29) | `fix/readme-feature-status` | `e70d01b` | JI TIANJIAO | `0007`（12 张） | 根 `README.md` 增加 `Status on dev` 列，补录 M1、M4 与本地化日期的 Changelog |
 | `0.7.3-ea` | v0.7.3 EA | 2026-12-14 | [#28](https://github.com/Masaomi114/TAOAS/pull/28) | `feature/md3-docs` | `a6fae18` | JI TIANJIAO | `0007`（12 张） | 发布前端 Material Design 3 迁移指南（日落橙 `#8B5000`、10-PR 路线）与视觉预览页 |
 | `0.7.2-ea` | v0.7.2 EA | 2026-12-14 | [#27](https://github.com/Masaomi114/TAOAS/pull/27) | `fix/destination-standalone-route` | `fc1c429` | JI TIANJIAO | `0007`（12 张） | 为目的地 AI 顾问新增独立顶栏入口与 `/destination` 路由，支持一键带入 `/trips/new` |
@@ -50,7 +52,7 @@
 | `0.0.2-ea` | v0.0.2 EA | 2026-10-29 | [#2](https://github.com/Masaomi114/TAOAS/pull/2) | `feature/fake-auth` | `d7335d4` | Masaomi114 | `0001`（1 张） | 临时假认证（`FAKE_AUTH`）、`0001_user_account` 建表、`GET /api/users/me` 与 PostgreSQL CI 测试 |
 | `0.0.1-ea` | v0.0.1 EA | 2026-10-29 | [#1](https://github.com/Masaomi114/TAOAS/pull/1) | `dev`（含初始提交 `2398517`） | `b0d4f5a` | JI TIANJIAO | 无表 | FastAPI 后端初始骨架（`/health`、各模块 `/ping`）与 `AGENTS.md` Git 分支协作规范 |
 
-> **发行包说明**：目前 GitHub Releases 页面最新已发布的预编译 Windows 安装包仍为 `v0.1.0-ea`（`TAOAS-v0.1.0-ea-windows-x64.zip`）；`0.2.0-ea` 至 `0.7.5-ea` 为各 PR 在主干演进的版本记录，当前 `dev` 代码版本号为 **`0.7.5-ea`**。
+> **发行包说明**：GitHub Releases 页面目前已发布两个预编译 Windows 安装包：`v0.1.0-ea`（PR #12）与最新的 **`v0.2.0-beta`**（`TAOAS-v0.2.0-beta-windows-x64.zip`，对应上表逐 PR 版本号 `0.7.5-beta` / PR #30）；当前 `dev` 代码版本号按逐 PR 台账推进至 **`0.7.6-beta`**。
 
 ---
 
@@ -62,7 +64,7 @@
 - **`0.7.1-ea`（PR #26）**：新增两步式 `/register` 注册页与 `POST /api/users/register`（校验邮箱格式，注册后自动登录且不赋予管理员权限）；内置完整四名组员账号（Ji Tianjiao、Lin Huajian、Lin Genping 为管理员，Jin Leyan 为普通成员）与固定演示账号 `test@taoas.local`（ID=1，初始密码均为 `123456`）；**彻底移除 `FAKE_AUTH`**。
 - **`0.7.2-ea`（PR #27）**：将 M1 AI 旅游顾问独立为顶栏 **Destination** 导航页 `/destination`，可在创建行程前先对话评估目标可行性，确认后一键跳转 `/trips/new` 自动填入目的地、日期与偏好。
 - **`0.7.3-ea`（PR #28）**：发布 [`frontend/docs/md3-design.md`](frontend/docs/md3-design.md) 与 [`frontend/docs/md3-preview.html`](frontend/docs/md3-preview.html)，确定全站换用 Material Design 3（种子色日落橙 `#8B5000`、Roboto Flex、自适应底栏/侧边导航轨）的 10 个 PR 迁移时间线与 Token/组件对照表。
-- **`0.7.4-ea`（PR #29）与 `0.7.5-ea`（本次 PR）**：全面更新根 `README.md`、`backend/README.md`、`frontend/README.md`、`database-design.md`、各模块运行与 v1 契约文档、`export_target_openapi.py`（补出 M3 `POST/DELETE items` 等已上线操作并修正公开鉴权标记）、打包说明及演示指南，并建立本 `Versions.md` 逐 PR 版本档案。
+- **`0.7.4-ea`（PR #29）、`0.7.5-beta`（PR #30 / Release `v0.2.0-beta`）与 `0.7.6-beta`（PR #31）**：发布首个 Beta 桌面安装包与 [`docs/releases/v0.2.0-beta.md`](docs/releases/v0.2.0-beta.md)；全面更新根 `README.md`、`backend/README.md`、`frontend/README.md`、`database-design.md`、各模块运行与 v1 契约文档、`export_target_openapi.py`（补出 M3 `POST/DELETE items` 等已上线操作并修正公开鉴权标记）、打包说明及演示指南，并建立本 `Versions.md` 逐 PR 版本档案。
 
 ### `0.6.0-ea` 阶段（PR #24）：M3 行程规划模块与全马来西亚景点目录
 
@@ -94,7 +96,7 @@
 
 ## 4. 模块与基础设施跨版本完成度矩阵
 
-| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `0.7.5-ea`（当前 `dev`） |
+| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `0.7.6-beta`（当前 `dev`） |
 | --- | --- | --- | --- | --- | --- | --- |
 | **M1 目的地** | Stub 固定分数 | 新增 v1 目标契约 | DeepSeek 咨询/权重/翻译 + 实时天气与新闻接入 `/consult` | 同左 | `/analyze` 自然/人文因子接入 M3 真实景点目录评分 | 独立 `/destination` 页与顶栏导航（保存行程天气/新闻与持久化待实现） |
 | **M2 预算** | Stub 单价 + 真实合计 | 新增 v1 目标契约 | 同左 | 同左 | 同左 | 同左（待 `0008` 持久化与切换 v1 `BudgetEstimateSnapshot`） |

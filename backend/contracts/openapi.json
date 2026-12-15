@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TAOAS API",
-    "version": "0.7.5-ea"
+    "version": "0.7.6-beta"
   },
   "paths": {
     "/api/trips/ping": {
@@ -5522,7 +5522,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "0.7.5-ea"
+            "default": "0.7.6-beta"
           }
         },
         "type": "object",

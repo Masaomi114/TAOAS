@@ -50,9 +50,10 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-Itinerary planning (435 Malaysian attractions, saved versions and manual
-edits) and the travel journal (posts, photos, share links and ZIP downloads)
-save locally. AI destination consultation and AI journal captions require
-DEEPSEEK_API_KEY in %LOCALAPPDATA%\TAOAS\.env; real road travel times require
-an openrouteservice key on Data Sources; default budget prices remain sample
-estimates with real totals.
+This is a beta release: itinerary planning (435 Malaysian attractions, saved
+versions and manual edits) and the travel journal (posts, photos, share links
+and ZIP downloads) are complete, destination analysis is partly real, and
+budget still shows sample prices with real totals. AI features need a DeepSeek
+API key: add DEEPSEEK_API_KEY=<your key> to %LOCALAPPDATA%\TAOAS\.env and
+start TAOAS again; real road travel times accept an openrouteservice key on
+Data Sources.
