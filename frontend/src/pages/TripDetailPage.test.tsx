@@ -1,10 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TripRead } from '../api/client'
-import { useCurrentTrip } from './tripContext'
+import type { BudgetEstimate, TripRead, UserRead } from '../api/client'
+import { CurrentUserContext } from '../components/RequireAuth/currentUser'
+import type { BudgetTicket } from '../lib/tripBudget'
+import { OTHER_TEST_USER, TEST_USER } from '../test/tripHost'
+import { useCurrentTrip, useTripBudget } from './tripContext'
 import { TripDetailPage } from './TripDetailPage'
 
 function makeTrip(id: number, destination: string, overrides: Partial<TripRead> = {}): TripRead {
@@ -47,6 +50,58 @@ function SectionPage({ name }: { name: string }) {
   )
 }
 
+/** The latest calculation ticket and budget API of the stand-in Budget section. */
+const seen: { ticket: BudgetTicket | null; budget: ReturnType<typeof useTripBudget> | null } = {
+  ticket: null,
+  budget: null,
+}
+function rememberBudget(budget: ReturnType<typeof useTripBudget>) {
+  seen.budget = budget
+}
+function rememberTicket(ticket: BudgetTicket) {
+  seen.ticket = ticket
+}
+
+/** A stand-in Budget section that edits and calculates through useTripBudget(). */
+function BudgetSection() {
+  const trip = useCurrentTrip()
+  const budget = useTripBudget()
+  useEffect(() => rememberBudget(budget), [budget])
+  return (
+    <div>
+      <p>Budget of trip {trip.id}</p>
+      <p data-testid="phase">{budget.phase}</p>
+      <p data-testid="price">{budget.inputs.transport_price}</p>
+      <p data-testid="estimate">{budget.validEstimate ? `MYR ${budget.validEstimate.total}` : 'no estimate'}</p>
+      <button type="button" onClick={() => budget.setInputs({ transport_mode: 'bus', transport_price: '120' })}>
+        Enter price
+      </button>
+      <button type="button" onClick={() => rememberTicket(budget.begin())}>
+        Calculate
+      </button>
+    </div>
+  )
+}
+
+/** A stand-in Journal section that only reads the latest valid estimate. */
+function JournalSection() {
+  const budget = useTripBudget()
+  return <p data-testid="journal-estimate">{budget.validEstimate ? `MYR ${budget.validEstimate.total}` : 'no estimate'}</p>
+}
+
+const ESTIMATE = { total: 600, budget: 1200 } as unknown as BudgetEstimate
+
+/** Signed-in account the page sees; tests can switch it. */
+const account: { set?: (user: UserRead) => void } = {}
+function rememberAccountSetter(setUser: (user: UserRead) => void) {
+  account.set = setUser
+}
+function AccountHost({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<UserRead>(TEST_USER)
+  useEffect(() => rememberAccountSetter(setUser), [])
+  return <CurrentUserContext.Provider value={user}>{children}</CurrentUserContext.Provider>
+}
+
 function LocationSpy() {
   const location = useLocation()
   return <p data-testid="location">{location.pathname}</p>
@@ -76,27 +131,32 @@ function stubTrips(held: Record<string, Pending> = {}) {
   return fetchMock
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, { liveSections = false } = {}) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/trips" element={<p>Trip list</p>} />
-        <Route path="/trips/:tripId" element={<TripDetailPage />}>
-          <Route index element={<p>Index redirect placeholder</p>} />
-          <Route path="destination" element={<SectionPage name="Destination" />} />
-          <Route path="budget" element={<SectionPage name="Budget" />} />
-          <Route path="itinerary" element={<SectionPage name="Itinerary" />} />
-          <Route path="journal" element={<SectionPage name="Journal" />} />
-        </Route>
-      </Routes>
-      <LocationSpy />
-    </MemoryRouter>,
+    <AccountHost>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/trips" element={<p>Trip list</p>} />
+          <Route path="/trips/:tripId" element={<TripDetailPage />}>
+            <Route index element={<p>Index redirect placeholder</p>} />
+            <Route path="destination" element={<SectionPage name="Destination" />} />
+            <Route path="budget" element={liveSections ? <BudgetSection /> : <SectionPage name="Budget" />} />
+            <Route path="itinerary" element={<SectionPage name="Itinerary" />} />
+            <Route path="journal" element={liveSections ? <JournalSection /> : <SectionPage name="Journal" />} />
+          </Route>
+        </Routes>
+        <LocationSpy />
+        <TripSwitcher />
+      </MemoryRouter>
+    </AccountHost>,
   )
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
   sectionMounts = 0
+  seen.ticket = null
+  seen.budget = null
 })
 
 describe('TripDetailPage', () => {
@@ -165,16 +225,7 @@ describe('TripDetailPage', () => {
   it('shows nothing from the previous trip while another trip loads', async () => {
     const held: Record<string, Pending> = { '8': { resolve: () => {} } }
     stubTrips(held)
-    const view = render(
-      <MemoryRouter initialEntries={['/trips/7/budget']}>
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripDetailPage />}>
-            <Route path="budget" element={<SectionPage name="Budget" />} />
-          </Route>
-        </Routes>
-        <TripSwitcher />
-      </MemoryRouter>,
-    )
+    const view = renderAt('/trips/7/budget')
     await screen.findByText('Budget of trip 7')
     const mountsBefore = sectionMounts
 
@@ -193,6 +244,64 @@ describe('TripDetailPage', () => {
     // The section page for the new trip is a fresh one.
     expect(sectionMounts).toBeGreaterThan(mountsBefore)
     view.unmount()
+  })
+
+  it('keeps the budget calculation in the trip while switching sections (same parent)', async () => {
+    stubTrips()
+    renderAt('/trips/7/budget', { liveSections: true })
+    await screen.findByText('Budget of trip 7')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Calculate' }))
+    expect(screen.getByTestId('phase')).toHaveTextContent('pending')
+
+    // Leave for Journal before the answer arrives; it is still accepted there.
+    await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
+    expect(screen.getByTestId('journal-estimate')).toHaveTextContent('no estimate')
+    act(() => seen.budget!.resolve(seen.ticket!, ESTIMATE))
+    expect(screen.getByTestId('journal-estimate')).toHaveTextContent('MYR 600')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Budget' }))
+    expect(screen.getByTestId('phase')).toHaveTextContent('ready')
+    expect(screen.getByTestId('price')).toHaveTextContent('120')
+    expect(screen.getByTestId('estimate')).toHaveTextContent('MYR 600')
+  })
+
+  it('never shows the previous account its trip or calculation after switching accounts', async () => {
+    const fetchMock = stubTrips()
+    renderAt('/trips/7/budget', { liveSections: true })
+    await screen.findByText('Budget of trip 7')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Calculate' }))
+    const oldTicket = seen.ticket!
+    const oldBudget = seen.budget!
+    act(() => oldBudget.resolve(oldTicket, ESTIMATE))
+    expect(screen.getByTestId('estimate')).toHaveTextContent('MYR 600')
+
+    act(() => account.set!(OTHER_TEST_USER))
+    // The trip is loaded again for the new account, and its budget starts empty.
+    expect(await screen.findByText('Budget of trip 7')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/trips/7')).toHaveLength(2)
+    expect(screen.getByTestId('phase')).toHaveTextContent('idle')
+    expect(screen.getByTestId('price')).toBeEmptyDOMElement()
+    expect(screen.getByTestId('estimate')).toHaveTextContent('no estimate')
+    // A late answer from the previous account is ignored.
+    act(() => seen.budget!.resolve(oldTicket, ESTIMATE))
+    expect(screen.getByTestId('estimate')).toHaveTextContent('no estimate')
+  })
+
+  it('starts the budget empty for another trip', async () => {
+    stubTrips()
+    renderAt('/trips/7/budget', { liveSections: true })
+    await screen.findByText('Budget of trip 7')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Calculate' }))
+    act(() => seen.budget!.resolve(seen.ticket!, ESTIMATE))
+    expect(screen.getByTestId('estimate')).toHaveTextContent('MYR 600')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open Ipoh' }))
+    expect(await screen.findByText('Budget of trip 8')).toBeInTheDocument()
+    expect(screen.getByTestId('phase')).toHaveTextContent('idle')
+    expect(screen.getByTestId('estimate')).toHaveTextContent('no estimate')
   })
 
   it('offers a way back to My trips when the trip does not exist', async () => {

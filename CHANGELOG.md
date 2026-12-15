@@ -30,6 +30,13 @@ to PR-ledger version `0.7.5-beta`).
   left, the open one taken from the URL, with a skippable "Continue to …" link
   under each section. `AssistantLayout` now wraps `/destination` and
   `/trips/new` so the assistant and the trip form can share state later.
+- Shared trip state for the module tasks: `lib/tripDraft.ts` with
+  `TripDraftProvider` / `useTripDraft()` (an in-memory trip draft per account,
+  shared by the assistant and the trip form; assistant replies never overwrite
+  what the user typed or cleared, and late replies are ignored), and
+  `lib/tripBudget.ts` with `useTripBudget()` (the latest budget calculation of
+  the open trip, kept per account and trip; edits clear it and out-of-order
+  answers are ignored). Test hosts in `frontend/src/test/tripHost.tsx`.
 
 ### Changed
 

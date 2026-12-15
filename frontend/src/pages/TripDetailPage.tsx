@@ -14,8 +14,9 @@ import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { apiGet, type TripRead } from '../api/client'
 import { useApi } from '../api/useApi'
 import { ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { useCurrentUser } from '../components/RequireAuth/currentUser'
 import { countTripDays, formatDateRange, formatMoney, pluralize } from '../lib/format'
-import type { TripOutletContext } from './tripContext'
+import { useTripBudgetState, type TripOutletContext } from './tripContext'
 import styles from './TripDetailPage.module.css'
 
 interface TripSection {
@@ -49,10 +50,16 @@ function nextSection(pathname: string): TripSection | null {
  */
 export function TripDetailPage() {
   const { tripId } = useParams()
+  const user = useCurrentUser()
   useWideLayout()
-  const { data: trip, error, isLoading, reload } = useApi(`trip-${tripId}`, () =>
+  // The account is part of the key, so another account never sees this trip's data.
+  const { data: trip, error, isLoading, reload } = useApi(`trip-${user?.id}-${tripId}`, () =>
     apiGet<TripRead>(`/api/trips/${tripId}`),
   )
+  if (user === null) {
+    // Only reachable without RequireAuth: never show a trip without its owner.
+    throw new Error('TripDetailPage needs a signed-in account (RequireAuth).')
+  }
 
   // While a different trip loads, show nothing from the previous one.
   if (isLoading || (trip && String(trip.id) !== tripId)) {
@@ -83,17 +90,21 @@ export function TripDetailPage() {
     )
   }
 
-  // key: a different trip gets fresh section pages and a closed details panel.
-  return <TripFrame key={trip.id} trip={trip} />
+  // key: another account or trip gets a fresh frame: closed details, empty
+  // budget state and new section pages. Switching sections keeps this one.
+  return <TripFrame key={`${user.id}:${trip.id}`} ownerId={user.id} trip={trip} />
 }
 
 /** The loaded trip: summary on top, section rail on the left, section page on the right. */
-function TripFrame({ trip }: { trip: TripRead }) {
+function TripFrame({ ownerId, trip }: { ownerId: number; trip: TripRead }) {
+  // The latest budget calculation lives here, so it survives switching
+  // sections and is dropped when the user leaves the trip.
+  const budget = useTripBudgetState(ownerId, trip)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const detailsId = useId()
   const location = useLocation()
   const next = nextSection(location.pathname)
-  const outletContext: TripOutletContext = { trip }
+  const outletContext: TripOutletContext = { trip, budget }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".
