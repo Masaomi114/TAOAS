@@ -8,11 +8,12 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current version on `dev`: v0.7.6 Beta (`0.7.6-beta`)**; **latest published
-GitHub Release zip: v0.2.0 Beta (`v0.2.0-beta`)**, the first beta. Most of the
-app now does real work; budget still uses example prices, and the frontend's
-move to Material Design 3 has only started (full PR-by-PR version history from
-`0.0.1-ea` through `0.7.6-beta` is tracked in [Versions.md](Versions.md)):
+**Current version on `dev`: v0.8.4 Beta (`0.8.4-beta`)**; **latest published
+GitHub Release zip: v0.8.4 Beta (`v0.8.4-beta`)**. The Material Design 3
+desktop shell, travel assistant with shared trip draft, Malaysian destination
+catalog, itinerary planning and travel journal now do real work; budget still
+uses example prices while M2 is being updated (full PR-by-PR version history
+from `0.0.1-ea` through `0.8.4-beta` is tracked in [Versions.md](Versions.md)):
 
 - **Itinerary (M3)** is complete: day-by-day plans from a Malaysia-wide
   catalog of 435 attractions (100 on Penang Island) for 95 destination names
@@ -33,14 +34,16 @@ move to Material Design 3 has only started (full PR-by-PR version history from
   v1 contracts.
 
 See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
-[changelog](CHANGELOG.md) and the [v0.2.0 Beta release notes](docs/releases/v0.2.0-beta.md).
+[changelog](CHANGELOG.md) and the [v0.8.4 Beta release notes](docs/releases/v0.8.4-beta.md).
 
 ## Download the Windows app
 
 1. Open the project's **Releases** page on GitHub and download
-   `TAOAS-v0.2.0-beta-windows-x64.zip` from the latest release.
+   `TAOAS-v0.8.4-beta-windows-x64.zip` from the latest release.
 2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
-   Your browser opens TAOAS. No Python, Node.js or Git needed.
+   A DeepSeek API setup dialog opens first so you can paste your API key (or
+   skip to run without AI), and then your browser opens TAOAS. No Python,
+   Node.js or Git needed.
 3. If Windows says "Windows protected your PC", click **More info**, then
    **Run anyway** (the app is not code-signed yet).
 4. Sign in with `test@taoas.local` and password `123456`, or register your
