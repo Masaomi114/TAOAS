@@ -1,7 +1,10 @@
 .workspace {
   display: grid;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  min-height: min(76vh, 820px);
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-rows: minmax(0, 1fr);
+  /* Fill the window under the top bar; the chat scrolls inside, so the
+     message box stays in view (design desk p. 10). */
+  height: max(440px, calc(100dvh - 120px));
   overflow: hidden;
   border: 1px solid var(--color-separator);
   border-radius: var(--radius-card);
@@ -443,6 +446,47 @@
   outline-offset: 2px;
 }
 
+/* Right-hand trip draft ("Plan by hand" before the first message). */
+.draftColumn {
+  padding: var(--space-4);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  overflow-y: auto;
+}
+
+/* Below wide desktop the chat history becomes a strip above the chat. */
+@media (max-width: 1439px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sidebar {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .history {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .draftColumn {
+    border-left: 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+}
+
 @media (max-width: 720px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -489,5 +533,11 @@
   .scoreHeading {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (max-height: 700px) {
+  .welcome {
+    margin: var(--space-3) auto;
   }
 }

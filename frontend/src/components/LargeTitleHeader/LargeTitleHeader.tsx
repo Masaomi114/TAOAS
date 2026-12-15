@@ -44,6 +44,10 @@ export function LargeTitleHeader({ title, subtitle, actions, back }: LargeTitleH
 
   useEffect(() => {
     document.title = `${title} · TAOAS`
+    // Leaving the page must not leave its title on the next one.
+    return () => {
+      document.title = 'TAOAS'
+    }
   }, [title])
 
   return (

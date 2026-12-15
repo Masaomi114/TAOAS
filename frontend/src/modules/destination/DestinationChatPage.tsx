@@ -1,27 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
-import type { components as TargetComponents } from '../../api/target-schema'
-import { apiGet, apiPost, type Schemas } from '../../api/client'
+import { ApiError, apiGet, apiPost, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
-import { Button, DateField, EstimatedBadge, NumberField, SourceInfo, TextArea, TextField } from '../../components'
+import { Button, DateField, EstimatedBadge, NumberField, SourceInfo, TextArea, TextField, useWideLayout } from '../../components'
+import { resolveDestination } from '../../lib/malaysiaDestinations'
+import { tripInfoToDraftValues } from '../../lib/tripInfoDraft'
+import { newTripState } from '../../pages/tripCreateOrigin'
+import { useTripDraft } from '../../pages/tripDraftContext'
+import { ChatWelcome } from './ChatWelcome'
+import {
+  OPTIONAL_FACTOR_NAMES,
+  newChatValue,
+  useChatSession,
+  type Chat,
+  type ChatTripInfo,
+  type Context,
+  type Message,
+} from './chatSession'
+import { TripDraftPanel } from './TripDraftPanel'
 import styles from './DestinationChatPage.module.css'
 
-type Mode = 'conversation' | 'form'
-type Catalog = TargetComponents['schemas']['FactorCatalog']
-type Context = { nationalityCountry: string; originCountry: string; originCity: string; country: string; destination: string; start: string; duration: string; preferences: string; includedFactors: string[] }
-type GoalStatus = NonNullable<Schemas['DestinationConsultResponse']['goal_status']>
-type Message = { id: number; role: 'user' | 'assistant'; text: string; displayText?: string; displayLanguage?: 'en' | 'zh'; displayFormContext?: Context; formContext?: Context; goalStatus?: GoalStatus; goals?: string[]; analysis?: Schemas['DestinationConsultResponse']; scoreDecision?: 'kept' | 'removed'; goalDecisions?: Record<string, 'kept' | 'removed'>; focusGoals?: string[]; alternativesPrompt?: 'dates' | 'destinations' | 'declined'; alternatives?: Schemas['DestinationAlternativePlanResponse'] }
-type TripDraft = Schemas['DestinationTripInfoDraft']
-type Chat = { id: number; title: string; displayTitle?: string; displayLanguage?: 'en' | 'zh'; mode: Mode; messages: Message[]; saved: boolean; context: Context; tripInfo?: TripDraft; goalsConfirmed?: boolean }
+type Catalog = Schemas['FactorCatalog']
 type GoalEditor = { messageId: number; text: string; targetGoal?: string; siblingGoals?: string[] }
 
 function initialDisplayLanguage(): 'en' | 'zh' {
   return 'en'
 }
-const OPTIONAL_FACTOR_NAMES = ['weather', 'safety_news']
 const DISPLAY_FORM_FIELDS: (keyof Context)[] = ['nationalityCountry', 'originCountry', 'originCity', 'country', 'destination', 'start', 'duration', 'preferences']
 const GOALS_CONFIRMATION_MESSAGE = 'I confirm these goals.'
-const emptyContext = (): Context => ({ nationalityCountry: '', originCountry: '', originCity: '', country: '', destination: '', start: '', duration: '', preferences: '', includedFactors: [...OPTIONAL_FACTOR_NAMES] })
+/** The backend accepts one user message of up to 4,000 characters. */
+const MAX_MESSAGE_LENGTH = 4000
 const titleOf = (value: string) => value.trim().replace(/\s+/g, ' ').slice(0, 32) || 'New chat'
 const factorLabels: Record<string, string> = {
   natural_attractions: 'Natural factors / 自然因素',
@@ -35,6 +43,41 @@ function calculatedEndDate(start: string, duration: string): string {
   if (!start || !Number.isInteger(days) || days < 1) return ''
   const [year, month, day] = start.split('-').map(Number)
   return new Date(Date.UTC(year, month - 1, day + days - 1)).toISOString().slice(0, 10)
+}
+
+/** Keep known trip details: an empty value from the model never clears one. */
+function mergeTripInfo(previous: ChatTripInfo | undefined, next: ChatTripInfo | undefined): ChatTripInfo {
+  const merged: ChatTripInfo = { ...(previous ?? {}) }
+  for (const [key, value] of Object.entries(next ?? {})) {
+    const empty = value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+    if (!empty) (merged as Record<string, unknown>)[key] = value
+  }
+  return merged
+}
+
+/**
+ * What an earlier assistant turn contributes to the next request. Long
+ * structured analyses become a short summary (goal names, confirmation state,
+ * scores) instead of serialised JSON, and plain text is capped, never cut in
+ * the middle of JSON.
+ */
+function historyContent(item: Message): string {
+  if (item.role === 'assistant' && item.goalStatus === 'ready_for_confirmation' && item.goals?.length) {
+    return `I asked the user to confirm or revise these goals: ${item.goals.join('; ')}`
+  }
+  const analysis = item.analysis
+  if (item.role === 'assistant' && item.goalStatus === 'confirmed' && analysis && analysis.analysis_status !== 'not_started') {
+    const scores = (analysis.goal_analyses ?? [])
+      .map((goal) => `${goal.goal}: ${goal.status === 'scored' ? goal.score : 'not scored'}`)
+      .join('; ')
+    return [
+      `Confirmed goals: ${(analysis.goals ?? []).join('; ')}.`,
+      `Analysis status: ${analysis.analysis_status}.`,
+      analysis.overall_score === null || analysis.overall_score === undefined ? '' : `Overall score: ${analysis.overall_score}.`,
+      scores ? `Goal scores: ${scores}.` : '',
+    ].filter(Boolean).join(' ')
+  }
+  return item.text.length > MAX_MESSAGE_LENGTH ? `${item.text.slice(0, MAX_MESSAGE_LENGTH - 1)}…` : item.text
 }
 
 function displayDate(value: string, language: 'en' | 'zh'): string {
@@ -64,11 +107,15 @@ export function DestinationChatPage() {
     const separator = value.indexOf(' / ')
     return separator < 0 ? value : isChinese ? value.slice(separator + 3) : value.slice(0, separator)
   }
-  const [chats, setChats] = useState<Chat[]>([{ id: 1, title: 'New chat', mode: 'conversation', messages: [], saved: false, context: emptyContext() }])
-  const [activeId, setActiveId] = useState(1)
-  const [chatId, setChatId] = useState(2)
-  const [messageId, setMessageId] = useState(1)
-  const [message, setMessage] = useState('')
+  // Chats live in AssistantLayout so they survive a visit to /trips/new.
+  const { chats, setChats, activeId, setActiveId, chatId, setChatId, messageId, setMessageId, unsent, setUnsent } = useChatSession()
+  const draft = useTripDraft()
+  useWideLayout()
+  useEffect(() => {
+    document.title = 'Travel assistant · TAOAS'
+  }, [])
+  const message = unsent[activeId] ?? ''
+  const setMessage = (text: string) => setUnsent((items) => ({ ...items, [activeId]: text }))
   const [goalEditor, setGoalEditor] = useState<GoalEditor | null>(null)
   const [editingFormMessageId, setEditingFormMessageId] = useState<number | null>(null)
   const [renameId, setRenameId] = useState<number | null>(null)
@@ -77,6 +124,18 @@ export function DestinationChatPage() {
   const [sending, setSending] = useState(false)
   const navigate = useNavigate()
   const active = chats.find((chat) => chat.id === activeId) ?? chats[0]
+
+  // Each chat fills its own trip draft. Make the open chat's draft the active
+  // one, and give it a new draft if it has none or its trip was created.
+  useEffect(() => {
+    const own = active.draftId ? draft.getDraft(active.draftId) : undefined
+    if (own && !own.consumed) {
+      if (draft.activeId !== own.id) draft.activate(own.id)
+      return
+    }
+    const id = draft.startDraft()
+    setChats((items) => items.map((chat) => (chat.id === active.id ? { ...chat, draftId: id } : chat)))
+  }, [active.id, active.draftId, draft, setChats])
   const { data: catalog, error: catalogError, isLoading, reload } = useApi<Catalog>(
     'destination-factor-catalog', () => apiGet<Catalog>('/api/destination/factors'),
   )
@@ -87,7 +146,7 @@ export function DestinationChatPage() {
 
   async function translateForDisplay(texts: string[], targetLanguage = language): Promise<string[]> {
     if (!texts.length) return []
-    const result = await apiPost<{ translations: string[] }, { texts: string[]; language: 'en' | 'zh' }>(
+    const result = await apiPost<Schemas['DestinationTranslationResponse'], Schemas['DestinationTranslationRequest']>(
       '/api/destination/translate', { texts, language: targetLanguage },
     )
     if (result.translations.length !== texts.length) throw new Error('The translation service returned an incomplete result.')
@@ -97,77 +156,113 @@ export function DestinationChatPage() {
   function newChat() {
     const id = chatId
     setChatId((value) => value + 1)
-    setChats((items) => [...items, { id, title: 'New chat', mode: 'conversation', messages: [], saved: false, context: emptyContext() }])
-    setActiveId(id); setMessage(''); setGoalEditor(null); setError('')
+    setChats((items) => [...items, { ...newChatValue(id), draftId: draft.startDraft() }])
+    setActiveId(id); setGoalEditor(null); setError('')
   }
   async function send(text = message, formContext?: Context) {
     const value = text.trim()
     if (!value || sending) return
-    const first = active.messages.length === 0
-    setSending(true)
-    let translated: string[]
-    try {
-      translated = await translateForDisplay([value, ...(formContext ? DISPLAY_FORM_FIELDS.map((field) => String(formContext[field])) : [])])
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : localize('Could not translate the message.','无法翻译这条消息。'))
-      setSending(false)
+    if (value.length > MAX_MESSAGE_LENGTH) {
+      setError(localize('A message can be up to 4,000 characters.', '单条消息最多 4,000 个字符。'))
       return
     }
-    const displayFormContext = formContext
-      ? { ...formContext, ...Object.fromEntries(DISPLAY_FORM_FIELDS.map((key, index) => [key, translated[index + 1]])) } as Context
-      : undefined
-    const user: Message = { id: messageId, role: 'user', text: value, displayText: translated[0], displayLanguage: language, ...(formContext ? { formContext, displayFormContext } : {}) }
-    const conversation = [...active.messages, user]
+    const first = active.messages.length === 0
+    // The original text goes to the assistant at once; a translation for
+    // display is fetched afterwards and only replaces what is shown.
+    const user: Message = { id: messageId, role: 'user', text: value, displayText: value, displayLanguage: language, ...(formContext ? { formContext, displayFormContext: formContext } : {}) }
+    const history = active.messages.filter((item) => !item.failed)
     updateActive((chat) => ({ ...chat,
-      title: first ? titleOf(formContext?.destination || formContext?.country || value) : chat.title,
-      displayTitle: first ? titleOf(displayFormContext?.destination || displayFormContext?.country || translated[0]) : chat.displayTitle,
+      title: first ? titleOf(formContext?.destination || value) : chat.title,
+      displayTitle: first ? titleOf(formContext?.destination || value) : chat.displayTitle,
       displayLanguage: language,
-      messages: conversation,
+      messages: [...chat.messages, user],
       goalsConfirmed: false,
     }))
-    setMessageId((id) => id + 1); setMessage(''); setGoalEditor(null); setError('')
+    setMessageId((id) => id + 2); setMessage(''); setGoalEditor(null); setError('')
+    void showTranslation(active.id, user, formContext)
+    await consult(active.id, [...history, user], user, formContext)
+  }
+
+  /** Ask for a display translation of a sent message; on failure the original stays. */
+  async function showTranslation(forChat: number, user: Message, formContext?: Context) {
+    try {
+      const translated = await translateForDisplay([user.text, ...(formContext ? DISPLAY_FORM_FIELDS.map((field) => String(formContext[field])) : [])])
+      const displayFormContext = formContext
+        ? { ...formContext, ...Object.fromEntries(DISPLAY_FORM_FIELDS.map((key, index) => [key, translated[index + 1]])) } as Context
+        : undefined
+      setChats((items) => items.map((chat) => chat.id === forChat ? {
+        ...chat,
+        messages: chat.messages.map((item) => item.id === user.id ? { ...item, displayText: translated[0], ...(displayFormContext ? { displayFormContext } : {}) } : item),
+      } : chat))
+    } catch {
+      // Translation is optional: keep showing the original text.
+    }
+  }
+
+  /**
+   * Send a conversation that ends with `user` to the assistant. The answer is
+   * applied to the chat (and its trip draft) that sent it, even if the user
+   * has switched chats meanwhile.
+   */
+  async function consult(forChat: number, conversation: Message[], user: Message, formContext?: Context) {
+    const chat = chats.find((item) => item.id === forChat) ?? active
+    const draftId = chat.draftId
+    const sentAtRevision = draftId ? draft.getDraft(draftId)?.revision ?? 0 : 0
+    setSending(true)
     try {
       const result = await apiPost<Schemas['DestinationConsultResponse'], Schemas['DestinationConsultRequest']>(
         '/api/destination/consult',
-        { messages: conversation.slice(-30).map((item) => ({
-          role: item.role,
-          content: item.role === 'assistant' && item.goalStatus === 'ready_for_confirmation' && item.goals?.length
-            ? `I asked the user to confirm or revise these goals: ${item.goals.join('; ')}`
-            : item.role === 'assistant' && item.goalStatus === 'confirmed' && item.analysis?.analysis_status !== 'not_started'
-              ? `Structured analysis: ${JSON.stringify({ goals: item.analysis.goals, goal_analyses: item.analysis.goal_analyses, factor_analyses: item.analysis.factor_analyses, overall_score: item.analysis.overall_score, analysis_status: item.analysis.analysis_status })}`
-              : item.text,
-        })),
-          mode: formContext || active.mode === 'form' ? 'planning' : 'conversation',
-          selected_factors: (['weather', 'safety_news'] as const).filter((name) => active.context.includedFactors.includes(name)),
+        { messages: conversation.slice(-30).map((item) => ({ role: item.role, content: historyContent(item) })),
+          mode: formContext || chat.mode === 'form' ? 'planning' : 'conversation',
+          selected_factors: (['weather', 'safety_news'] as const).filter((name) => chat.context.includedFactors.includes(name)),
           language,
-          ...(active.context.nationalityCountry.trim() ? { nationality_country: active.context.nationalityCountry.trim() } : {}),
+          ...(chat.context.nationalityCountry.trim() ? { nationality_country: chat.context.nationalityCountry.trim() } : {}),
         },
       )
-      const assistant: Message = { id: messageId + 1, role: 'assistant', text: result.reply, goalStatus: result.goal_status, goals: result.goals, analysis: result }
-      setChats((items) => items.map((chat) => chat.id === activeId
-        ? { ...chat, messages: [...conversation, assistant], goalsConfirmed: result.goal_status === 'confirmed' && result.analysis_status === 'complete', tripInfo: {
-          ...result.trip_info,
-          ...(active.context.nationalityCountry.trim() ? { nationality_country: active.context.nationalityCountry.trim() } : {}),
-          ...(formContext ? {
-            origin: [formContext.originCity, formContext.originCountry.trim() || formContext.nationalityCountry.trim()].filter(Boolean).join(', '),
-            destination: [formContext.destination, formContext.country].filter(Boolean).join(', '),
-            start_date: formContext.start || result.trip_info.start_date,
-            end_date: calculatedEndDate(formContext.start, formContext.duration) || result.trip_info.end_date,
-            interests: formContext.preferences.trim() ? [formContext.preferences.trim()] : result.trip_info.interests,
-            request_text: formContext.preferences.trim() || result.trip_info.request_text,
-          } : {}),
-        } }
-        : chat))
-      setMessageId((id) => id + 1)
+      const assistant: Message = { id: user.id + 1, role: 'assistant', text: result.reply, goalStatus: result.goal_status, goals: result.goals, analysis: result }
+      setChats((items) => items.map((item) => item.id === forChat
+        ? { ...item,
+          messages: [...item.messages.map((message) => message.id === user.id ? { ...message, failed: false } : message), assistant],
+          goalsConfirmed: result.goal_status === 'confirmed' && result.analysis_status === 'complete',
+          tripInfo: mergeTripInfo(item.tripInfo, result.trip_info),
+        }
+        : item))
+      // Fill the chat's draft field by field: what the user typed or cleared wins.
+      if (draftId) draft.mergeSuggestion(draftId, tripInfoToDraftValues(result.trip_info), sentAtRevision)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : localize('Could not contact the assistant.','无法连接助手。'))
-      if (value === GOALS_CONFIRMATION_MESSAGE) {
-        setChats((items) => items.map((chat) => chat.id === activeId
-          ? { ...chat, messages: chat.messages.filter((item) => item.id !== user.id) }
-          : chat))
-      }
+      const unavailable = cause instanceof ApiError && (cause.status === 503 || cause.kind === 'network')
+      setError(unavailable
+        ? localize('The assistant is not available right now. You can retry, or plan by hand on the right.', '助手暂时不可用。你可以重试，或在右侧手动规划。')
+        : cause instanceof Error ? cause.message : localize('Could not contact the assistant.','无法连接助手。'))
+      setChats((items) => items.map((item) => item.id === forChat
+        ? { ...item, messages: user.text === GOALS_CONFIRMATION_MESSAGE
+          ? item.messages.filter((message) => message.id !== user.id)
+          : item.messages.map((message) => message.id === user.id ? { ...message, failed: true } : message) }
+        : item))
     } finally { setSending(false) }
   }
+
+  /** Send a failed message again without adding it twice. */
+  function retry(user: Message) {
+    if (sending) return
+    setError('')
+    const index = active.messages.findIndex((item) => item.id === user.id)
+    const conversation = active.messages.slice(0, index + 1).filter((item) => !item.failed || item.id === user.id)
+    void consult(active.id, conversation, user, user.formContext)
+  }
+
+  /** Enter sends; Shift+Enter starts a new line; nothing happens while an input method composes. */
+  function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+    event.preventDefault()
+    void send()
+  }
+
+  /** Open the review page with this chat's draft. */
+  function reviewTrip() {
+    navigate('/trips/new', { state: newTripState('assistant', active.draftId) })
+  }
+
   function toggleFactor(name: string, included: boolean) {
     updateActive((chat) => {
       if (!OPTIONAL_FACTOR_NAMES.includes(name)) return chat
@@ -178,21 +273,27 @@ export function DestinationChatPage() {
   function submitForm() {
     setError('')
     if (!catalog) { setError(singleLanguage('Load the factor catalog first. / 请先加载因素目录。')); return }
-    if (!active.context.nationalityCountry.trim()) { setError(singleLanguage('Enter your nationality country. / 请填写国籍国。')); return }
     if (!active.context.originCity.trim()) { setError(singleLanguage('Enter your departure city. / 请填写出发城市。')); return }
-    if (!active.context.country.trim()) { setError(singleLanguage('Enter the destination country or region. / 请填写目的地国家或地区。')); return }
-    if (!active.context.destination.trim()) { setError(singleLanguage('Enter a city or popular destination. / 请填写城市或热门目的地。')); return }
+    if (!active.context.destination.trim()) { setError(singleLanguage('Enter a destination in Malaysia. / 请填写马来西亚境内的目的地。')); return }
+    const listed = resolveDestination(active.context.destination)
+    if (!listed) { setError(singleLanguage('TAOAS plans trips within Malaysia. Choose a destination from the list, e.g. Penang. / TAOAS 只规划马来西亚境内的旅行，请从列表中选择目的地，例如 Penang。')); return }
     if (!active.context.start.trim()) { setError(singleLanguage('Enter the trip start date. / 请填写出发日期。')); return }
     if (!Number.isInteger(Number(active.context.duration)) || Number(active.context.duration) < 1) { setError(singleLanguage('Enter a trip duration of at least one day. / 请填写至少一天的行程天数。')); return }
     if (!active.context.preferences.trim()) { setError(singleLanguage('Enter at least one goal or preference. / 请填写至少一个目标或偏好。')); return }
-    const context = active.context
+    const context = { ...active.context, destination: listed, country: 'Malaysia' }
     const endDate = calculatedEndDate(context.start, context.duration)
+    // These are the user's own answers: they go into the draft as typed values.
+    draft.setManual('origin', [context.originCity.trim(), context.originCountry.trim()].filter(Boolean).join(', '))
+    draft.selectDestination(listed)
+    draft.setManual('start_date', context.start)
+    if (endDate) draft.setManual('end_date', endDate)
+    draft.setManual('interests', context.preferences.trim())
     const formSnapshot: Context = { ...context, includedFactors: [...context.includedFactors] }
     const analysisInstruction = editingFormMessageId === null ? '' : 'This is a revised trip form submitted for a new analysis. Treat these latest details as authoritative and keep earlier messages as history. / 这是修改后重新提交的行程信息，请以本条最新信息进行新分析，并保留之前的对话作为历史。\n'
     const request = [
       analysisInstruction,
-      `Nationality country / 国籍国: ${context.nationalityCountry}`,
-      `Departure country or region / 出发国家或地区: ${context.originCountry.trim() || context.nationalityCountry} ${context.originCountry.trim() ? '(different from nationality country / 与国籍国不同)' : '(same as nationality country / 与国籍国相同)'}`,
+      context.nationalityCountry.trim() ? `Nationality country / 国籍国: ${context.nationalityCountry}` : '',
+      context.originCountry.trim() ? `Departure country or region / 出发国家或地区: ${context.originCountry}` : '',
       `Origin city / 出发城市: ${context.originCity}`,
       context.country ? `Country or region / 国家或地区: ${context.country}` : '',
       context.destination ? `City or popular destination / 城市或热门目的地: ${context.destination}` : '',
@@ -324,6 +425,11 @@ export function DestinationChatPage() {
     const analysis = source ? { ...source, goal_analyses: plan.goal_analyses, factor_analyses: plan.factor_analyses, overall_score: plan.overall_score } : undefined
     const assistant: Message = { id: messageId + 1, role: 'assistant', text: localize('Plan selected. Review the updated goal scores below before continuing; any goal still at 60 or lower needs another decision.','已选择该方案。前往模块二前请查看更新后的目标评分；仍不高于60分的目标需要再次处理。'), goalStatus: analysis ? 'confirmed' : undefined, goals: analysis?.goals, analysis }
     setMessageId((value) => value + 2)
+    // The user picked this plan: its destination and dates become their own choice.
+    const planDestination = resolveDestination(plan.destination)
+    if (planDestination) draft.selectDestination(planDestination)
+    if (plan.start_date) draft.setManual('start_date', plan.start_date)
+    if (plan.end_date) draft.setManual('end_date', plan.end_date)
     setChats((items) => items.map((chat) => chat.id === activeId ? {
       ...chat,
       messages: [...chat.messages, user, assistant],
@@ -384,20 +490,18 @@ export function DestinationChatPage() {
   const formPanel = <div className={styles.form}>
     <h3 className="text-title3">{singleLanguage('Travel information / 旅游信息')}</h3>
     <div className={styles.dates}>
-      <TextField label={singleLanguage('Nationality country * / 国籍国 *')} value={active.context.nationalityCountry} onChange={(v) => setContext('nationalityCountry', v)} required />
-      <div className={!active.context.originCountry.trim() ? styles.defaultedOrigin : undefined}>
-        <TextField
-          label={singleLanguage('Departure country or region (optional) / 出发国家或地区（选填）')}
-          value={active.context.originCountry || active.context.nationalityCountry}
-          onChange={(v) => setContext('originCountry', v)}
-        />
-      </div>
+      <TextField label={singleLanguage('Nationality (optional) / 国籍（选填）')} value={active.context.nationalityCountry} onChange={(v) => setContext('nationalityCountry', v)} />
+      <TextField
+        label={singleLanguage('Departure country or region (optional) / 出发国家或地区（选填）')}
+        value={active.context.originCountry}
+        onChange={(v) => setContext('originCountry', v)}
+      />
     </div>
     <div className={styles.dates}>
       <TextField label={singleLanguage('Departure city * / 出发城市 *')} value={active.context.originCity} onChange={(v) => setContext('originCity', v)} required />
     </div>
-    <TextField label={singleLanguage('Destination country or region * / 目的地国家或地区 *')} value={active.context.country} onChange={(v) => setContext('country', v)} required />
-    <TextField label={singleLanguage('City or popular destination * / 城市或热门目的地 *')} value={active.context.destination} onChange={(v) => setContext('destination', v)} required />
+    <p className="text-footnote text-secondary">{singleLanguage('Country: Malaysia / 国家：马来西亚')}</p>
+    <TextField label={singleLanguage('Destination in Malaysia * / 马来西亚目的地 *')} value={active.context.destination} onChange={(v) => setContext('destination', v)} required />
     <div className={styles.dates}><DateField label={singleLanguage('Start date * / 开始日期 *')} value={active.context.start} onChange={(v) => setContext('start', v)} required /><NumberField label={singleLanguage('Trip duration (days) * / 行程持续天数 *')} value={active.context.duration} onChange={(v) => setContext('duration', v)} allowDecimals={false} min={1} required /></div>
     {calculatedEndDate(active.context.start, active.context.duration) && <p className="text-footnote text-secondary">{singleLanguage('Calculated end date (inclusive) / 自动计算的结束日期（含首日）')}: {calculatedEndDate(active.context.start, active.context.duration)}</p>}
     <TextArea label={singleLanguage('Goals and preferences * / 目标与偏好 *')} value={active.context.preferences} onChange={(v) => setContext('preferences', v)} required />
@@ -424,7 +528,7 @@ export function DestinationChatPage() {
     {error && <p role="alert">{error}</p>}
     <div className={styles.suggestionActions}>
       {editingFormMessageId !== null && <Button onClick={() => setEditingFormMessageId(null)}>{singleLanguage('Cancel / 取消')}</Button>}
-      <Button variant="primary" onClick={submitForm} disabled={!catalog || isLoading || sending}>{singleLanguage(editingFormMessageId === null ? 'Continue / 使用这些信息继续' : 'Confirm changes and analyze / 确认修改并重新分析')}</Button>
+      <Button variant="primary" onClick={submitForm} disabled={!catalog || isLoading || sending}>{singleLanguage(editingFormMessageId === null ? 'Check goals / 检查目标' : 'Confirm changes and analyze / 确认修改并重新分析')}</Button>
     </div>
   </div>
 
@@ -433,7 +537,7 @@ export function DestinationChatPage() {
       <div className={styles.sidebarHeader}><h2 className={styles.smallHeading}>{localize('Chat history','聊天记录')}</h2><Button onClick={newChat}>{localize('New chat','新聊天')}</Button></div>
       <ul className={styles.history}>{chats.filter((chat) => chat.messages.length || chat.saved).map((chat) => <li key={chat.id}>
         {renameId === chat.id ? <div className={styles.rename}><input aria-label={localize('Rename chat','重命名对话')} value={renameText} onChange={(event) => setRenameText(event.target.value)} /><button type="button" onClick={finishRename}>{localize('Save','保存')}</button></div>
-          : <><button className={chat.id === activeId ? styles.activeHistory : styles.historyButton} type="button" onClick={() => { setActiveId(chat.id); setMessage(''); setGoalEditor(null); setRenameId(null) }}>{chat.title === 'New chat' ? localize('New chat','新聊天') : chat.displayLanguage === language ? chat.displayTitle : chat.title}{chat.saved ? ` · ${localize('Saved','已保存')}` : ''}</button>
+          : <><button className={chat.id === activeId ? styles.activeHistory : styles.historyButton} type="button" onClick={() => { setActiveId(chat.id); setGoalEditor(null); setRenameId(null); setError('') }}>{chat.title === 'New chat' ? localize('New chat','新聊天') : chat.displayLanguage === language ? chat.displayTitle : chat.title}{chat.saved ? ` · ${localize('Saved','已保存')}` : ''}</button>
             <button className={styles.renameButton} type="button" onClick={() => { setRenameId(chat.id); setRenameText(chat.displayLanguage === language ? chat.displayTitle ?? chat.title : chat.title) }}>{localize('Rename','重命名')}</button></>}
       </li>)}</ul>
     </aside>
@@ -441,11 +545,7 @@ export function DestinationChatPage() {
       <header className={styles.header}><h1 className="text-title2">{localize('Destination assistant','目的地助手')}</h1></header>
       <div className={styles.conversation} aria-live="polite">
         {!active.messages.length ? <div className={styles.welcome}>
-          <div className={styles.modes} role="group" aria-label={localize('Information collection mode','信息收集模式')}>
-            <button type="button" className={active.mode === 'conversation' ? styles.selected : styles.mode} aria-pressed={active.mode === 'conversation'} onClick={() => updateActive((chat) => ({ ...chat, mode: 'conversation' }))}>{localize('Ask a question','自由对话')}</button>
-            <button type="button" className={active.mode === 'form' ? styles.selected : styles.mode} aria-pressed={active.mode === 'form'} onClick={() => updateActive((chat) => ({ ...chat, mode: 'form' }))}>{localize('Plan a trip','填写行程')}</button>
-          </div>
-          {active.mode === 'form' && formPanel}
+          {active.mode === 'form' ? <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section> : <ChatWelcome onStarter={setMessage} />}
         </div> : <><ol className={styles.messages}>{active.messages.map((item, itemIndex) => {
           const shown: Message = item.role === 'user' && item.displayLanguage === language
             ? { ...item, text: item.displayText ?? item.text, formContext: item.displayFormContext ?? item.formContext }
@@ -502,7 +602,8 @@ export function DestinationChatPage() {
               <Button variant="primary" disabled={sending} onClick={() => keepLowScoringGoal(item, goal.goal)}>{singleLanguage('Keep and optimize / 保留并优化')}</Button>
             </div>}
           </div>)}
-        </section> : <p className={styles.messageText}>{shown.text}</p>}</>}
+        </section> : <p className={styles.messageText}>{shown.text}</p>}
+        {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
         {(item.alternativesPrompt || item.alternatives) && <div className={styles.suggestion} aria-label={localize('Alternative plan actions','替代方案操作')}>
           {item.alternativesPrompt === 'dates' && <div className={styles.suggestionActions}>
             <Button variant="primary" disabled={sending} onClick={() => void requestAlternatives(item, false)}>{singleLanguage('Suggest date changes / 建议调整日期')}</Button>
@@ -539,14 +640,19 @@ export function DestinationChatPage() {
             <Button variant="primary" onClick={() => chooseAlternativePlan(item.alternatives!.plans[planIndex])}>{localize('Use this plan','采用此方案')}</Button>
           </li>)}</ol></section>)}</>}
         </div>}
-      </li>})}</ol>{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="text-title3">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}
+      </li>})}</ol>{active.mode === 'form' && editingFormMessageId === null && <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section>}{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="text-title3">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}
       </div>
       <footer className={styles.footer}>
-         {!!active.messages.length && <div className={styles.toolbar}><Button onClick={() => updateActive((chat) => ({ ...chat, saved: true }))}>{active.saved ? localize('Saved','已保存') : localize('Save chat','保存聊天')}</Button></div>}
-        <div className={styles.composer}><TextArea label={localize('Message','消息')} value={message} onChange={setMessage} placeholder={localize('Ask about a destination…','输入旅游问题…')} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} /><Button variant="primary" onClick={() => void send()} disabled={!message.trim() || sending} loading={sending}>{localize('Send','发送')}</Button></div>
+        <div className={styles.toolbar}>
+          <Button variant="text" aria-expanded={active.mode === 'form'} onClick={() => updateActive((chat) => ({ ...chat, mode: chat.mode === 'form' ? 'conversation' : 'form' }))}>{active.mode === 'form' ? localize('Hide goal check','收起目标检查') : localize('Check trip goals','检查行程目标')}</Button>
+          {!!active.messages.length && <Button onClick={() => updateActive((chat) => ({ ...chat, saved: true }))}>{active.saved ? localize('Saved','已保存') : localize('Save chat','保存聊天')}</Button>}
+        </div>
+        <div className={styles.composer}><TextArea label={localize('Message','消息')} value={message} onChange={setMessage} placeholder={localize('Ask about a destination…','输入旅游问题…')} onKeyDown={handleComposerKey} /><Button variant="primary" onClick={() => void send()} disabled={!message.trim() || sending} loading={sending}>{localize('Send','发送')}</Button></div>
         {error && <p role="alert">{error}</p>}
-         {active.goalsConfirmed && active.tripInfo?.origin && active.tripInfo.destination && <div className={styles.handoff}><Button variant="primary" onClick={() => navigate('/trips/new', { state: { prefill: active.tripInfo } })}>{localize('Continue to trip details','继续填写行程')}</Button></div>}
       </footer>
     </div>
+    <aside className={styles.draftColumn} aria-label={localize('Trip draft','行程草稿')}>
+      <TripDraftPanel stage={active.messages.length ? 'draft' : 'start'} onReview={reviewTrip} />
+    </aside>
   </section>
 }
