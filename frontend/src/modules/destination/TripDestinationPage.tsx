@@ -7,6 +7,10 @@ import { countTripDays, formatDateRange, formatDateTime, pluralize } from '../..
 import { findDestination, resolveDestination } from '../../lib/malaysiaDestinations'
 import { useCurrentTrip } from '../../pages/tripContext'
 import { wasTripJustCreated } from '../../pages/tripCreateOrigin'
+import { TripDraftProvider } from '../../pages/TripDraftProvider'
+import { ChatSessionProvider } from './AssistantLayout'
+import { newChatValue } from './chatSession'
+import { DestinationChat } from './DestinationChatPage'
 import { analyzeRequest } from './destinationAnalysis'
 import styles from './TripDestinationPage.module.css'
 
@@ -44,6 +48,7 @@ export function TripDestinationPage() {
   const sliderId = useId()
   // Read once: the hand-over from the create form is cleared right away.
   const [justCreated] = useState(() => wasTripJustCreated(location.state))
+  const [showAssistant, setShowAssistant] = useState(false)
   const [culture, setCulture] = useState(50)
   const [analysis, setAnalysis] = useState<Analysis>({ state: 'idle' })
 
@@ -56,6 +61,16 @@ export function TripDestinationPage() {
   const catalogueName = resolveDestination(trip.destination)
   const catalogueEntry = catalogueName ? findDestination(catalogueName) : undefined
   const dayCount = countTripDays(trip.start_date, trip.end_date)
+  const savedChat = newChatValue(1)
+  savedChat.mode = 'form'
+  savedChat.context = {
+    ...savedChat.context,
+    originCity: trip.origin,
+    destination: catalogueName ?? trip.destination,
+    start: trip.start_date,
+    duration: String(dayCount),
+    preferences: [...trip.interests, trip.request_text].filter(Boolean).join(', '),
+  }
   const isOutdated = analysis.state === 'done' && analysis.culture !== culture
 
   async function checkDestination() {
@@ -124,12 +139,29 @@ export function TripDestinationPage() {
         </dl>
       </section>
 
+      {catalogueName && (
+        <section className={styles.card} aria-labelledby={`${sliderId}-goals`}>
+          <h2 id={`${sliderId}-goals`} className="md-title-medium">Destination analysis</h2>
+          {!showAssistant ? (
+            <Button variant="filled" icon={MessageCircle} onClick={() => setShowAssistant(true)}>
+              Check trip goals
+            </Button>
+          ) : (
+            <TripDraftProvider key={trip.id}>
+              <ChatSessionProvider initialChat={savedChat}>
+                <DestinationChat embedded />
+              </ChatSessionProvider>
+            </TripDraftProvider>
+          )}
+        </section>
+      )}
+
       <section className={styles.card} aria-labelledby={`${sliderId}-check`}>
         <div className={styles.cardHeader}>
           <Compass size={24} strokeWidth={1.75} aria-hidden="true" />
           <div>
             <h2 id={`${sliderId}-check`} className="md-title-medium">
-              Check this destination <span className={styles.optional}>Optional</span>
+              Attraction catalogue <span className={styles.optional}>Optional</span>
             </h2>
             <p className={styles.help}>
               Scores how well {trip.destination} fits a mix of culture and nature, from the attraction catalogue.

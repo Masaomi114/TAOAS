@@ -100,6 +100,14 @@ function statusChangeLabel(before: number | null | undefined, after: number | nu
 }
 
 export function DestinationChatPage() {
+  useWideLayout()
+  useEffect(() => {
+    document.title = 'Travel assistant · TAOAS'
+  }, [])
+  return <DestinationChat />
+}
+
+export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
   const language = initialDisplayLanguage()
   const isChinese = language === 'zh'
   const localize = (english: string, chinese: string) => isChinese ? chinese : english
@@ -110,10 +118,6 @@ export function DestinationChatPage() {
   // Chats live in AssistantLayout so they survive a visit to /trips/new.
   const { chats, setChats, activeId, setActiveId, chatId, setChatId, messageId, setMessageId, unsent, setUnsent } = useChatSession()
   const draft = useTripDraft()
-  useWideLayout()
-  useEffect(() => {
-    document.title = 'Travel assistant · TAOAS'
-  }, [])
   const message = unsent[activeId] ?? ''
   const setMessage = (text: string) => setUnsent((items) => ({ ...items, [activeId]: text }))
   const [goalEditor, setGoalEditor] = useState<GoalEditor | null>(null)
@@ -172,6 +176,7 @@ export function DestinationChatPage() {
     const user: Message = { id: messageId, role: 'user', text: value, displayText: value, displayLanguage: language, ...(formContext ? { formContext, displayFormContext: formContext } : {}) }
     const history = active.messages.filter((item) => !item.failed)
     updateActive((chat) => ({ ...chat,
+      mode: formContext ? 'planning' : chat.mode,
       title: first ? titleOf(formContext?.destination || value) : chat.title,
       displayTitle: first ? titleOf(formContext?.destination || value) : chat.displayTitle,
       displayLanguage: language,
@@ -213,7 +218,7 @@ export function DestinationChatPage() {
       const result = await apiPost<Schemas['DestinationConsultResponse'], Schemas['DestinationConsultRequest']>(
         '/api/destination/consult',
         { messages: conversation.slice(-30).map((item) => ({ role: item.role, content: historyContent(item) })),
-          mode: formContext || chat.mode === 'form' ? 'planning' : 'conversation',
+          mode: formContext || chat.mode !== 'conversation' ? 'planning' : 'conversation',
           selected_factors: (['weather', 'safety_news'] as const).filter((name) => chat.context.includedFactors.includes(name)),
           language,
           ...(chat.context.nationalityCountry.trim() ? { nationality_country: chat.context.nationalityCountry.trim() } : {}),
@@ -232,7 +237,7 @@ export function DestinationChatPage() {
     } catch (cause) {
       const unavailable = cause instanceof ApiError && (cause.status === 503 || cause.kind === 'network')
       setError(unavailable
-        ? localize('The assistant is not available right now. You can retry, or plan by hand on the right.', '助手暂时不可用。你可以重试，或在右侧手动规划。')
+        ? embedded ? localize('The assistant is unavailable. Please retry.', '助手暂时不可用，请重试。') : localize('The assistant is not available right now. You can retry, or plan by hand on the right.', '助手暂时不可用。你可以重试，或在右侧手动规划。')
         : cause instanceof Error ? cause.message : localize('Could not contact the assistant.','无法连接助手。'))
       setChats((items) => items.map((item) => item.id === forChat
         ? { ...item, messages: user.text === GOALS_CONFIRMATION_MESSAGE
@@ -273,6 +278,7 @@ export function DestinationChatPage() {
   function submitForm() {
     setError('')
     if (!catalog) { setError(singleLanguage('Load the factor catalog first. / 请先加载因素目录。')); return }
+    if (!active.context.nationalityCountry.trim()) { setError(localize('Enter your nationality country.', '请填写国籍国。')); return }
     if (!active.context.originCity.trim()) { setError(singleLanguage('Enter your departure city. / 请填写出发城市。')); return }
     if (!active.context.destination.trim()) { setError(singleLanguage('Enter a destination in Malaysia. / 请填写马来西亚境内的目的地。')); return }
     const listed = resolveDestination(active.context.destination)
@@ -283,7 +289,7 @@ export function DestinationChatPage() {
     const context = { ...active.context, destination: listed, country: 'Malaysia' }
     const endDate = calculatedEndDate(context.start, context.duration)
     // These are the user's own answers: they go into the draft as typed values.
-    draft.setManual('origin', [context.originCity.trim(), context.originCountry.trim()].filter(Boolean).join(', '))
+    draft.setManual('origin', [context.originCity.trim(), context.originCountry.trim() || context.nationalityCountry.trim()].filter(Boolean).join(', '))
     draft.selectDestination(listed)
     draft.setManual('start_date', context.start)
     if (endDate) draft.setManual('end_date', endDate)
@@ -293,7 +299,7 @@ export function DestinationChatPage() {
     const request = [
       analysisInstruction,
       context.nationalityCountry.trim() ? `Nationality country / 国籍国: ${context.nationalityCountry}` : '',
-      context.originCountry.trim() ? `Departure country or region / 出发国家或地区: ${context.originCountry}` : '',
+      `Departure country or region / 出发国家或地区: ${context.originCountry.trim() || context.nationalityCountry.trim()}`,
       `Origin city / 出发城市: ${context.originCity}`,
       context.country ? `Country or region / 国家或地区: ${context.country}` : '',
       context.destination ? `City or popular destination / 城市或热门目的地: ${context.destination}` : '',
@@ -488,26 +494,28 @@ export function DestinationChatPage() {
   }
 
   const formPanel = <div className={styles.form}>
-    <h3 className="text-title3">{singleLanguage('Travel information / 旅游信息')}</h3>
+    <h3 className="md-title-medium">{singleLanguage('Travel information / 旅游信息')}</h3>
     <div className={styles.dates}>
-      <TextField label={singleLanguage('Nationality (optional) / 国籍（选填）')} value={active.context.nationalityCountry} onChange={(v) => setContext('nationalityCountry', v)} />
-      <TextField
-        label={singleLanguage('Departure country or region (optional) / 出发国家或地区（选填）')}
-        value={active.context.originCountry}
-        onChange={(v) => setContext('originCountry', v)}
-      />
+      <TextField label={singleLanguage('Nationality country * / 国籍国 *')} required value={active.context.nationalityCountry} onChange={(v) => setContext('nationalityCountry', v)} />
+      <div className={!active.context.originCountry.trim() ? styles.defaultedOrigin : undefined}>
+        <TextField
+          label={singleLanguage('Departure country or region (optional) / 出发国家或地区（选填）')}
+          value={active.context.originCountry || active.context.nationalityCountry}
+          onChange={(v) => setContext('originCountry', v)}
+        />
+      </div>
     </div>
     <div className={styles.dates}>
       <TextField label={singleLanguage('Departure city * / 出发城市 *')} value={active.context.originCity} onChange={(v) => setContext('originCity', v)} required />
     </div>
-    <p className="text-footnote text-secondary">{singleLanguage('Country: Malaysia / 国家：马来西亚')}</p>
+    <p className="md-body-small">{singleLanguage('Country: Malaysia / 国家：马来西亚')}</p>
     <TextField label={singleLanguage('Destination in Malaysia * / 马来西亚目的地 *')} value={active.context.destination} onChange={(v) => setContext('destination', v)} required />
     <div className={styles.dates}><DateField label={singleLanguage('Start date * / 开始日期 *')} value={active.context.start} onChange={(v) => setContext('start', v)} required /><NumberField label={singleLanguage('Trip duration (days) * / 行程持续天数 *')} value={active.context.duration} onChange={(v) => setContext('duration', v)} allowDecimals={false} min={1} required /></div>
-    {calculatedEndDate(active.context.start, active.context.duration) && <p className="text-footnote text-secondary">{singleLanguage('Calculated end date (inclusive) / 自动计算的结束日期（含首日）')}: {calculatedEndDate(active.context.start, active.context.duration)}</p>}
+    {calculatedEndDate(active.context.start, active.context.duration) && <p className="md-body-small">{singleLanguage('Calculated end date (inclusive) / 自动计算的结束日期（含首日）')}: {calculatedEndDate(active.context.start, active.context.duration)}</p>}
     <TextArea label={singleLanguage('Goals and preferences * / 目标与偏好 *')} value={active.context.preferences} onChange={(v) => setContext('preferences', v)} required />
-    <h3 className="text-title3">{singleLanguage('Factors / 分析因素')}</h3>
+    <h3 className="md-title-medium">{singleLanguage('Factors / 分析因素')}</h3>
     {isLoading && <p>{singleLanguage('Loading factor catalog… / 正在加载因素目录…')}</p>}
-    {catalogError && <div role="alert"><span>{catalogError.message}</span> <Button onClick={reload}>{singleLanguage('Retry / 重试')}</Button></div>}
+    {catalogError && <div role="alert"><span>{catalogError.message}</span> <Button variant="tonal" onClick={reload}>{singleLanguage('Retry / 重试')}</Button></div>}
     {catalog && <>
       <div className={styles.factorGroups} aria-label={localize('Factors to include','纳入分析的因素')}>
         <div>
@@ -527,22 +535,22 @@ export function DestinationChatPage() {
     </>}
     {error && <p role="alert">{error}</p>}
     <div className={styles.suggestionActions}>
-      {editingFormMessageId !== null && <Button onClick={() => setEditingFormMessageId(null)}>{singleLanguage('Cancel / 取消')}</Button>}
-      <Button variant="primary" onClick={submitForm} disabled={!catalog || isLoading || sending}>{singleLanguage(editingFormMessageId === null ? 'Check goals / 检查目标' : 'Confirm changes and analyze / 确认修改并重新分析')}</Button>
+      {editingFormMessageId !== null && <Button variant="tonal" onClick={() => setEditingFormMessageId(null)}>{singleLanguage('Cancel / 取消')}</Button>}
+      <Button variant="filled" onClick={submitForm} disabled={!catalog || isLoading || sending}>{singleLanguage(editingFormMessageId === null ? 'Check goals / 检查目标' : 'Confirm changes and analyze / 确认修改并重新分析')}</Button>
     </div>
   </div>
 
-  return <section className={styles.workspace} aria-label={localize('Destination recommendation chat','目的地推荐对话')}>
-    <aside className={styles.sidebar} aria-label={localize('Chat history','聊天记录')}>
-      <div className={styles.sidebarHeader}><h2 className={styles.smallHeading}>{localize('Chat history','聊天记录')}</h2><Button onClick={newChat}>{localize('New chat','新聊天')}</Button></div>
+  return <section className={embedded ? styles.embedded : styles.workspace} aria-label={localize('Destination recommendation chat','目的地推荐对话')}>
+    {!embedded && <aside className={styles.sidebar} aria-label={localize('Chat history','聊天记录')}>
+      <div className={styles.sidebarHeader}><h2 className={styles.smallHeading}>{localize('Chat history','聊天记录')}</h2><Button variant="tonal" onClick={newChat}>{localize('New chat','新聊天')}</Button></div>
       <ul className={styles.history}>{chats.filter((chat) => chat.messages.length || chat.saved).map((chat) => <li key={chat.id}>
         {renameId === chat.id ? <div className={styles.rename}><input aria-label={localize('Rename chat','重命名对话')} value={renameText} onChange={(event) => setRenameText(event.target.value)} /><button type="button" onClick={finishRename}>{localize('Save','保存')}</button></div>
           : <><button className={chat.id === activeId ? styles.activeHistory : styles.historyButton} type="button" onClick={() => { setActiveId(chat.id); setGoalEditor(null); setRenameId(null); setError('') }}>{chat.title === 'New chat' ? localize('New chat','新聊天') : chat.displayLanguage === language ? chat.displayTitle : chat.title}{chat.saved ? ` · ${localize('Saved','已保存')}` : ''}</button>
             <button className={styles.renameButton} type="button" onClick={() => { setRenameId(chat.id); setRenameText(chat.displayLanguage === language ? chat.displayTitle ?? chat.title : chat.title) }}>{localize('Rename','重命名')}</button></>}
       </li>)}</ul>
-    </aside>
+    </aside>}
     <div className={styles.panel}>
-      <header className={styles.header}><h1 className="text-title2">{localize('Destination assistant','目的地助手')}</h1></header>
+      {!embedded && <header className={styles.header}><h1 className="md-title-large">{localize('Destination assistant','目的地助手')}</h1></header>}
       <div className={styles.conversation} aria-live="polite">
         {!active.messages.length ? <div className={styles.welcome}>
           {active.mode === 'form' ? <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section> : <ChatWelcome onStarter={setMessage} />}
@@ -554,7 +562,7 @@ export function DestinationChatPage() {
           return <li key={item.id} role="group" aria-label={item.role === 'user' ? localize('Your message','你的消息') : localize('Assistant response','助手回复')} className={item.role === 'user' ? styles.user : styles.assistant}>{item.formContext ? <><div className={styles.formSummary}>
           <table><caption>{localize('Submitted trip details','已提交的行程信息')}</caption><tbody>
             <tr><th>{localize('Nationality country','国籍国')}</th><td>{(shown.formContext?.nationalityCountry ?? item.formContext.nationalityCountry) || '—'}</td></tr>
-            <tr><th>{localize('Departure country or region','出发国家或地区')}</th><td>{(shown.formContext?.originCountry ?? item.formContext.originCountry) || (shown.formContext?.nationalityCountry ?? item.formContext.nationalityCountry) || '—'}</td></tr>
+            <tr><th>{localize('Departure country or region','出发国家或地区')}</th><td>{(shown.formContext?.originCountry || item.formContext.originCountry) || (shown.formContext?.nationalityCountry ?? item.formContext.nationalityCountry) || '—'}</td></tr>
             <tr><th>{localize('Departure city','出发城市')}</th><td>{(shown.formContext?.originCity ?? item.formContext.originCity) || '—'}</td></tr>
             <tr><th>{localize('Destination country or region','目的地国家或地区')}</th><td>{(shown.formContext?.country ?? item.formContext.country) || '—'}</td></tr>
             <tr><th>{localize('City or popular destination','城市或热门目的地')}</th><td>{(shown.formContext?.destination ?? item.formContext.destination) || '—'}</td></tr>
@@ -562,24 +570,24 @@ export function DestinationChatPage() {
             <tr><th>{localize('Duration','持续天数')}</th><td>{(shown.formContext?.duration ?? item.formContext.duration) || '—'}</td></tr>
             <tr><th>{localize('Calculated end','自动计算结束日期')}</th><td>{calculatedEndDate(item.formContext.start, item.formContext.duration) ? displayDate(calculatedEndDate(item.formContext.start, item.formContext.duration), language) : '—'}</td></tr>
             <tr><th>{localize('Preferences','偏好')}</th><td>{(shown.formContext?.preferences ?? item.formContext.preferences) || '—'}</td></tr>
-          </tbody></table><Button onClick={() => editSubmittedForm(item.formContext!, item.id)}>{localize('Edit details','修改信息')}</Button>
+          </tbody></table><Button variant="tonal" onClick={() => editSubmittedForm(item.formContext!, item.id)}>{localize('Edit details','修改信息')}</Button>
         </div></> : <>{item.goalStatus === 'ready_for_confirmation' && item.goals?.length ? <div className={styles.suggestion} aria-label={localize('Goals for confirmation','待确认的目标')}>
           <strong>{localize('Confirm goals','确认目标')}</strong><ol>{shownGoals.map((goal, index) => <li key={`${item.id}-${index}`}>{localize(`Goal ${index + 1}`,`目标${index + 1}`)}: {goal}</li>)}</ol>
           {goalEditor?.messageId === item.id && !goalEditor.targetGoal ? <div className={styles.goalEditor}>
             <TextArea label={localize('Goals','目标')} value={goalEditor.text} onChange={(text) => setGoalEditor((current) => current ? { ...current, text } : current)} rows={4} />
             <div className={styles.goalEditorActions}>
-              <Button disabled={sending} onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
-              <Button variant="primary" disabled={sending || !goalEditor.text.trim()} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
+              <Button variant="tonal" disabled={sending} onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
+              <Button variant="filled" disabled={sending || !goalEditor.text.trim()} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
             </div>
           </div> : <div className={styles.suggestionActions}>
-            <Button variant="primary" disabled={sending} onClick={() => void send(GOALS_CONFIRMATION_MESSAGE)}>{localize('Confirm goals','确认目标')}</Button>
-            <Button disabled={sending} onClick={() => editGoalsBeforeConfirmation(item.id, itemIndex)}>{localize('Modify goals','修改目标')}</Button>
+            <Button variant="filled" disabled={sending} onClick={() => void send(GOALS_CONFIRMATION_MESSAGE)}>{localize('Confirm goals','确认目标')}</Button>
+            <Button variant="tonal" disabled={sending} onClick={() => editGoalsBeforeConfirmation(item.id, itemIndex)}>{localize('Modify goals','修改目标')}</Button>
           </div>}
         </div> : item.goalStatus === 'confirmed' && item.analysis?.analysis_status === 'needs_goal_disposition' ? <section className={styles.analysis} aria-label={localize('Unanalyzable goal decision','无法分析的目标决策')}>
           <p className={styles.messageText}>{shown.text}</p>
           {shown.analysis?.goal_analyses?.filter((goal) => goal.status === 'unanalyzable').map((goal) => <div className={styles.suggestion} key={`${item.id}-${goal.goal}`}>
             <strong>{singleLanguage('Cannot analyze / 暂时无法分析')}：{goal.goal}</strong><p>{goal.explanation}</p>
-            <div className={styles.suggestionActions}><Button disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, true)}>{singleLanguage('Discard goal / 舍弃目标')}</Button><Button variant="primary" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, false)}>{singleLanguage('Keep without scoring / 保留但不评分')}</Button></div>
+            <div className={styles.suggestionActions}><Button variant="tonal" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, true)}>{singleLanguage('Discard goal / 舍弃目标')}</Button><Button variant="filled" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, false)}>{singleLanguage('Keep without scoring / 保留但不评分')}</Button></div>
           </div>)}
         </section> : item.goalStatus === 'confirmed' && item.analysis?.analysis_status === 'complete' ? <section className={styles.analysis} aria-label={localize('Recommendation analysis','推荐分析')}>
           <div className={styles.scoreSummary}><strong>{localize('Overall suitability','总体适配度')}</strong><span>{feasibilityLabel(shown.analysis?.overall_score, isChinese)}</span></div>
@@ -593,35 +601,35 @@ export function DestinationChatPage() {
             {goalEditor?.messageId === item.id && goalEditor.targetGoal === (shown.analysis?.goal_analyses?.[goalIndex]?.goal ?? goal.goal) ? <div className={styles.goalEditor}>
               <TextArea label={localize('Revise this goal','修改此目标')} value={goalEditor.text} onChange={(text) => setGoalEditor((current) => current ? { ...current, text } : current)} rows={3} />
               <div className={styles.goalEditorActions}>
-                <Button disabled={sending} onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
-                <Button variant="primary" disabled={sending || !goalEditor.text.trim()} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
+                <Button variant="tonal" disabled={sending} onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
+                <Button variant="filled" disabled={sending || !goalEditor.text.trim()} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
               </div>
             </div> : <div className={styles.suggestionActions}>
-              <Button disabled={sending} onClick={() => void removeLowScoringGoal(item, goal.goal)}>{singleLanguage('Remove and recalculate / 删除并重算')}</Button>
-              <Button disabled={sending} onClick={() => void prepareGoalRevision(item.id, shown.analysis?.goal_analyses?.[goalIndex]?.goal ?? goal.goal, shownGoals)}>{singleLanguage('Revise goal / 修改目标')}</Button>
-              <Button variant="primary" disabled={sending} onClick={() => keepLowScoringGoal(item, goal.goal)}>{singleLanguage('Keep and optimize / 保留并优化')}</Button>
+              <Button variant="tonal" disabled={sending} onClick={() => void removeLowScoringGoal(item, goal.goal)}>{singleLanguage('Remove and recalculate / 删除并重算')}</Button>
+              <Button variant="tonal" disabled={sending} onClick={() => void prepareGoalRevision(item.id, shown.analysis?.goal_analyses?.[goalIndex]?.goal ?? goal.goal, shownGoals)}>{singleLanguage('Revise goal / 修改目标')}</Button>
+              <Button variant="filled" disabled={sending} onClick={() => keepLowScoringGoal(item, goal.goal)}>{singleLanguage('Keep and optimize / 保留并优化')}</Button>
             </div>}
           </div>)}
         </section> : <p className={styles.messageText}>{shown.text}</p>}
-        {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
+        {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button variant="tonal" disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
         {(item.alternativesPrompt || item.alternatives) && <div className={styles.suggestion} aria-label={localize('Alternative plan actions','替代方案操作')}>
           {item.alternativesPrompt === 'dates' && <div className={styles.suggestionActions}>
-            <Button variant="primary" disabled={sending} onClick={() => void requestAlternatives(item, false)}>{singleLanguage('Suggest date changes / 建议调整日期')}</Button>
-            <Button disabled={sending} onClick={() => declineAlternatives(item)}>{singleLanguage('No, thanks / 暂不需要')}</Button>
+            <Button variant="filled" disabled={sending} onClick={() => void requestAlternatives(item, false)}>{singleLanguage('Suggest date changes / 建议调整日期')}</Button>
+            <Button variant="tonal" disabled={sending} onClick={() => declineAlternatives(item)}>{singleLanguage('No, thanks / 暂不需要')}</Button>
           </div>}
           {item.alternativesPrompt === 'destinations' && <div className={styles.suggestionActions}>
-            <Button variant="primary" disabled={sending} onClick={() => void requestAlternatives(item, true)}>{singleLanguage('Search other destinations / 检索其他目的地')}</Button>
-            <Button disabled={sending} onClick={() => void prepareGoalRevision(item.id)}>{singleLanguage('Revise goals / 修改目标')}</Button>
+            <Button variant="filled" disabled={sending} onClick={() => void requestAlternatives(item, true)}>{singleLanguage('Search other destinations / 检索其他目的地')}</Button>
+            <Button variant="tonal" disabled={sending} onClick={() => void prepareGoalRevision(item.id)}>{singleLanguage('Revise goals / 修改目标')}</Button>
           </div>}
           {item.alternativesPrompt === 'declined' && item.alternatives && <div className={styles.suggestionActions}>
-            <Button variant="primary" onClick={() => void prepareGoalRevision(item.id)}>{singleLanguage('Revise goals / 修改目标')}</Button>
-            {(item.analysis?.goal_analyses ?? []).filter((goal) => goal.status === 'scored' && goal.score !== null && goal.score !== undefined && goal.score <= 60).map((goal) => <Button key={goal.goal} onClick={() => void removeLowScoringGoal(item, goal.goal)}>{isChinese ? `删除目标：${goal.goal}` : `Remove goal: ${goal.goal}`}</Button>)}
+            <Button variant="filled" onClick={() => void prepareGoalRevision(item.id)}>{singleLanguage('Revise goals / 修改目标')}</Button>
+            {(item.analysis?.goal_analyses ?? []).filter((goal) => goal.status === 'scored' && goal.score !== null && goal.score !== undefined && goal.score <= 60).map((goal) => <Button variant="tonal" key={goal.goal} onClick={() => void removeLowScoringGoal(item, goal.goal)}>{isChinese ? `删除目标：${goal.goal}` : `Remove goal: ${goal.goal}`}</Button>)}
           </div>}
           {goalEditor?.messageId === item.id && !goalEditor.targetGoal && (item.alternativesPrompt === 'destinations' || item.alternativesPrompt === 'declined') && <div className={styles.goalEditor}>
             <TextArea label={localize('Goals','目标')} value={goalEditor.text} onChange={(text) => setGoalEditor((current) => current ? { ...current, text } : current)} rows={4} />
             <div className={styles.goalEditorActions}>
-              <Button onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
-              <Button variant="primary" disabled={!goalEditor.text.trim() || sending} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
+              <Button variant="tonal" onClick={() => setGoalEditor(null)}>{localize('Cancel','取消')}</Button>
+              <Button variant="filled" disabled={!goalEditor.text.trim() || sending} onClick={confirmGoalRevision}>{localize('Confirm changes','确认修改')}</Button>
             </div>
           </div>}
           {shown.alternatives && shown.alternatives.unresolved_low_score_goals.length > 0 && <p>{localize('Still needs adjustment','仍需调整')}：{shown.alternatives.unresolved_low_score_goals.join(isChinese ? '、' : ', ')}</p>}
@@ -637,22 +645,22 @@ export function DestinationChatPage() {
             {plan.factor_analyses.map((factor) => <p key={factor.name}><strong>{singleLanguage(factorLabels[factor.name])}: </strong>{factor.status === 'available' ? factor.explanation : `${localize('Unavailable','暂无可靠数据')} — ${factor.explanation}`}<SourceInfo source={factor.source} retrievedAt={factor.retrieved_at} /><EstimatedBadge isEstimate={factor.is_estimate} source={factor.source ?? undefined} /></p>)}
             {!!plan.improvements.length && <p><strong>{localize('Improved','加分')}：</strong>{plan.improvements.join(isChinese ? '；' : '; ')}</p>}
             {!!plan.tradeoffs.length && <p><strong>{localize('Tradeoffs','代价')}：</strong>{plan.tradeoffs.join(isChinese ? '；' : '; ')}</p>}
-            <Button variant="primary" onClick={() => chooseAlternativePlan(item.alternatives!.plans[planIndex])}>{localize('Use this plan','采用此方案')}</Button>
+            <Button variant="filled" onClick={() => chooseAlternativePlan(item.alternatives!.plans[planIndex])}>{localize('Use this plan','采用此方案')}</Button>
           </li>)}</ol></section>)}</>}
         </div>}
-      </li>})}</ol>{active.mode === 'form' && editingFormMessageId === null && <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section>}{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="text-title3">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}
+      </li>})}</ol>{active.mode === 'form' && editingFormMessageId === null && <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section>}{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="md-title-medium">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}
       </div>
       <footer className={styles.footer}>
-        <div className={styles.toolbar}>
-          <Button variant="text" aria-expanded={active.mode === 'form'} onClick={() => updateActive((chat) => ({ ...chat, mode: chat.mode === 'form' ? 'conversation' : 'form' }))}>{active.mode === 'form' ? localize('Hide goal check','收起目标检查') : localize('Check trip goals','检查行程目标')}</Button>
-          {!!active.messages.length && <Button onClick={() => updateActive((chat) => ({ ...chat, saved: true }))}>{active.saved ? localize('Saved','已保存') : localize('Save chat','保存聊天')}</Button>}
-        </div>
-        <div className={styles.composer}><TextArea label={localize('Message','消息')} value={message} onChange={setMessage} placeholder={localize('Ask about a destination…','输入旅游问题…')} onKeyDown={handleComposerKey} /><Button variant="primary" onClick={() => void send()} disabled={!message.trim() || sending} loading={sending}>{localize('Send','发送')}</Button></div>
+        {!embedded && <div className={styles.toolbar}>
+          <Button variant="text" aria-expanded={active.mode === 'form'} onClick={() => updateActive((chat) => ({ ...chat, mode: chat.mode === 'form' ? (chat.messages.some((entry) => entry.formContext) ? 'planning' : 'conversation') : 'form' }))}>{active.mode === 'form' ? localize('Hide goal check','收起目标检查') : localize('Check trip goals','检查行程目标')}</Button>
+          {!!active.messages.length && <Button variant="tonal" onClick={() => updateActive((chat) => ({ ...chat, saved: true }))}>{active.saved ? localize('Saved','已保存') : localize('Save chat','保存聊天')}</Button>}
+        </div>}
+        {(!embedded || active.messages.length > 0) && <div className={styles.composer}><TextArea label={localize('Message','消息')} value={message} onChange={setMessage} placeholder={localize('Ask about a destination…','输入旅游问题…')} onKeyDown={handleComposerKey} /><Button variant="filled" onClick={() => void send()} disabled={!message.trim() || sending} loading={sending}>{localize('Send','发送')}</Button></div>}
         {error && <p role="alert">{error}</p>}
       </footer>
     </div>
-    <aside className={styles.draftColumn} aria-label={localize('Trip draft','行程草稿')}>
+    {!embedded && <aside className={styles.draftColumn} aria-label={localize('Trip draft','行程草稿')}>
       <TripDraftPanel stage={active.messages.length ? 'draft' : 'start'} onReview={reviewTrip} />
-    </aside>
+    </aside>}
   </section>
 }

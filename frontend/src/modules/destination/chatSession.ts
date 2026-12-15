@@ -2,9 +2,9 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from 'r
 import type { Schemas } from '../../api/client'
 
 /** How the user is talking to the assistant: free questions, or the goal-check form. */
-export type Mode = 'conversation' | 'form'
+export type Mode = 'conversation' | 'form' | 'planning'
 
-/** The goal-check form ("Check trip goals"). Malaysia is fixed; nationality is optional. */
+/** The goal-check form ("Check trip goals"). Malaysia is fixed; departure country defaults to nationality. */
 export type Context = {
   nationalityCountry: string
   originCountry: string

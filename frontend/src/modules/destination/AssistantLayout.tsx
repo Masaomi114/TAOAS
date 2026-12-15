@@ -18,9 +18,9 @@ export function AssistantLayout() {
 }
 
 /** Holds the chat session; also used on its own in tests. */
-export function ChatSessionProvider({ children }: { children: ReactNode }) {
-  const [chats, setChats] = useState<Chat[]>(() => [newChatValue(1)])
-  const [activeId, setActiveId] = useState(1)
+export function ChatSessionProvider({ children, initialChat }: { children: ReactNode; initialChat?: Chat }) {
+  const [chats, setChats] = useState<Chat[]>(() => [initialChat ?? newChatValue(1)])
+  const [activeId, setActiveId] = useState(initialChat?.id ?? 1)
   const [chatId, setChatId] = useState(2)
   const [messageId, setMessageId] = useState(1)
   const [unsent, setUnsent] = useState<Record<number, string>>({})
