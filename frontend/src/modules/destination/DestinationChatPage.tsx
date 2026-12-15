@@ -111,6 +111,9 @@ export function DestinationChatPage() {
   const { chats, setChats, activeId, setActiveId, chatId, setChatId, messageId, setMessageId, unsent, setUnsent } = useChatSession()
   const draft = useTripDraft()
   useWideLayout()
+  useEffect(() => {
+    document.title = 'Travel assistant · TAOAS'
+  }, [])
   const message = unsent[activeId] ?? ''
   const setMessage = (text: string) => setUnsent((items) => ({ ...items, [activeId]: text }))
   const [goalEditor, setGoalEditor] = useState<GoalEditor | null>(null)

@@ -44,12 +44,12 @@ export function ChatWelcome({ onStarter, today = todayIso() }: ChatWelcomeProps)
   return (
     <div className={styles.welcome}>
       <div className={styles.hero}>
-        <PenangIllustration className={styles.art} />
         <div className={styles.greeting}>
           <p className={styles.kicker}>Selamat datang</p>
           <h2 className="md-headline-medium">Where in Malaysia shall we go?</h2>
           <p className={styles.lead}>Ask anything, or plan by hand on the right.</p>
         </div>
+        <PenangIllustration className={styles.art} />
       </div>
 
       <section aria-labelledby="starter-questions">

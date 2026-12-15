@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, MapPin, Route, Users, Wallet } from 'lucide-r
 import { Button, DestinationPicker } from '../../components'
 import { formatDateRange } from '../../lib/format'
 import { resolveDestination } from '../../lib/malaysiaDestinations'
+import { DraftSuggestions } from '../../pages/DraftSuggestions'
 import { useTripDraft } from '../../pages/tripDraftContext'
 import styles from './TripDraftPanel.module.css'
 
@@ -79,6 +80,8 @@ export function TripDraftPanel({ stage, onReview }: TripDraftPanelProps) {
         />
         <Row icon={ArrowRight} label="Interests" value={values.interests || null} />
       </dl>
+
+      <DraftSuggestions />
 
       {suggested && (
         <div className={styles.suggestion} role="note">

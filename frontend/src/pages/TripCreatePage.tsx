@@ -23,6 +23,7 @@ import {
   tripCreateReturn,
   tripCreatedState,
 } from './tripCreateOrigin'
+import { DraftSuggestions } from './DraftSuggestions'
 import { useTripDraft } from './tripDraftContext'
 import styles from './TripCreatePage.module.css'
 
@@ -243,6 +244,8 @@ export function TripCreatePage() {
               <span>{formError}</span>
             </div>
           )}
+
+          <DraftSuggestions />
 
           <section className={styles.section} aria-labelledby="trip-where">
             <h2 id="trip-where" className="md-title-medium">
