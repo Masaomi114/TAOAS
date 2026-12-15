@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DestinationPage } from './DestinationPage'
+import { DestinationChatPage as DestinationPage } from './DestinationChatPage'
 
 const { getMock, postMock, useApiMock } = vi.hoisted(() => ({
   getMock: vi.fn(), postMock: vi.fn(), useApiMock: vi.fn(),

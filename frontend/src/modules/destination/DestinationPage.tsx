@@ -1,6 +1,8 @@
 // Owner: destination teammate. Replace and extend this page; do not change shared components, tokens or other modules.
 
-export { DestinationChatPage as DestinationPage } from './DestinationChatPage'
+// Not mounted any more: /trips/:tripId/destination shows TripDestinationPage,
+// and /destination shows DestinationChatPage. Kept for its weather, news and
+// suggest-weights code, which still uses example data.
 
 import { BadgeCheck, CloudSun, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'

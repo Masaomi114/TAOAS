@@ -131,6 +131,8 @@ export interface TripHostOptions {
   user?: UserRead
   /** Extra routes to render next to the trip (e.g. a spy on /trips). */
   extraRoutes?: ReactNode
+  /** Router state on arrival, e.g. tripCreatedState(). */
+  routeState?: unknown
 }
 
 /** Render a section page as TripDetailPage would show it. */
@@ -143,7 +145,7 @@ export function renderInTripHost(page: ReactElement, options: TripHostOptions): 
   }
   const result = render(
     <AccountHost initialUser={options.user ?? TEST_USER} onSetUser={takeSetter}>
-      <MemoryRouter initialEntries={[`/trips/${trip.id}/${options.section}`]}>
+      <MemoryRouter initialEntries={[{ pathname: `/trips/${trip.id}/${options.section}`, state: options.routeState }]}>
         <Routes>
           <Route path="/trips/:tripId" element={<TripHostFrame trips={trips} budget={options.budget} />}>
             <Route path={options.section} element={page} />

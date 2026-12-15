@@ -21,3 +21,17 @@ export function tripCreateReturn(state: unknown): { to: string; label: string } 
   }
   return { to: '/trips', label: 'My trips' }
 }
+
+/**
+ * Router state for the first visit to a trip right after it was created, so
+ * the trip's Destination page can say "Trip saved" once:
+ *   navigate(`/trips/${trip.id}/destination`, { replace: true, state: tripCreatedState() })
+ */
+export function tripCreatedState(): { tripCreated: true } {
+  return { tripCreated: true }
+}
+
+/** True when the router state says the trip was just created. */
+export function wasTripJustCreated(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as { tripCreated?: unknown }).tripCreated === true
+}
