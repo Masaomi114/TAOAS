@@ -5,10 +5,13 @@ START
   1. Unzip this whole file first (right-click the zip > "Extract All...").
      Do not run TAOAS.exe from inside the zip.
   2. Open the TAOAS folder and double-click TAOAS.exe.
-  3. A black window opens and then your browser shows TAOAS.
+  3. A DeepSeek API setup window opens first so you can enter (or review)
+     your DeepSeek API key, model and reasoning effort, then click
+     "Save & Start TAOAS" — or click "Skip (Start without AI)" to run without AI.
+  4. A console window opens and your browser shows TAOAS.
      If the browser does not open, copy the address shown in the window
      (for example http://127.0.0.1:8000) into your browser.
-  4. To stop TAOAS, close the black window.
+  5. To stop TAOAS, close the console window.
 
   No Python, Node.js or Git is needed.
 
@@ -45,15 +48,18 @@ START OVER (RESET)
   Oracle database configured separately.
 
 OTHER OPTIONS
-  TAOAS.exe --no-browser    start without opening the browser
+  TAOAS.exe --skip-setup    start directly using the saved .env (no setup dialog)
+  TAOAS.exe --setup-only    open the DeepSeek API setup dialog, save, then exit
+  TAOAS.exe --no-browser    start without opening the browser (also skips setup)
   TAOAS.exe --port 8080     use another port (the next free one is used
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-This is a beta release: itinerary planning (435 Malaysian attractions, saved
-versions and manual edits) and the travel journal (posts, photos, share links
-and ZIP downloads) are complete, destination analysis is partly real, and
-budget still shows sample prices with real totals. AI features need a DeepSeek
-API key: add DEEPSEEK_API_KEY=<your key> to %LOCALAPPDATA%\TAOAS\.env and
-start TAOAS again; real road travel times accept an openrouteservice key on
-Data Sources.
+This is a beta release: Material Design 3 desktop shell, travel assistant with
+shared trip draft and Malaysian destination catalog (M1), itinerary planning
+(435 Malaysian attractions, saved versions and manual edits, M3) and the travel
+journal (posts, photos, share links and ZIP downloads, M4) are ready; budget
+(M2) still shows sample prices with real totals. AI features use the DeepSeek
+API key entered in the startup dialog (stored locally in
+%LOCALAPPDATA%\TAOAS\.env); real road travel times accept an openrouteservice
+key on Data Sources.

@@ -40,6 +40,11 @@ from cryptography.fernet import Fernet
 from dotenv import dotenv_values
 
 from app import __version__
+from app.launcher_setup import (
+    save_deepseek_config,
+    should_show_setup_dialog,
+    show_deepseek_setup_dialog,
+)
 
 APP_NAME = "TAOAS"
 # Long names of pre-release tags, for the full version name.
@@ -150,6 +155,14 @@ def get_frontend_dir(bundle_dir: Path) -> Path:
     if bundled.is_dir():
         return bundled
     return bundle_dir.parent / "frontend" / "dist"
+
+
+def get_icon_path(bundle_dir: Path) -> Path | None:
+    """Return the app icon file when available (bundled or in packaging/)."""
+    for candidate in (bundle_dir / "taoas.ico", bundle_dir.parent / "packaging" / "taoas.ico"):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 # ---------- First-run settings ----------
@@ -374,6 +387,16 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
     parser.add_argument(
+        "--skip-setup",
+        action="store_true",
+        help="skip the pre-launch DeepSeek API setup dialog",
+    )
+    parser.add_argument(
+        "--setup-only",
+        action="store_true",
+        help="open the DeepSeek API setup dialog, save settings, then exit",
+    )
+    parser.add_argument(
         "--port",
         type=int,
         default=DEFAULT_PORT,
@@ -389,9 +412,65 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def run_prelaunch_setup(
+    args: argparse.Namespace,
+    env_file: Path,
+    bundle_dir: Path,
+    environ: MutableMapping[str, str] = os.environ,
+) -> bool:
+    """Show the pre-launch DeepSeek setup dialog when appropriate.
+
+    Returns True when startup should continue, or False when cancelled or when
+    running in ``--setup-only`` mode.
+    """
+    if not should_show_setup_dialog(
+        no_browser=bool(getattr(args, "no_browser", False)),
+        skip_setup=bool(getattr(args, "skip_setup", False)),
+        setup_only=bool(getattr(args, "setup_only", False)),
+        environ=environ,
+    ):
+        return True
+
+    setup_only = bool(getattr(args, "setup_only", False))
+    result = show_deepseek_setup_dialog(
+        env_file,
+        display_version=DISPLAY_VERSION,
+        setup_only=setup_only,
+        icon_path=get_icon_path(bundle_dir),
+    )
+
+    if result.action == "cancel":
+        print("Startup cancelled.")
+        return False
+
+    if result.action == "save" and result.config is not None:
+        save_deepseek_config(env_file, result.config)
+        if result.config.api_key:
+            environ["DEEPSEEK_API_KEY"] = result.config.api_key
+            print(f"DeepSeek settings saved ({result.config.model}, reasoning: {result.config.reasoning_effort}).")
+        else:
+            environ["DEEPSEEK_API_KEY"] = ""
+            print("DeepSeek API key cleared; starting without AI.")
+        environ["DEEPSEEK_MODEL"] = result.config.model
+        environ["DEEPSEEK_REASONING_EFFORT"] = result.config.reasoning_effort
+        return not setup_only
+
+    # action == "skip": do not modify saved .env, just run this session without AI.
+    environ["DEEPSEEK_API_KEY"] = ""
+    print("Starting TAOAS without DeepSeek AI for this session.")
+    return not setup_only
+
+
 def start(args: argparse.Namespace, data_dir: Path) -> None:
     """Prepare the data folder and database, then run the server until it stops."""
     bundle_dir = get_bundle_dir()
+    env_file = data_dir / ENV_FILE_NAME
+    if ensure_env_file(env_file):
+        print(f"First start: created settings in {env_file}")
+
+    if not run_prelaunch_setup(args, env_file, bundle_dir):
+        return
+
     frontend_dir = get_frontend_dir(bundle_dir)
     if not (frontend_dir / "index.html").is_file():
         raise RuntimeError(
@@ -399,8 +478,6 @@ def start(args: argparse.Namespace, data_dir: Path) -> None:
             "them first with: cd frontend, then npm run build."
         )
 
-    if ensure_env_file(data_dir / ENV_FILE_NAME):
-        print(f"First start: created settings in {data_dir / ENV_FILE_NAME}")
     prepare_environment(data_dir, frontend_dir)
     log_dir = data_dir / LOG_FOLDER_NAME
     log_dir.mkdir(parents=True, exist_ok=True)

@@ -10,13 +10,24 @@ and the project uses [Semantic Versioning](https://semver.org/). Pre-release
 versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
 "v0.7.6 BETA" (or `0.1.0-ea` → "v0.1.0 EA"). Major capability/module PRs bump
 the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
-documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases
-currently carry tags `v0.1.0-ea` (PR #12) and `v0.2.0-beta` (PR #30, corresponding
-to PR-ledger version `0.7.5-beta`).
+documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases currently carry tags `v0.1.0-ea` (PR #12),
+`v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`) and
+`v0.8.4-beta` (this release).
 
-## [Unreleased]
+## [0.8.4-beta] - 2026-12-15 – MD3 desktop shell, travel assistant draft flow & DeepSeek startup setup
 
 ### Added
+
+- Standalone pre-launch DeepSeek API setup dialog (`app/launcher_setup.py`,
+  Tkinter) in `TAOAS.exe`: double-clicking `TAOAS.exe` opens a setup window to
+  enter, show/hide, paste, clear or review the DeepSeek API key, model and
+  reasoning effort before starting the server, with **Save & Start TAOAS** and
+  **Skip (Start without AI)** actions. Settings are saved locally to
+  `%LOCALAPPDATA%\TAOAS\.env` without disturbing `SETTINGS_ENCRYPTION_KEY`.
+  Added `--skip-setup` and `--setup-only` CLI options (`--no-browser` and
+  `TAOAS_SKIP_SETUP=1` also bypass the dialog for automated/CI runs).
+- `DEEPSEEK_REASONING_EFFORT` backend configuration setting (`none`, `low`,
+  `high`, `max`) for DeepSeek language provider requests (PR [#32](https://github.com/Masaomi114/TAOAS/pull/32)).
 
 - Material Design 3 system tokens (`--md-sys-*`) in `frontend/src/styles/tokens.css`:
   light, dark and system-dark colour roles from the `#8B5000` Tonal Spot scheme,

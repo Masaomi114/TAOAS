@@ -5944,7 +5944,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "0.7.6-beta"
+            "default": "0.8.4-beta"
           }
         },
         "type": "object",
