@@ -1,8 +1,9 @@
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import type { TripRead } from '../../api/client'
+import { ApiError, type TripRead } from '../../api/client'
 import { BudgetPage } from './BudgetPage'
 
 const baseTrip: TripRead = {
@@ -282,5 +283,186 @@ describe('BudgetPage', () => {
       rooms: 1,
       expected_currency: 'MYR',
     }))
+  })
+
+  it('updates snapshot amounts, clears loading state, and allows repeat submission under StrictMode', async () => {
+    const initialSnapshot = {
+      ...estimate,
+      transport: { ...estimate.transport, amount: 240, amount_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      accommodation: { ...estimate.accommodation, amount: 720, amount_status: 'available' as const, price_per_night: 180, price_per_night_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      total: 960,
+      total_status: 'available' as const,
+      difference: 540,
+      difference_status: 'available' as const,
+      over_budget: false,
+      over_budget_status: 'available' as const,
+      is_estimate: false,
+      input_snapshot: { ...estimate.input_snapshot, transport_price: 240, accommodation_price_per_night: 180, rooms: 1 },
+    }
+    const firstSavedSnapshot = {
+      ...initialSnapshot,
+      estimate_id: 13,
+      transport: { ...initialSnapshot.transport, amount: 320 },
+      accommodation: { ...initialSnapshot.accommodation, amount: 800, price_per_night: 200 },
+      total: 1120,
+      difference: 380,
+      estimated_at: '2026-11-09T03:00:00Z',
+      input_snapshot: { ...initialSnapshot.input_snapshot, transport_price: 320, accommodation_price_per_night: 200, rooms: 1 },
+    }
+    const secondSavedSnapshot = {
+      ...firstSavedSnapshot,
+      estimate_id: 14,
+      transport: { ...firstSavedSnapshot.transport, amount: 410 },
+      total: 1210,
+      difference: 290,
+      estimated_at: '2026-11-09T04:00:00Z',
+      input_snapshot: { ...firstSavedSnapshot.input_snapshot, transport_price: 410 },
+    }
+
+    const defaultGet = api.get.getMockImplementation()!
+    const defaultPost = api.post.getMockImplementation()!
+    let estimatePostCount = 0
+    api.get.mockImplementation((path: string) => path === '/api/budget/v1/7' ? Promise.resolve(initialSnapshot) : defaultGet(path))
+    api.post.mockImplementation((path: string, body?: unknown) => {
+      if (path === '/api/budget/v1/estimate') {
+        estimatePostCount += 1
+        return Promise.resolve(estimatePostCount === 1 ? firstSavedSnapshot : secondSavedSnapshot)
+      }
+      return (defaultPost as (p: string, b?: unknown) => Promise<unknown>)(path, body)
+    })
+
+    const user = userEvent.setup()
+    render(<StrictMode><MemoryRouter><BudgetPage /></MemoryRouter></StrictMode>)
+
+    expect(await screen.findByText(/MYR\s*960\.00/)).toBeInTheDocument()
+    const fareInput = screen.getByLabelText('Return fare for everyone')
+    const nightlyInput = screen.getByLabelText('Accommodation per room, per night')
+    await user.clear(fareInput)
+    await user.type(fareInput, '320')
+    await user.clear(nightlyInput)
+    await user.type(nightlyInput, '200')
+
+    const generateButton = screen.getByRole('button', { name: 'Generate plan' })
+    await user.click(generateButton)
+
+    expect(await screen.findByText(/MYR\s*1,120\.00/)).toBeInTheDocument()
+    expect(generateButton).toBeEnabled()
+    expect(generateButton).not.toHaveAttribute('aria-busy', 'true')
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/estimate')).toHaveLength(1)
+
+    await user.clear(fareInput)
+    await user.type(fareInput, '410')
+    await user.click(generateButton)
+
+    expect(await screen.findByText(/MYR\s*1,210\.00/)).toBeInTheDocument()
+    expect(generateButton).toBeEnabled()
+    expect(generateButton).not.toHaveAttribute('aria-busy', 'true')
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/estimate')).toHaveLength(2)
+  })
+
+  it('shows non-409 estimate errors and allows retry under StrictMode', async () => {
+    const savedSnapshot = {
+      ...estimate,
+      estimate_id: 15,
+      transport: { ...estimate.transport, amount: 260, amount_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      accommodation: { ...estimate.accommodation, amount: 780, amount_status: 'available' as const, price_per_night: 195, price_per_night_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      total: 1040,
+      total_status: 'available' as const,
+      difference: 460,
+      difference_status: 'available' as const,
+      over_budget: false,
+      over_budget_status: 'available' as const,
+      is_estimate: false,
+      input_snapshot: { ...estimate.input_snapshot, transport_price: 260, accommodation_price_per_night: 195, rooms: 1 },
+    }
+    const defaultPost = api.post.getMockImplementation()!
+    let attempts = 0
+    api.post.mockImplementation((path: string, body?: unknown) => {
+      if (path === '/api/budget/v1/estimate') {
+        attempts += 1
+        if (attempts === 1) {
+          return Promise.reject(new ApiError('Estimate service temporarily unavailable.', 503, 'server'))
+        }
+        return Promise.resolve(savedSnapshot)
+      }
+      return (defaultPost as (p: string, b?: unknown) => Promise<unknown>)(path, body)
+    })
+
+    const user = userEvent.setup()
+    render(<StrictMode><MemoryRouter><BudgetPage /></MemoryRouter></StrictMode>)
+    await screen.findAllByText('Unavailable')
+
+    await user.type(screen.getByLabelText('Return fare for everyone'), '260')
+    await user.type(screen.getByLabelText('Accommodation per room, per night'), '195')
+    const generateButton = screen.getByRole('button', { name: 'Generate plan' })
+    await user.click(generateButton)
+
+    expect(await screen.findByText('Estimate service temporarily unavailable.')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('button', { name: 'Reload trip' })).not.toBeInTheDocument()
+    expect(generateButton).toBeEnabled()
+    expect(generateButton).not.toHaveAttribute('aria-busy', 'true')
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/estimate')).toHaveLength(1)
+
+    await user.click(generateButton)
+    expect(await screen.findByText(/MYR\s*1,040\.00/)).toBeInTheDocument()
+    expect(screen.queryByText('Estimate service temporarily unavailable.')).not.toBeInTheDocument()
+    expect(generateButton).toBeEnabled()
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/estimate')).toHaveLength(2)
+  })
+
+  it('ignores late estimate responses after switching trip under StrictMode', async () => {
+    let resolveTrip7Estimate: (value: unknown) => void = () => {}
+    const defaultGet = api.get.getMockImplementation()!
+    const defaultPost = api.post.getMockImplementation()!
+    api.get.mockImplementation((path: string) => {
+      if (path === '/api/budget/v1/8') {
+        return Promise.resolve({
+          ...estimate,
+          estimate_id: 80,
+          trip_id: 8,
+          input_snapshot: {
+            ...estimate.input_snapshot,
+            trip: { ...estimate.input_snapshot.trip, id: 8, destination: 'Ipoh' },
+          },
+        })
+      }
+      return defaultGet(path)
+    })
+    api.post.mockImplementation((path: string, body?: unknown) => {
+      if (path === '/api/budget/v1/estimate') {
+        return new Promise((resolve) => { resolveTrip7Estimate = resolve })
+      }
+      return (defaultPost as (p: string, b?: unknown) => Promise<unknown>)(path, body)
+    })
+
+    const user = userEvent.setup()
+    const view = render(<StrictMode><MemoryRouter><BudgetPage /></MemoryRouter></StrictMode>)
+    await screen.findAllByText('Unavailable')
+
+    await user.type(screen.getByLabelText('Return fare for everyone'), '240')
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/estimate')).toHaveLength(1)
+
+    contextState.trip = { ...baseTrip, id: 8, destination: 'Ipoh', updated_at: '2026-12-16T03:00:00Z' }
+    view.rerender(<StrictMode><MemoryRouter><BudgetPage /></MemoryRouter></StrictMode>)
+
+    const trip8Fare = screen.getByLabelText('Return fare for everyone')
+    expect(trip8Fare).toHaveValue(null)
+    await user.type(trip8Fare, '95')
+
+    await act(async () => {
+      resolveTrip7Estimate({
+        ...estimate,
+        estimate_id: 99,
+        trip_id: 7,
+        total: 960,
+        total_status: 'available' as const,
+        input_snapshot: { ...estimate.input_snapshot, transport_price: 240 },
+      })
+    })
+
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(95)
+    expect(screen.queryByText(/MYR\s*960\.00/)).not.toBeInTheDocument()
+    expect(api.post.mock.calls.filter(([path]) => path === '/api/budget/v1/recommendations/transport')).toHaveLength(0)
   })
 })

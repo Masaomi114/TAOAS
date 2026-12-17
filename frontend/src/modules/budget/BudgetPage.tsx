@@ -43,8 +43,11 @@ function CostSnapshotForm({
   const [saveError, setSaveError] = useState('')
   const [conflict, setConflict] = useState(false)
 
-  useEffect(() => () => {
-    mountedRef.current = false
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
   }, [])
 
   const tripEstimate = estimate?.trip_id === trip.id ? estimate : undefined
