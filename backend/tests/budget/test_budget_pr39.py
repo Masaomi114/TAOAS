@@ -8,6 +8,8 @@ from typing import Any
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+import pytest
 from sqlmodel import Session
 
 from app.budget import service
@@ -222,3 +224,133 @@ def test_estimate_snapshot_rejects_stale_currency_and_keeps_compatibility(
         'trip_id': trip['id'], 'transport_mode': 'train', 'expected_currency': 'USD',
     })
     assert unauthenticated.status_code == 401
+
+
+@pytest.mark.parametrize('length', [1, 989, 990, 1000])
+def test_itinerary_expense_preserves_full_description_up_to_1000_chars(
+    client: TestClient,
+    trip: dict[str, Any],
+    test_engine: Any,
+    length: int,
+) -> None:
+    """Module 3 notes up to 1000 characters keep both prefix and full user text."""
+    note = 'N' * length
+    expected = f'[Module 3] {note}'
+    with Session(test_engine) as session:
+        created = service.record_itinerary_expense(
+            session,
+            trip['id'],
+            1,
+            ItineraryExpenseInput(
+                category='other',
+                amount=35.5,
+                expense_date=date(2026, 12, 3),
+                description=note,
+            ),
+        )
+    assert created.description == expected
+    assert len(created.description) == length + 11
+    assert created.currency == 'MYR'
+    assert created.category == 'other'
+    assert created.amount == 35.5
+    assert created.expense_date == date(2026, 12, 3)
+
+    rows = client.get(f"/api/budget/v1/{trip['id']}/expenses").json()
+    assert len(rows) == 1
+    assert rows[0]['expense_id'] == created.expense_id
+    assert rows[0]['description'] == expected
+    summary = client.get(f"/api/budget/v1/{trip['id']}/summary").json()
+    assert summary['other_expenses'] == 35.5
+    assert summary['total_expenses'] == 35.5
+
+
+def test_itinerary_expense_unicode_1000_codepoints_and_amount_only_patch(
+    client: TestClient,
+    trip: dict[str, Any],
+    test_engine: Any,
+) -> None:
+    """1000 Unicode code points survive fresh connections and amount-only PATCH edits."""
+    unicode_note = '中😀' * 500
+    assert len(unicode_note) == 1000
+    expected = f'[Module 3] {unicode_note}'
+    assert len(expected) == 1011
+    base = f"/api/budget/v1/{trip['id']}"
+
+    with Session(test_engine) as session:
+        created = service.record_itinerary_expense(
+            session,
+            trip['id'],
+            1,
+            ItineraryExpenseInput(category='travel', amount=42.25, description=unicode_note),
+        )
+    assert created.description == expected
+    test_engine.dispose()
+
+    fetched = client.get(base + '/expenses').json()
+    assert len(fetched) == 1
+    assert fetched[0]['description'] == expected
+
+    # Amount-only PATCH omits description and preserves the 1011-character prefixed text.
+    patched = client.patch(base + f'/expenses/{created.expense_id}', json={'amount': 88.5})
+    assert patched.status_code == 200, patched.text
+    assert patched.json()['amount'] == 88.5
+    assert patched.json()['description'] == expected
+    assert client.get(base + '/expenses').json()[0]['description'] == expected
+
+    # Explicitly editing description still enforces the 1..1000 user text limit.
+    too_long_patch = client.patch(
+        base + f'/expenses/{created.expense_id}',
+        json={'description': 'x' * 1001},
+    )
+    assert too_long_patch.status_code == 422
+    assert client.get(base + '/expenses').json()[0]['description'] == expected
+
+
+def test_itinerary_and_manual_expense_boundaries_and_ownership(
+    client: TestClient,
+    trip: dict[str, Any],
+    other_users_trip_id: int,
+    test_engine: Any,
+) -> None:
+    """Reject >1000 or blank notes, keep manual 1000-char notes unprefixed, and enforce ownership."""
+    base = f"/api/budget/v1/{trip['id']}"
+
+    for invalid_note in ('x' * 1001, '', '   '):
+        with pytest.raises(ValidationError):
+            ItineraryExpenseInput(category='other', amount=10, description=invalid_note)
+        res = client.post(base + '/expenses', json={
+            'kind': 'expense', 'category': 'other', 'amount': 10, 'description': invalid_note,
+        })
+        assert res.status_code == 422
+    assert client.get(base + '/expenses').json() == []
+
+    for bad_trip_id in (other_users_trip_id, 999999):
+        with Session(test_engine) as session:
+            with pytest.raises(service.BudgetTripNotFoundError):
+                service.record_itinerary_expense(
+                    session,
+                    bad_trip_id,
+                    1,
+                    ItineraryExpenseInput(category='travel', amount=20, description='Local taxi'),
+                )
+    assert client.get(base + '/expenses').json() == []
+
+    # Manual user entry of 1000 characters succeeds without adding the Module 3 prefix.
+    manual_1000 = 'M' * 1000
+    manual_res = client.post(base + '/expenses', json={
+        'kind': 'expense', 'category': 'other', 'amount': 15, 'description': manual_1000,
+    })
+    assert manual_res.status_code == 201, manual_res.text
+    assert manual_res.json()['description'] == manual_1000
+
+    # Short Module 3 note continues to work alongside manual entries.
+    with Session(test_engine) as session:
+        short_row = service.record_itinerary_expense(
+            session,
+            trip['id'],
+            1,
+            ItineraryExpenseInput(category='travel', amount=20, description='  Local taxi  '),
+        )
+    assert short_row.description == '[Module 3] Local taxi'
+    rows = client.get(base + '/expenses').json()
+    assert len(rows) == 2

@@ -61,7 +61,9 @@ The service must always follow these rules:
 - `record_itinerary_expense(session, trip_id, user_id, data) -> BudgetExpenseRead`:
   the itinerary module can use this function to add local transport, attraction,
   or activity expenses without importing budget models. The function verifies
-  trip ownership and prefixes the ledger description with `[Module 3]`.
+  trip ownership, validates user-entered description length up to 1000
+  characters, and prepends `[Module 3] ` afterward so stored/returned
+  descriptions may exceed 1000 characters.
 
 ## Stub status
 

@@ -14,6 +14,8 @@ from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from app.budget.schemas import ItineraryExpenseInput
+from app.budget.service import record_itinerary_expense
 from app.core import db
 from app.core.auth import get_current_user
 from app.core.config import settings
@@ -327,6 +329,21 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert client.get(f"/api/budget/v1/{budget_trip_id}/expenses").json()[0]["expense_date"] == "2026-11-03"
         assert client.get(f"/api/budget/v1/{budget_trip_id}/plan").json()["currency"] == "MYR"
         assert client.get(f"/api/budget/v1/{budget_trip_id}/estimates/{estimate_id}").json() == saved_estimate.json()
+        current_user_id = client.get("/api/users/me").json()["id"]
+        unicode_m3_note = "中😀" * 500
+        with Session(engine) as session:
+            m3_expense = record_itinerary_expense(
+                session,
+                budget_trip_id,
+                current_user_id,
+                ItineraryExpenseInput(category="other", amount=15, description=unicode_m3_note),
+            )
+        engine.dispose()
+        budget_expenses = client.get(f"/api/budget/v1/{budget_trip_id}/expenses").json()
+        persisted_m3 = next(row for row in budget_expenses if row["expense_id"] == m3_expense.expense_id)
+        assert len(persisted_m3["description"]) == 1011
+        assert persisted_m3["description"] == f"[Module 3] {unicode_m3_note}"
+        assert persisted_m3["currency"] == "MYR"
         for value in ("", None, "\x00", long_text):
             changed = client.patch(f"/api/trips/{trip_id}", json={"request_text": value})
             assert changed.status_code == 200

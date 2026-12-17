@@ -366,7 +366,9 @@ def get_estimate(
 
 Module 3 可调用 `app.budget.service.record_itinerary_expense(session, trip_id,
 user_id, data)` 记录本地交通、门票或活动费用。此公开函数会检查行程所有权，
-并在描述前加上 `[Module 3]`；调用方不得导入预算模块的 ORM 模型或直接操作预算表。
+1000 字符为用户正文输入上限，系统来源前缀 `[Module 3] ` 在输入校验通过后添加，
+因此持久化与读取结果的 `description` 可以长于 1000 字符；编辑账目时若未修改备注，
+PATCH 请求可省略 `description`。调用方不得导入预算模块的 ORM 模型或直接操作预算表。
 
 ## 业务实现的验收场景
 

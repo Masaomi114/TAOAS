@@ -23,6 +23,13 @@ const categories: { key: Category; label: string }[] = [
   { key: 'other', label: 'Other' },
 ]
 
+const MAX_DESCRIPTION_CODEPOINTS = 1000
+const DESCRIPTION_TOO_LONG = 'Description must be 1000 characters or fewer.'
+
+function codePointLength(value: string): number {
+  return Array.from(value).length
+}
+
 function localToday(): string {
   const date = new Date()
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
@@ -65,6 +72,7 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(localToday)
   const [description, setDescription] = useState('')
+  const [descriptionInvalid, setDescriptionInvalid] = useState(false)
   const [traveller, setTraveller] = useState('')
   const [ledgerError, setLedgerError] = useState('')
   const [ledgerMessage, setLedgerMessage] = useState('')
@@ -73,6 +81,7 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
   const [editAmount, setEditAmount] = useState('')
   const [editDate, setEditDate] = useState('')
   const [editDescription, setEditDescription] = useState('')
+  const [editDescriptionInvalid, setEditDescriptionInvalid] = useState(false)
   const [editTraveller, setEditTraveller] = useState('')
   const [deleting, setDeleting] = useState<number>()
   const focusTarget = useRef<string | null>(null)
@@ -110,12 +119,18 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
   }
 
   async function addEntry() {
-    if (toCents(amount) === null || !description.trim() || !date) {
+    const trimmedDescription = description.trim()
+    if (toCents(amount) === null || !trimmedDescription || !date) {
       setLedgerError('Enter a valid amount, date and description.')
       return
     }
-    setBusy(true); setLedgerError(''); setLedgerMessage('')
-    const body: ExpenseCreate = { kind, category, amount: Number(amount), expense_date: date, description: description.trim(), traveller_name: traveller.trim() || null, expected_currency: trip.currency }
+    if (codePointLength(trimmedDescription) > MAX_DESCRIPTION_CODEPOINTS) {
+      setDescriptionInvalid(true)
+      setLedgerError(DESCRIPTION_TOO_LONG)
+      return
+    }
+    setBusy(true); setDescriptionInvalid(false); setLedgerError(''); setLedgerMessage('')
+    const body: ExpenseCreate = { kind, category, amount: Number(amount), expense_date: date, description: trimmedDescription, traveller_name: traveller.trim() || null, expected_currency: trip.currency }
     try {
       await apiPost<Expense, ExpenseCreate>(`/api/budget/v1/${trip.id}/expenses`, body)
       setAmount(''); setDescription(''); setTraveller(''); setDate(localToday())
@@ -126,22 +141,35 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
 
   function beginEdit(row: Expense) {
     setEditing(row); setDeleting(undefined); setEditAmount(String(row.amount))
-    setEditDate(row.expense_date ?? ''); setEditDescription(row.description); setEditTraveller(row.traveller_name ?? '')
+    setEditDate(row.expense_date ?? ''); setEditDescription(row.description); setEditDescriptionInvalid(false); setEditTraveller(row.traveller_name ?? '')
     setLedgerError(''); setLedgerMessage('')
   }
 
   function finishEdit(id: number) {
     focusTarget.current = 'budget-edit-' + id
+    setEditDescriptionInvalid(false)
     setEditing(undefined)
   }
 
   async function saveEdit() {
-    if (!editing || toCents(editAmount) === null || !editDescription.trim() || !editDate) {
+    const trimmedDescription = editDescription.trim()
+    if (!editing || toCents(editAmount) === null || !trimmedDescription || !editDate) {
       setLedgerError('Enter a valid amount, date and description.')
       return
     }
-    setBusy(true); setLedgerError('')
-    const body: ExpenseUpdate = { amount: Number(editAmount), expense_date: editDate, description: editDescription.trim(), traveller_name: editTraveller.trim() || null }
+    const descriptionChanged = editDescription !== editing.description
+    if (descriptionChanged && codePointLength(trimmedDescription) > MAX_DESCRIPTION_CODEPOINTS) {
+      setEditDescriptionInvalid(true)
+      setLedgerError(DESCRIPTION_TOO_LONG)
+      return
+    }
+    setBusy(true); setEditDescriptionInvalid(false); setLedgerError('')
+    const body: ExpenseUpdate = {
+      amount: Number(editAmount),
+      expense_date: editDate,
+      traveller_name: editTraveller.trim() || null,
+      ...(descriptionChanged ? { description: trimmedDescription } : {}),
+    }
     try {
       await apiPatch<Expense, ExpenseUpdate>(`/api/budget/v1/${trip.id}/expenses/${editing.expense_id}`, body)
       finishEdit(editing.expense_id); setLedgerMessage('Entry updated.'); reloadExpenses(); reloadSummary()
@@ -219,7 +247,8 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
         <label className={styles.selectField}>Category<select value={category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</select></label>
         <NumberField label={'Amount (' + trip.currency + ')'} value={amount} onChange={setAmount} allowDecimals min="0" />
         <DateField label="Record date" value={date} onChange={setDate} />
-        <OutlinedTextField type="text" autoComplete="off" label="Description" value={description} onChange={setDescription} />
+        <OutlinedTextField type="text" autoComplete="off" label="Description" value={description} invalid={descriptionInvalid}
+          onChange={(value) => { setDescription(value); if (descriptionInvalid) { setDescriptionInvalid(false); setLedgerError('') } }} />
         <OutlinedTextField type="text" autoComplete="off" label="Traveller (optional)" value={traveller} onChange={setTraveller} />
       </div>
       <div className={styles.formAction}><Button variant="filled" icon={Plus} loading={busy} onClick={addEntry}>Add entry</Button></div>
@@ -233,7 +262,8 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
         {editing?.expense_id === row.expense_id ? <div className={styles.editForm}>
           <NumberField label={'Amount (' + (row.currency ?? 'unknown currency') + ')'} value={editAmount} onChange={setEditAmount} allowDecimals min="0" />
           <DateField label="Record date" value={editDate} onChange={setEditDate} />
-          <OutlinedTextField type="text" autoComplete="off" label="Description" value={editDescription} onChange={setEditDescription} />
+          <OutlinedTextField type="text" autoComplete="off" label="Description" value={editDescription} invalid={editDescriptionInvalid}
+            onChange={(value) => { setEditDescription(value); if (editDescriptionInvalid) { setEditDescriptionInvalid(false); setLedgerError('') } }} />
           <OutlinedTextField type="text" autoComplete="off" label="Traveller" value={editTraveller} onChange={setEditTraveller} />
           <div className={styles.formAction}><Button variant="filled" loading={busy} onClick={saveEdit}>Save edit</Button><Button variant="text" onClick={() => finishEdit(row.expense_id)}>Cancel</Button></div>
         </div> : <>

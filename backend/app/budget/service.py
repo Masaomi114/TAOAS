@@ -469,9 +469,25 @@ def _expense_read(record: BudgetExpenseRecord) -> BudgetExpenseRead:
     )
 
 
-def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate, currency: str) -> BudgetExpenseRead:
-    """Add a manual income or expense row to the trip ledger."""
+ITINERARY_EXPENSE_PREFIX = "[Module 3] "
+
+
+def _persist_expense(
+    session: Session,
+    trip_id: int,
+    data: BudgetExpenseCreate,
+    currency: str,
+    *,
+    from_itinerary: bool = False,
+) -> BudgetExpenseRead:
+    """Persist one validated ledger row, adding the Module 3 prefix only after validation."""
     now = utc_now()
+    cleaned_description = data.description.strip()
+    description = (
+        f"{ITINERARY_EXPENSE_PREFIX}{cleaned_description}"
+        if from_itinerary
+        else cleaned_description
+    )
     record = BudgetExpenseRecord(
         trip_id=trip_id,
         kind=data.kind,
@@ -479,7 +495,7 @@ def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate, curre
         amount=_money(data.amount),
         currency=_ledger_currency(currency),
         expense_date=data.expense_date or now.date(),
-        description=data.description.strip(),
+        description=description,
         traveller_name=data.traveller_name.strip() if data.traveller_name else None,
         created_at=now,
         updated_at=now,
@@ -488,6 +504,11 @@ def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate, curre
     session.commit()
     session.refresh(record)
     return _expense_read(record)
+
+
+def add_expense(session: Session, trip_id: int, data: BudgetExpenseCreate, currency: str) -> BudgetExpenseRead:
+    """Add a manual income or expense row to the trip ledger."""
+    return _persist_expense(session, trip_id, data, currency)
 
 
 class BudgetTripNotFoundError(LookupError):
@@ -513,10 +534,10 @@ def record_itinerary_expense(
         category=data.category,
         amount=data.amount,
         expense_date=data.expense_date,
-        description=f"[Module 3] {data.description.strip()}",
+        description=data.description,
         traveller_name=data.traveller_name,
     )
-    return add_expense(session, trip.id, expense, trip.currency)
+    return _persist_expense(session, trip.id, expense, trip.currency, from_itinerary=True)
 
 
 def list_expenses(session: Session, trip_id: int) -> list[BudgetExpenseRead]:
