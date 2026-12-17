@@ -285,18 +285,26 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         )
         assert changed_record.status_code == 200, changed_record.text
         assert changed_record.json()["expense_date"] == "2026-11-03"
+        estimate_request = {
+            "trip_id": budget_trip_id,
+            "transport_mode": "train",
+            "transport_price": 240,
+            "accommodation_price_per_night": 180,
+            "rooms": 2,
+            "expected_currency": "MYR",
+        }
         saved_estimate = client.post(
             "/api/budget/v1/estimate",
-            json={
-                "trip_id": budget_trip_id,
-                "transport_mode": "train",
-                "transport_price": 240,
-                "accommodation_price_per_night": 180,
-                "rooms": 2,
-            },
+            json=estimate_request,
         )
         assert saved_estimate.status_code == 200, saved_estimate.text
         estimate_id = saved_estimate.json()["estimate_id"]
+        stale_estimate = client.post(
+            "/api/budget/v1/estimate",
+            json={**estimate_request, "expected_currency": "USD"},
+        )
+        assert stale_estimate.status_code == 409, stale_estimate.text
+        assert client.get(f"/api/budget/v1/{budget_trip_id}").json()["estimate_id"] == estimate_id
         persisted_estimate = client.get(
             f"/api/budget/v1/{budget_trip_id}/estimates/{estimate_id}"
         )

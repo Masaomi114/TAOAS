@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Car, BedDouble, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react'
-import { apiGet, apiPost } from '../../api/client'
+import { ApiError, apiGet, apiPost, type TripRead } from '../../api/client'
 import type { components } from '../../api/target-schema'
 import { useApi } from '../../api/useApi'
 import { Button, EstimatedBadge, LoadingState, Money, SourceInfo, UnavailableValue } from '../../components'
@@ -16,45 +16,143 @@ type Estimate = components['schemas']['BudgetEstimateSnapshot']
 type EstimateInput = components['schemas']['EstimateSnapshotRequest']
 type Tab = 'recommendations' | 'ledger'
 
-/** Trip budget, saved cost snapshots and the independent expense ledger. */
-export function BudgetPage() {
-  const trip = useCurrentTrip()
-  const updateTrip = useUpdateCurrentTrip()
-  const query = useApi('budget-v1-' + trip.id, () => apiGet<Estimate>(`/api/budget/v1/${trip.id}`))
+function CostSnapshotForm({
+  trip,
+  estimate,
+  onSaved,
+  onReloadTrip,
+  reloadingTrip,
+  reloadError,
+}: {
+  trip: TripRead
+  estimate: Estimate | undefined
+  onSaved: (saved: Estimate) => void
+  onReloadTrip: () => Promise<void>
+  reloadingTrip: boolean
+  reloadError: string
+}) {
+  const [formTripId] = useState(trip.id)
+  const [formCurrency] = useState(trip.currency)
   const [modeDraft, setMode] = useState<'flight' | 'train'>()
   const [fareDraft, setFare] = useState<string>()
   const [nightlyDraft, setNightly] = useState<string>()
   const [roomsDraft, setRooms] = useState<string>()
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  const mountedRef = useRef(true)
   const [saveError, setSaveError] = useState('')
+  const [conflict, setConflict] = useState(false)
+
+  useEffect(() => () => {
+    mountedRef.current = false
+  }, [])
+
+  const tripEstimate = estimate?.trip_id === trip.id ? estimate : undefined
+  const sameCurrencyEstimate = tripEstimate?.currency === formCurrency ? tripEstimate : undefined
+  const crossCurrencyEstimate = tripEstimate && tripEstimate.currency !== formCurrency ? tripEstimate : undefined
+
+  const mode = modeDraft ?? (tripEstimate?.input_snapshot.transport_mode === 'train' ? 'train' : 'flight')
+  const fare = fareDraft ?? (sameCurrencyEstimate ? String(sameCurrencyEstimate.input_snapshot.transport_price ?? '') : '')
+  const nightly = nightlyDraft ?? (sameCurrencyEstimate ? String(sameCurrencyEstimate.input_snapshot.accommodation_price_per_night ?? '') : '')
+  const rooms = roomsDraft ?? String(tripEstimate?.input_snapshot.rooms ?? 1)
+
+  const validPrices = [fare, nightly].every((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0))
+  const validRooms = Number.isInteger(Number(rooms)) && Number(rooms) >= 1
+
+  async function generate() {
+    if (savingRef.current || conflict) return
+    if (trip.id !== formTripId || trip.currency !== formCurrency) {
+      setConflict(true)
+      setSaveError(`Trip currency changed to ${trip.currency}. Re-enter prices in ${trip.currency} before saving.`)
+      return
+    }
+    savingRef.current = true
+    setSaving(true)
+    setSaveError('')
+    const body: EstimateInput = {
+      trip_id: formTripId,
+      transport_mode: mode,
+      transport_price: fare === '' ? null : Number(fare),
+      accommodation_price_per_night: nightly === '' ? null : Number(nightly),
+      rooms: Number(rooms),
+      expected_currency: formCurrency,
+    }
+    try {
+      const created = await apiPost<Estimate, EstimateInput>('/api/budget/v1/estimate', body)
+      if (!mountedRef.current) return
+      onSaved(created)
+    } catch (error) {
+      if (!mountedRef.current) return
+      if (error instanceof ApiError && error.status === 409) {
+        setConflict(true)
+        setSaveError(error.message)
+      } else {
+        setSaveError(error instanceof Error ? error.message : 'Could not save the estimate.')
+      }
+    } finally {
+      if (mountedRef.current) {
+        savingRef.current = false
+        setSaving(false)
+      }
+    }
+  }
+
+  return <section className={styles.surface}>
+    <h3 className="md-title-medium">Cost snapshot</h3>
+    <p className="md-body-medium">Enter known prices in {trip.currency}. Blank means unknown. Zero is a valid price.</p>
+    {crossCurrencyEstimate && <p className={styles.notice} role="status">
+      Saved snapshot prices use {crossCurrencyEstimate.currency}. Enter amounts in {trip.currency} to generate a new plan.
+    </p>}
+    <div className={styles.formGrid}>
+      <label className={styles.selectField}>Transportation<select value={mode} disabled={conflict} onChange={(event) => setMode(event.target.value as 'flight' | 'train')}>
+        <option value="flight">Flight</option><option value="train">Train</option></select></label>
+      <NumberField label="Return fare for everyone" value={fare} onChange={setFare} allowDecimals min="0" />
+      <NumberField label="Accommodation per room, per night" value={nightly} onChange={setNightly} allowDecimals min="0" />
+      <NumberField label="Rooms" value={rooms} onChange={setRooms} min="1" />
+    </div>
+    <div className={styles.formAction}>
+      <Button variant="filled" onClick={() => void generate()} loading={saving} disabled={conflict || reloadingTrip || !validRooms || !validPrices}>Generate plan</Button>
+      {conflict && <Button variant="outlined" loading={reloadingTrip} onClick={() => void onReloadTrip()}>Reload trip</Button>}
+    </div>
+    {saveError && <p className={styles.error} role="alert">{saveError}</p>}
+    {conflict && <p className={styles.notice} role="status">Reloading the trip will discard unsaved price inputs so you can enter amounts in the updated currency.</p>}
+    {reloadError && <p className={styles.error} role="alert">{reloadError}</p>}
+  </section>
+}
+
+/** Trip budget, saved cost snapshots and the independent expense ledger. */
+export function BudgetPage() {
+  const trip = useCurrentTrip()
+  const updateTrip = useUpdateCurrentTrip()
+  const query = useApi('budget-v1-' + trip.id, () => apiGet<Estimate>(`/api/budget/v1/${trip.id}`))
   const [saved, setSaved] = useState<Estimate>()
   const [generation, setGeneration] = useState(0)
+  const [reloadVersion, setReloadVersion] = useState(0)
+  const [reloadingTrip, setReloadingTrip] = useState(false)
+  const [reloadError, setReloadError] = useState('')
   const [tab, setTab] = useState<Tab>('recommendations')
   const estimate = saved?.trip_id === trip.id ? saved : query.data
-  const mode = modeDraft ?? (estimate?.input_snapshot.transport_mode === 'train' ? 'train' : 'flight')
-  const fare = fareDraft ?? String(estimate?.input_snapshot.transport_price ?? '')
-  const nightly = nightlyDraft ?? String(estimate?.input_snapshot.accommodation_price_per_night ?? '')
-  const rooms = roomsDraft ?? String(estimate?.input_snapshot.rooms ?? 1)
   const original = estimate?.input_snapshot.trip
   const stale = original && (original.origin !== trip.origin || original.destination !== trip.destination ||
     original.start_date !== trip.start_date || original.end_date !== trip.end_date ||
     original.travellers !== trip.travellers || original.budget !== trip.budget || original.currency !== trip.currency)
 
-  async function generate() {
-    if (savingRef.current) return
-    savingRef.current = true
-    setSaving(true); setSaveError('')
-    const body: EstimateInput = {
-      trip_id: trip.id, transport_mode: mode,
-      transport_price: fare === '' ? null : Number(fare),
-      accommodation_price_per_night: nightly === '' ? null : Number(nightly), rooms: Number(rooms),
-    }
+  async function reloadTripAfterConflict() {
+    if (reloadingTrip) return
+    setReloadingTrip(true)
+    setReloadError('')
     try {
-      setSaved(await apiPost<Estimate, EstimateInput>('/api/budget/v1/estimate', body))
-      setGeneration((value) => value + 1)
-    } catch (error) { setSaveError(error instanceof Error ? error.message : 'Could not save the estimate.') }
-    finally { savingRef.current = false; setSaving(false) }
+      const latestTrip = await apiGet<TripRead>(`/api/trips/${trip.id}`)
+      updateTrip(latestTrip)
+      setSaved(undefined)
+      query.reload()
+      window.dispatchEvent(new Event('budget-ledger-updated'))
+      setReloadVersion((value) => value + 1)
+    } catch (error) {
+      setReloadError(error instanceof Error ? error.message : 'Could not reload the trip.')
+    } finally {
+      setReloadingTrip(false)
+    }
   }
 
   function changeTab(next: Tab, focus = false) {
@@ -68,8 +166,6 @@ export function BudgetPage() {
         tab === 'recommendations' ? 'ledger' : 'recommendations', true)
     }
   }
-  const validPrices = [fare, nightly].every((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0))
-  const validRooms = Number.isInteger(Number(rooms)) && Number(rooms) >= 1
   const total = estimate?.total ?? null
   const ratio = estimate && total !== null && estimate.budget > 0 ? total / estimate.budget * 100 : null
 
@@ -86,19 +182,18 @@ export function BudgetPage() {
     </div>
     <div id="recommendations-panel" role="tabpanel" aria-labelledby="recommendations-tab" hidden={tab !== 'recommendations'} className={styles.panel}>
       <TripSetupPanel trip={trip} onSaved={(updated) => { updateTrip(updated); setGeneration((value) => value + 1) }} />
-      <section className={styles.surface}>
-        <h3 className="md-title-medium">Cost snapshot</h3>
-        <p className="md-body-medium">Enter known prices in {trip.currency}. Blank means unknown. Zero is a valid price.</p>
-        <div className={styles.formGrid}>
-          <label className={styles.selectField}>Transportation<select value={mode} onChange={(event) => setMode(event.target.value as 'flight' | 'train')}>
-            <option value="flight">Flight</option><option value="train">Train</option></select></label>
-          <NumberField label="Return fare for everyone" value={fare} onChange={setFare} allowDecimals min="0" />
-          <NumberField label="Accommodation per room, per night" value={nightly} onChange={setNightly} allowDecimals min="0" />
-          <NumberField label="Rooms" value={rooms} onChange={setRooms} min="1" />
-        </div>
-        <div className={styles.formAction}><Button variant="filled" onClick={() => void generate()} loading={saving} disabled={!validRooms || !validPrices}>Generate plan</Button></div>
-        {saveError && <p className={styles.error} role="alert">{saveError}</p>}
-      </section>
+      <CostSnapshotForm
+        key={`${trip.id}:${trip.currency}:${reloadVersion}`}
+        trip={trip}
+        estimate={estimate}
+        onSaved={(created) => {
+          setSaved(created)
+          setGeneration((value) => value + 1)
+        }}
+        onReloadTrip={reloadTripAfterConflict}
+        reloadingTrip={reloadingTrip}
+        reloadError={reloadError}
+      />
       {query.isLoading && <LoadingState label="Loading budget" rows={3} />}
       {query.error && query.error.kind !== 'not_found' && <p role="alert">{query.error.message} <Button variant="text" onClick={query.reload}>Retry snapshot</Button></p>}
       {!estimate && !query.isLoading && (!query.error || query.error.kind === 'not_found') && <p>No saved estimate.</p>}

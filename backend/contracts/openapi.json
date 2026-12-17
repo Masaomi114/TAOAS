@@ -1174,6 +1174,16 @@
               }
             }
           },
+          "409": {
+            "description": "Trip currency changed before saving",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5697,6 +5707,21 @@
         "title": "ConnectionTestResult",
         "description": "Result of POST /api/datasources/{service}/test."
       },
+      "ContractErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ContractErrorResponse",
+        "description": "A readable error message without private request values."
+      },
       "DataSourceRead": {
         "properties": {
           "service": {
@@ -7380,6 +7405,18 @@
             "minimum": 1.0,
             "title": "Rooms",
             "default": 1
+          },
+          "expected_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Currency"
           }
         },
         "additionalProperties": false,

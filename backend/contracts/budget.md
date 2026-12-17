@@ -92,7 +92,7 @@ The additive snapshot implementation is currently available under the explicit
 
 | Endpoint | Behavior |
 | --- | --- |
-| `POST /api/budget/v1/estimate` | Save an immutable estimate snapshot. |
+| `POST /api/budget/v1/estimate` | Save an immutable estimate snapshot; returns 409 when optional `expected_currency` disagrees with the current trip currency. |
 | `GET /api/budget/v1/{trip_id}` | Read the latest saved snapshot; 404 before the first save. |
 | `GET /api/budget/v1/{trip_id}/estimates` | Read stable cursor-paginated history. |
 | `GET /api/budget/v1/{trip_id}/estimates/{estimate_id}` | Read one snapshot owned by that trip. |

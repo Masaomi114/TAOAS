@@ -66,7 +66,7 @@
 | 方法及路径 | 请求 | 成功响应 | 失败情形 |
 | --- | --- | --- | --- |
 | `GET /api/budget/ping` | 无，公开 | 200 `PingResponse` | 无业务数据查询 |
-| `POST /api/budget/estimate` | `EstimateSnapshotRequest` | 200 `BudgetEstimateSnapshot`，保存一条新估算 | 401、行程 404、输入 422 |
+| `POST /api/budget/estimate` | `EstimateSnapshotRequest` | 200 `BudgetEstimateSnapshot`，保存一条新估算 | 401、行程 404、币种冲突 409、输入 422 |
 | `GET /api/budget/{trip_id}` | 无 | 200 `BudgetEstimateSnapshot`，最新已保存估算 | 401、行程 404、尚无估算 404 |
 | `GET /api/budget/{trip_id}/estimates` | `limit`、`cursor` 查询参数 | 200 `BudgetEstimatePage`；无历史时 `items: []` | 401、行程 404、分页参数 422 |
 | `GET /api/budget/{trip_id}/estimates/{estimate_id}` | 无 | 200 `BudgetEstimateSnapshot`，指定历史估算 | 401、行程或估算 404、非法 ID 422 |
@@ -98,6 +98,7 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 | `transport_price` | number 或 null，可省略，默认 null | 非负；用户输入的全部旅客往返交通总价，不再乘人数或方向数 |
 | `accommodation_price_per_night` | number 或 null，可省略，默认 null | 非负；每房每晚，币种为行程币种 |
 | `rooms` | integer，可省略，默认 1，不可空 | 大于等于 1；不从人数推算房间数，不假定所有旅客可共享一间 |
+| `expected_currency` | string（3 位大写字母）或 null，可省略，默认 null | 可选防过期校验字段；传入时须与当前行程币种一致，不一致返回 409；省略或 null 时沿用兼容行为，不写入 `BudgetInputSnapshot` |
 
 `transport_price` 和 `accommodation_price_per_night` 的 0 是明确输入的零费用，
 不能用真假值判断而丢弃。`null`/省略表示没有输入价格，需要提供器报价；不能表示免费。
@@ -306,6 +307,7 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 | 401 | 由现有认证依赖返回；不自创另一种登录协议 |
 | 404 | `{"detail":"Trip not found"}`，不存在或未授权的行程 |
 | 404 | `{"detail":"Budget estimate not found"}`，已授权行程无估算或指定估算不属于该行程 |
+| 409 | `{"detail":"Trip currency changed. Reload the trip before saving."}`，`expected_currency` 与当前行程币种不一致 |
 | 422 | FastAPI 验证错误结构 `{"detail":[{"loc":[...],"msg":"...","type":"..."}]}`；字段定位到 body/path/query |
 
 错误不暴露 API key、数据库表名或他人记录是否存在。没有外部报价不是 404；
@@ -394,7 +396,7 @@ schema 校验测试位于 `backend/tests/budget/test_budget_snapshot_schemas.py`
 ## 币种与迁移
 
 分类预算和账目保存写入时的行程币种。编辑账目保留原币种。
-`expected_currency` 是创建账目和保存计划时的可选防过期字段，币种不一致返回 409。
+`expected_currency` 是保存估算快照、创建账目和保存计划时的可选防过期字段，币种不一致返回 409；省略或传 `null` 的旧客户端保持原有行为，不受该币种变更检查保护。
 汇总只包含当前行程币种，`excluded_entry_count` 表示未纳入的记录数。
 预算币种不匹配或未知时，余额和推荐预算比较返回 unavailable。
 迁移 `0009_budget_currency` 对历史记录保留空币种，响应提供

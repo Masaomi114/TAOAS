@@ -1470,6 +1470,16 @@
               }
             }
           },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "See the module contract for HTTP 422",
             "content": {
@@ -1746,6 +1756,16 @@
           },
           "404": {
             "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
             "content": {
               "application/json": {
                 "schema": {
@@ -7468,6 +7488,19 @@
             "minimum": 1,
             "title": "Rooms",
             "type": "integer"
+          },
+          "expected_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Currency"
           }
         },
         "required": [

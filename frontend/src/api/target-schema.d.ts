@@ -2280,6 +2280,11 @@ export interface components {
              * @default 1
              */
             rooms: number;
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
         };
         /**
          * FactorCatalog
@@ -4631,6 +4636,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContractErrorResponse"];
                 };
             };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
             /** @description See the module contract for HTTP 422 */
             422: {
                 headers: {
@@ -4826,6 +4840,15 @@ export interface operations {
             };
             /** @description See the module contract for HTTP 404 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

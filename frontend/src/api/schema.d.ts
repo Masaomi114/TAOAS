@@ -1993,6 +1993,14 @@ export interface components {
             sample_summary: string | null;
         };
         /**
+         * ContractErrorResponse
+         * @description A readable error message without private request values.
+         */
+        ContractErrorResponse: {
+            /** Detail */
+            detail: string;
+        };
+        /**
          * DataSourceRead
          * @description One service as shown on the Data Sources page.
          */
@@ -2650,6 +2658,8 @@ export interface components {
              * @default 1
              */
             rooms: number;
+            /** Expected Currency */
+            expected_currency?: string | null;
         };
         /**
          * FactorCatalog
@@ -4610,6 +4620,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Trip currency changed before saving */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
                 };
             };
             /** @description Validation Error */

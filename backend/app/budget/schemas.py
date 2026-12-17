@@ -203,6 +203,7 @@ class EstimateSnapshotRequest(_BudgetContractModel):
         default=None, description="Price per room per night in trip currency."
     )
     rooms: int = Field(default=1, ge=1)
+    expected_currency: CurrencyCode | None = None
 
     @model_validator(mode="after")
     def require_transport_choice(self) -> Self:

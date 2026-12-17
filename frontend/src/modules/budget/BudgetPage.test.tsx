@@ -1,19 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import type { TripRead } from '../../api/client'
 import { BudgetPage } from './BudgetPage'
+
+const baseTrip: TripRead = {
+  id: 7, user_id: 1, origin: 'Kuala Lumpur', destination: 'Penang', start_date: '2026-12-01', end_date: '2026-12-05',
+  travellers: 2, budget: 1500, currency: 'MYR', interests: ['nature'], request_text: 'A relaxed nature trip',
+  created_at: '2026-11-09T01:00:00Z', updated_at: '2026-11-09T01:30:00Z',
+}
+
+const contextState = vi.hoisted(() => ({
+  trip: null as unknown as TripRead,
+  updateTrip: vi.fn(),
+}))
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()), apiGet: api.get, apiPost: api.post,
 }))
-vi.mock('../../pages/tripContext', () => ({ useUpdateCurrentTrip: () => vi.fn(), useCurrentTrip: () => ({
-  id: 7, user_id: 1, origin: 'Kuala Lumpur', destination: 'Penang', start_date: '2026-12-01', end_date: '2026-12-05',
-  travellers: 2, budget: 1500, currency: 'MYR', interests: ['nature'], request_text: 'A relaxed nature trip',
-  created_at: '2026-11-09T01:00:00Z', updated_at: '2026-11-09T01:30:00Z',
-}) }))
+vi.mock('../../pages/tripContext', () => ({
+  useUpdateCurrentTrip: () => contextState.updateTrip,
+  useCurrentTrip: () => contextState.trip,
+}))
 
 const estimate = {
   estimate_id: 12,
@@ -74,6 +85,10 @@ const estimate = {
 
 describe('BudgetPage', () => {
   beforeEach(() => {
+    contextState.trip = { ...baseTrip }
+    contextState.updateTrip = vi.fn((next: TripRead) => { contextState.trip = next })
+    api.get.mockReset()
+    api.post.mockReset()
     api.get.mockImplementation((path: string) => {
       if (path.endsWith('/expenses')) return Promise.resolve([])
       if (path.endsWith('/summary')) return Promise.resolve({
@@ -148,5 +163,124 @@ describe('BudgetPage', () => {
     expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/accommodation', {
       trip_id: 7, sort_by: 'price_asc',
     })
+  })
+
+  it('prefills matching MYR snapshot prices and submits expected_currency', async () => {
+    const pricedMyr = {
+      ...estimate,
+      transport: { ...estimate.transport, amount: 240, amount_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      accommodation: { ...estimate.accommodation, amount: 1440, amount_status: 'available' as const, rooms: 2, price_per_night: 180, price_per_night_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      total: 1680, total_status: 'available' as const, difference: -180, difference_status: 'available' as const,
+      over_budget: true, over_budget_status: 'available' as const, is_estimate: false,
+      input_snapshot: { ...estimate.input_snapshot, transport_mode: 'train' as const, transport_price: 240, accommodation_price_per_night: 180, rooms: 2 },
+    }
+    const defaultGet = api.get.getMockImplementation()!
+    const defaultPost = api.post.getMockImplementation()!
+    api.get.mockImplementation((path: string) => path === '/api/budget/v1/7' ? Promise.resolve(pricedMyr) : defaultGet(path))
+    api.post.mockImplementation((path: string) => path === '/api/budget/v1/estimate' ? Promise.resolve(pricedMyr) : defaultPost(path))
+
+    const user = userEvent.setup()
+    render(<MemoryRouter><BudgetPage /></MemoryRouter>)
+
+    await waitFor(() => expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(240))
+    expect(screen.getByLabelText('Accommodation per room, per night')).toHaveValue(180)
+    expect(screen.getByLabelText('Rooms')).toHaveValue(2)
+    expect(screen.getByLabelText('Transportation')).toHaveValue('train')
+
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/estimate', {
+      trip_id: 7,
+      transport_mode: 'train',
+      transport_price: 240,
+      accommodation_price_per_night: 180,
+      rooms: 2,
+      expected_currency: 'MYR',
+    }))
+  })
+
+  it('keeps historical MYR display on a USD trip while leaving price fields empty', async () => {
+    contextState.trip = { ...baseTrip, currency: 'USD' }
+    const pricedMyr = {
+      ...estimate,
+      transport: { ...estimate.transport, amount: 240, amount_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      accommodation: { ...estimate.accommodation, amount: 1440, amount_status: 'available' as const, rooms: 2, price_per_night: 180, price_per_night_status: 'available' as const, is_estimate: false, source: 'user_input' },
+      total: 1680, total_status: 'available' as const, difference: -180, difference_status: 'available' as const,
+      over_budget: true, over_budget_status: 'available' as const, is_estimate: false,
+      input_snapshot: { ...estimate.input_snapshot, transport_mode: 'train' as const, transport_price: 240, accommodation_price_per_night: 180, rooms: 2 },
+    }
+    const defaultGet = api.get.getMockImplementation()!
+    api.get.mockImplementation((path: string) => path === '/api/budget/v1/7' ? Promise.resolve(pricedMyr) : defaultGet(path))
+
+    render(<MemoryRouter><BudgetPage /></MemoryRouter>)
+
+    expect(await screen.findByText(/Saved .* · MYR ·/)).toBeInTheDocument()
+    expect(screen.getByText(/Saved snapshot prices use MYR\. Enter amounts in USD/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(null)
+    expect(screen.getByLabelText('Accommodation per room, per night')).toHaveValue(null)
+    expect(screen.getByLabelText('Transportation')).toHaveValue('train')
+    expect(screen.getByLabelText('Rooms')).toHaveValue(2)
+    expect(api.post).not.toHaveBeenCalledWith('/api/budget/v1/estimate', expect.anything())
+  })
+
+  it('discards manual MYR drafts and late responses on currency switch without restoring them when switching back', async () => {
+    let resolveLateMyr: (value: typeof estimate) => void = () => {}
+    api.post.mockImplementation((path: string) => {
+      if (path === '/api/budget/v1/estimate') {
+        return new Promise((resolve) => { resolveLateMyr = resolve })
+      }
+      return Promise.resolve({})
+    })
+
+    const user = userEvent.setup()
+    const view = render(<MemoryRouter><BudgetPage /></MemoryRouter>)
+    await screen.findAllByText('Unavailable')
+
+    await user.type(screen.getByLabelText('Return fare for everyone'), '240')
+    await user.type(screen.getByLabelText('Accommodation per room, per night'), '180')
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    // Parent switches trip currency to USD while MYR request is in flight.
+    contextState.trip = { ...baseTrip, currency: 'USD', updated_at: '2026-12-16T01:00:00Z' }
+    view.rerender(<MemoryRouter><BudgetPage /></MemoryRouter>)
+
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(null)
+    expect(screen.getByLabelText('Accommodation per room, per night')).toHaveValue(null)
+
+    await user.type(screen.getByLabelText('Return fare for everyone'), '75')
+
+    // Late MYR response arrives and must not overwrite the new USD draft or trigger recommendation refresh.
+    await act(async () => {
+      resolveLateMyr({
+        ...estimate,
+        estimate_id: 99,
+        input_snapshot: { ...estimate.input_snapshot, transport_price: 240, accommodation_price_per_night: 180 },
+      })
+    })
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(75)
+    expect(api.post).not.toHaveBeenCalledWith('/api/budget/v1/recommendations/transport', expect.anything())
+
+    // Switching back to MYR must not restore the discarded 240/180 draft.
+    contextState.trip = { ...baseTrip, currency: 'MYR', updated_at: '2026-12-16T02:00:00Z' }
+    view.rerender(<MemoryRouter><BudgetPage /></MemoryRouter>)
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(null)
+    expect(screen.getByLabelText('Accommodation per room, per night')).toHaveValue(null)
+  })
+
+  it('sends numeric zero for explicit zero prices and null for blank prices', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><BudgetPage /></MemoryRouter>)
+    await screen.findAllByText('Unavailable')
+
+    await user.type(screen.getByLabelText('Return fare for everyone'), '0')
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/estimate', {
+      trip_id: 7,
+      transport_mode: 'flight',
+      transport_price: 0,
+      accommodation_price_per_night: null,
+      rooms: 1,
+      expected_currency: 'MYR',
+    }))
   })
 })

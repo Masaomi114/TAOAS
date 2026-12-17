@@ -329,12 +329,12 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "POST", "/api/destination/alternatives", "Save a comparable destination recommendation", AlternativeComparisonSnapshot, request_model=AlternativeComparisonRequest, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/destination/{trip_id}/analyses/{analysis_id}/alternatives", "List comparisons for one analysis", AlternativeComparisonPage, parameters=pagination_parameters())
 
-    add_operation(document, "POST", "/api/budget/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest)
+    add_operation(document, "POST", "/api/budget/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/budget/{trip_id}", "Read the latest saved estimate, or 404", BudgetEstimateSnapshot)
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates", "List saved budget estimates", BudgetEstimatePage, parameters=pagination_parameters())
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates/{estimate_id}", "Read an immutable budget estimate", BudgetEstimateSnapshot)
 
-    add_operation(document, "POST", "/api/budget/v1/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest, implementation_status="implemented")
+    add_operation(document, "POST", "/api/budget/v1/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "GET", "/api/budget/v1/{trip_id}", "Read the latest saved budget estimate", BudgetEstimateSnapshot, errors=(401, 404), implementation_status="implemented")
     add_operation(document, "GET", "/api/budget/v1/{trip_id}/estimates", "List saved budget estimates", BudgetEstimatePage, parameters=pagination_parameters(), implementation_status="implemented")
     add_operation(document, "GET", "/api/budget/v1/{trip_id}/estimates/{estimate_id}", "Read an immutable budget estimate", BudgetEstimateSnapshot, implementation_status="implemented")

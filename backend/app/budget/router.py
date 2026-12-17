@@ -16,6 +16,7 @@ from app.budget.schemas import (
 )
 from app.core.auth import get_current_user
 from app.core.db import get_session
+from app.core.schemas import ContractErrorResponse
 from app.trips.schemas import TripRead
 from app.trips.service import UnsupportedDestinationError, get_trip_for_user, get_trip_snapshot_for_user
 from app.trips.schemas import TripInputSnapshot
@@ -107,7 +108,11 @@ def latest_estimate(
 
 # Snapshot API kept under an explicit versioned prefix while the original
 # BudgetEstimate response remains available to existing clients.
-@router.post("/v1/estimate", response_model=BudgetEstimateSnapshot)
+@router.post(
+    "/v1/estimate",
+    response_model=BudgetEstimateSnapshot,
+    responses={409: {"model": ContractErrorResponse, "description": "Trip currency changed before saving"}},
+)
 def create_snapshot_estimate(
     data: EstimateSnapshotRequest,
     session: Session = Depends(get_session),
@@ -115,6 +120,7 @@ def create_snapshot_estimate(
 ) -> BudgetEstimateSnapshot:
     """Save an immutable estimate snapshot for an owned trip."""
     trip = get_trip_snapshot_or_404(session, data.trip_id, current_user)
+    check_expected_currency(data.expected_currency, trip.currency)
     return service.create_estimate_snapshot(session, trip, data)
 
 

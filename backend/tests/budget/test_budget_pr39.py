@@ -122,3 +122,103 @@ def test_currency_migration_preserves_unknown_legacy_data(client: TestClient, tr
     command.downgrade(config, '0008_budget_estimates')
     command.upgrade(config, 'head')
     assert client.get(base + '/expenses').json()[0]['amount'] == 80
+
+
+def test_estimate_snapshot_rejects_stale_currency_and_keeps_compatibility(
+    client: TestClient,
+    trip: dict[str, Any],
+    make_trip: Callable[..., dict[str, Any]],
+    other_users_trip_id: int,
+) -> None:
+    """Stale snapshot forms return 409 without overwriting MYR history as USD."""
+    base = f"/api/budget/v1/{trip['id']}"
+    initial_response = client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'],
+        'transport_mode': 'train',
+        'transport_price': 240,
+        'accommodation_price_per_night': 180,
+        'rooms': 1,
+    })
+    assert initial_response.status_code == 200, initial_response.text
+    snapshot_a = initial_response.json()
+    snapshot_a_id = snapshot_a['estimate_id']
+    assert snapshot_a['currency'] == 'MYR'
+    assert snapshot_a['transport']['amount'] == 240
+    assert snapshot_a['accommodation']['amount'] == 720
+    assert snapshot_a['total'] == 960
+    history_before = [item['estimate_id'] for item in client.get(base + '/estimates').json()['items']]
+    assert history_before == [snapshot_a_id]
+
+    assert client.patch(f"/api/trips/{trip['id']}", json={'currency': 'USD'}).status_code == 200
+
+    stale = client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'],
+        'transport_mode': 'train',
+        'transport_price': 240,
+        'accommodation_price_per_night': 180,
+        'rooms': 1,
+        'expected_currency': 'MYR',
+    })
+    assert stale.status_code == 409, stale.text
+    assert stale.json() == {'detail': 'Trip currency changed. Reload the trip before saving.'}
+
+    assert client.get(base).json() == snapshot_a
+    assert [item['estimate_id'] for item in client.get(base + '/estimates').json()['items']] == history_before
+
+    updated_usd = client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'],
+        'transport_mode': 'train',
+        'transport_price': 60,
+        'accommodation_price_per_night': 40,
+        'rooms': 1,
+        'expected_currency': 'USD',
+    })
+    assert updated_usd.status_code == 200, updated_usd.text
+    snapshot_b = updated_usd.json()
+    assert snapshot_b['estimate_id'] != snapshot_a_id
+    assert snapshot_b['currency'] == 'USD'
+    assert snapshot_b['transport']['amount'] == 60
+    assert snapshot_b['accommodation']['nights'] == 4
+    assert snapshot_b['accommodation']['amount'] == 160
+    assert snapshot_b['total'] == 220
+    assert client.get(base + f'/estimates/{snapshot_a_id}').json() == snapshot_a
+
+    # Matching currency, omitted expected_currency, and explicit null remain accepted.
+    myr_trip = make_trip(currency='MYR')
+    assert client.post('/api/budget/v1/estimate', json={
+        'trip_id': myr_trip['id'], 'transport_mode': 'train', 'transport_price': 120, 'expected_currency': 'MYR',
+    }).status_code == 200
+    assert client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'], 'transport_mode': 'train', 'transport_price': 55,
+    }).status_code == 200
+    assert client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'], 'transport_mode': 'train', 'transport_price': 55, 'expected_currency': None,
+    }).status_code == 200
+
+    # Lowercase currency codes fail request validation with 422.
+    invalid_code = client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'], 'transport_mode': 'train', 'expected_currency': 'myr',
+    })
+    assert invalid_code.status_code == 422
+
+    # Unsupported destination keeps returning 422 before currency comparison.
+    unsupported = make_trip(destination='Outside catalog', currency='MYR')
+    unsupported_res = client.post('/api/budget/v1/estimate', json={
+        'trip_id': unsupported['id'], 'transport_mode': 'train', 'expected_currency': 'USD',
+    })
+    assert unsupported_res.status_code == 422
+    assert unsupported_res.json()['detail'] == 'Destination is not supported'
+
+    # Unowned trips return 404 without revealing their actual currency.
+    unowned = client.post('/api/budget/v1/estimate', json={
+        'trip_id': other_users_trip_id, 'transport_mode': 'train', 'expected_currency': 'USD',
+    })
+    assert unowned.status_code == 404
+    assert unowned.json() == {'detail': 'Trip not found'}
+
+    # Unauthenticated requests continue to return 401.
+    client.cookies.clear()
+    unauthenticated = client.post('/api/budget/v1/estimate', json={
+        'trip_id': trip['id'], 'transport_mode': 'train', 'expected_currency': 'USD',
+    })
+    assert unauthenticated.status_code == 401
