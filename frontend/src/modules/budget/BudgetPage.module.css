@@ -1,81 +1,215 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: var(--content-max-width);
+  container-type: inline-size;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  overflow-wrap: anywhere;
 }
 
-.heading {
+.heading, .panel, .surface, .formHeading, .planForm, .recommendations, .resultList {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.totalRow {
+.panel[hidden] { display: none; }
+.panel, .recommendations { gap: var(--space-4); }
+
+.surface {
+  padding: var(--space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.tabs {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.tabs button {
+  position: relative;
+  flex: 1;
+  min-height: var(--md-sys-touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-sys-typescale-font);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  border-radius: var(--md-sys-shape-corner-small);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+.tabs button[aria-selected="true"] { color: var(--md-sys-color-primary); }
+.tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-3);
+  bottom: 0;
+  height: var(--space-1);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+.tabs button:hover, .filters label:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+}
+.tabs button:active {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+}
+.tabs button:focus-visible, .selectField select:focus-visible, .filters input:focus-visible {
+  outline: var(--space-1) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.formGrid, .editForm, .summaryGrid, .recommendationGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.formGrid > *, .editForm > *, .recommendationGrid > * { min-width: 0; }
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+.selectField select {
+  min-height: var(--md-sys-touch-target);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+}
+.inputField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+.inputField input {
+  min-width: 0;
+  min-height: var(--md-sys-touch-target);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: var(--md-sys-typescale-body-large-size);
+  font-variant-numeric: tabular-nums;
+}
+.destinationValue {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+  min-height: var(--md-sys-touch-target);
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  font-size: var(--md-sys-typescale-body-large-size);
 }
-
-.totalLabel {
-  color: var(--color-secondary-label);
-  font-size: var(--text-subheadline-size);
-  line-height: var(--text-subheadline-line);
+.confirmCurrency {
+  display: flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  gap: var(--space-2);
 }
-
+.confirmCurrency input { accent-color: var(--md-sys-color-primary); }
+.inputField input:focus-visible {
+  outline: var(--space-1) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+.inputField [role="alert"] { color: var(--md-sys-color-error); }
+.formAction, .rowActions, .filters, .lineTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.filters { border: 0; padding: 0; margin: 0; }
+.filters legend { color: var(--md-sys-color-on-surface-variant); }
+.filters label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+.filters label:has(input:checked) {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.filters input { accent-color: var(--md-sys-color-primary); }
 .totalAmount {
-  font-size: var(--text-title1-size);
-  line-height: var(--text-title1-line);
-  letter-spacing: var(--text-title1-tracking);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--md-sys-typescale-headline-medium-size);
+  line-height: var(--md-sys-typescale-headline-medium-line);
+  font-weight: var(--md-sys-typescale-headline-medium-weight);
+  font-variant-numeric: tabular-nums;
 }
-
-.budgetOf {
-  color: var(--color-secondary-label);
-  font-size: var(--text-callout-size);
-  line-height: var(--text-callout-line);
-}
-
 .meter {
-  height: 6px;
+  height: var(--space-2);
   overflow: hidden;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-fill);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
 }
-
-.meterFill {
+.meterFill, .meterOver {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background-color: var(--color-accent);
-  transition: width var(--duration-slow) var(--ease-out);
+  background: var(--md-sys-color-primary);
+  transition: width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
 }
-
-.meterOver {
-  background-color: var(--color-danger);
+.meterOver { background: var(--md-sys-color-error); }
+.verdict, .detailRow { display: flex; align-items: flex-start; gap: var(--space-2); }
+.cautionIcon { color: var(--md-sys-color-on-caution-container); vertical-align: middle; }
+.detailRow, .result, .ledgerRow, .categoryField {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
-
-.verdict {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-callout-size);
-  line-height: var(--text-callout-line);
-  font-weight: var(--font-weight-medium);
+.detailRow > div, .rowText { min-width: 0; }
+.summaryGrid > div, .result {
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container);
 }
-
-.over {
-  color: var(--color-danger-text);
+.summaryGrid strong, .rowAmount { display: block; font-variant-numeric: tabular-nums; }
+.ledgerRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.rowText { flex: 1 1 var(--content-narrow-width); }
+.editForm { width: 100%; }
+.notice, .error {
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
 }
+.notice { background: var(--md-sys-color-caution-container); color: var(--md-sys-color-on-caution-container); }
+.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
 
-.under {
-  color: var(--color-success-text);
+@container (min-width: 600px) {
+  .formGrid, .editForm, .summaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.lineTitle {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+@container (min-width: 840px) {
+  .recommendationGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .summaryGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs button, .meterFill, .meterOver { transition: none; }
 }

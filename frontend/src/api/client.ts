@@ -111,7 +111,7 @@ function errorFromResponse(status: number, body: unknown): ApiError {
     const message =
       messages.length > 0
         ? `Please check the form. ${messages.join('; ')}`
-        : 'Please check the form; some values are not valid.'
+        : detailText(body) ?? 'Please check the form; some values are not valid.'
     return new ApiError(message, status, 'validation', fieldErrors)
   }
   const detail = detailText(body)

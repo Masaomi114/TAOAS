@@ -1,7 +1,8 @@
 # M2 预算 API 目标契约
 
-状态：待业务实现。当前服务使用无持久化的示例数据；运行 OpenAPI 与目标契约分别维护。
-目标请求、响应和校验模型定义于 `app/budget/schemas.py`。
+状态：目标估算、分类预算和费用账本已在兼容前缀 `/api/budget/v1` 下实现；
+原有运行时接口暂时保留。运行 OpenAPI 与目标契约分别维护。请求、响应和校验模型
+定义于 `app/budget/schemas.py`。
 
 ## 业务规则
 
@@ -15,6 +16,30 @@
 本文范围只包括往返交通和住宿；`total` 不包含餐饮、门票、购物和保险，前端应显示
 “交通与住宿合计”，避免当作所有旅行支出。
 
+## 已实现的兼容 API 扩展
+
+以下接口位于 `/api/budget/v1`，在旧接口完成协调迁移之前用于本地模块开发：
+
+| 方法及路径 | 用途 |
+| --- | --- |
+| `POST /api/budget/v1/{trip_id}/plan` | 保存成人、未成年人及交通/住宿/其他预算。 |
+| `GET /api/budget/v1/{trip_id}/plan` | 读取分类预算。 |
+| `POST /api/budget/v1/{trip_id}/expenses` | 添加收入或支出并关联日期、旅客姓名。 |
+| `GET /api/budget/v1/{trip_id}/expenses` | 读取账本。 |
+| `PATCH /api/budget/v1/{trip_id}/expenses/{expense_id}` | 编辑本行程账目的金额、说明、日期和旅客。 |
+| `DELETE /api/budget/v1/{trip_id}/expenses/{expense_id}` | 删除本行程账目。 |
+| `GET /api/budget/v1/{trip_id}/summary` | 汇总收入、支出、分类支出和剩余预算。 |
+
+分类预算可输入总额或成人均摊金额。两者的换算只计入成人；剩余预算可以为负值，
+用来表示超支。账目归属和修改权限仍以 trips 公共服务核验过的 trip 为界；旅客姓名
+只是账目标签，不建立独立账号。
+账目必须有交易日期；用户未提供时，服务使用请求接收时的 UTC 日期，并按交易日期
+从新到旧显示。模块3通过 `ItineraryExpenseInput` 也可以传入本地交通或活动的交易日期。
+
+目前没有交通票价、酒店或民宿提供器。未输入的价格以 unavailable 返回，不能用路线
+时长或示例票价替代。真实推荐选项与选择后自动记账需要在 `app.integrations` 接入
+相应提供器后完成。
+
 ## 所有权与访问控制
 
 - `/api/budget` 只管理预算估算；共享行程资料只由 `/api/trips` 提供。
@@ -23,7 +48,7 @@
 - 路由先通过 trips 公开服务检查归属。目标 POST 使用已发布的
   `app.trips.service.get_trip_snapshot_for_user(session, trip_id, user_id)` 获取包含已解析
   timezone 的统一输入快照。既有
-  `get_trip_for_user(session, trip_id, user_id)` 仍是当前示例运行入口。
+  历史读取和账本使用 `get_trip_for_user(session, trip_id, user_id)` 核验归属。
   行程不存在或不属于当前用户均返回 404 `{"detail":"Trip not found"}`。
 - 估算详情必须同时匹配已授权的 `trip_id` 和 `estimate_id`。不能通过遍历估算 ID
   读取其他行程或用户的快照。
@@ -35,14 +60,13 @@
 
 ## HTTP 接口全表
 
-下表为后续业务实现的目标行为，保留原 POST `/estimate` 和 GET `/{trip_id}` 入口。
-`BudgetEstimateSnapshot` 定义目标响应结构，预算模块完成持久化后接入。
-当前路由仍使用原有响应模型。
+下表描述 v1 契约路径的行为。当前持久化接口使用 `/api/budget/v1` 前缀，
+保留原 POST `/estimate` 和 GET `/{trip_id}` 的旧版响应模型。
 
 | 方法及路径 | 请求 | 成功响应 | 失败情形 |
 | --- | --- | --- | --- |
 | `GET /api/budget/ping` | 无，公开 | 200 `PingResponse` | 无业务数据查询 |
-| `POST /api/budget/estimate` | `EstimateSnapshotRequest` | 200 `BudgetEstimateSnapshot`，保存一条新估算 | 401、行程 404、输入 422 |
+| `POST /api/budget/estimate` | `EstimateSnapshotRequest` | 200 `BudgetEstimateSnapshot`，保存一条新估算 | 401、行程 404、币种冲突 409、输入 422 |
 | `GET /api/budget/{trip_id}` | 无 | 200 `BudgetEstimateSnapshot`，最新已保存估算 | 401、行程 404、尚无估算 404 |
 | `GET /api/budget/{trip_id}/estimates` | `limit`、`cursor` 查询参数 | 200 `BudgetEstimatePage`；无历史时 `items: []` | 401、行程 404、分页参数 422 |
 | `GET /api/budget/{trip_id}/estimates/{estimate_id}` | 无 | 200 `BudgetEstimateSnapshot`，指定历史估算 | 401、行程或估算 404、非法 ID 422 |
@@ -74,6 +98,7 @@ POST 即使只获得部分报价，也保存并返回可解释的部分结果，
 | `transport_price` | number 或 null，可省略，默认 null | 非负；用户输入的全部旅客往返交通总价，不再乘人数或方向数 |
 | `accommodation_price_per_night` | number 或 null，可省略，默认 null | 非负；每房每晚，币种为行程币种 |
 | `rooms` | integer，可省略，默认 1，不可空 | 大于等于 1；不从人数推算房间数，不假定所有旅客可共享一间 |
+| `expected_currency` | string（3 位大写字母）或 null，可省略，默认 null | 可选防过期校验字段；传入时须与当前行程币种一致，不一致返回 409；省略或 null 时沿用兼容行为，不写入 `BudgetInputSnapshot` |
 
 `transport_price` 和 `accommodation_price_per_night` 的 0 是明确输入的零费用，
 不能用真假值判断而丢弃。`null`/省略表示没有输入价格，需要提供器报价；不能表示免费。
@@ -282,6 +307,7 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 | 401 | 由现有认证依赖返回；不自创另一种登录协议 |
 | 404 | `{"detail":"Trip not found"}`，不存在或未授权的行程 |
 | 404 | `{"detail":"Budget estimate not found"}`，已授权行程无估算或指定估算不属于该行程 |
+| 409 | `{"detail":"Trip currency changed. Reload the trip before saving."}`，`expected_currency` 与当前行程币种不一致 |
 | 422 | FastAPI 验证错误结构 `{"detail":[{"loc":[...],"msg":"...","type":"..."}]}`；字段定位到 body/path/query |
 
 错误不暴露 API key、数据库表名或他人记录是否存在。没有外部报价不是 404；
@@ -289,10 +315,9 @@ location unavailable。酒店名称与坐标不足以构成完整位置时 locat
 
 ## 跨模块公开 Python 服务
 
-以下函数尚待实现。当前函数签名为
-`get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`，不支持历史存储。
-接入目标 schema 时，同名函数按下列签名切换输入和返回 DTO。
-估算写入和历史列表由预算模块内部实现。
+当前公开服务保留 `get_latest_estimate(session: Session, trip: TripRead) -> BudgetEstimate`
+供旧版调用者使用。v1 历史读取通过 `get_saved_estimate(session, trip, estimate_id=None)`
+实现，接收已授权的 TripRead 并返回 BudgetEstimateSnapshot。行程当前内容不会改写快照。
 
 ```python
 from sqlmodel import Session
@@ -313,11 +338,37 @@ def get_estimate(
 跨模块调用者可捕获并显示“尚未生成预算”，不得触发自动估算。
 异常没有携带另一行程/用户的资料。
 
-目标调用者必须首先通过 `get_trip_snapshot_for_user()` 获取属于当前用户的
-`TripInputSnapshot`，不能自行构造一个只含 ID 的对象绕过检查。返回值为 DTO，
+历史调用者必须首先通过 `get_trip_for_user()` 获取属于当前用户的
+`TripRead`，不能自行构造一个只含 ID 的对象绕过检查。返回值为 DTO，
 不返回 ORM 实例。传入的 trip
 用于授权范围，不用其当前预算/币种改写历史快照。无估算时抛具名异常，不能改为
 返回 None 或重新计算，从而让调用方遗漏“尚未生成”状态。
+
+## 当前本地推荐接口
+
+本地实现另提供独立的 `POST /api/budget/v1/recommendations/transport` 和
+`POST /api/budget/v1/recommendations/accommodation`。它们通过 `app.integrations`
+中的报价接口查询。当前没有配置机票、火车或住宿报价服务，因此返回空列表、
+`unavailable` 状态、`unconfigured` 来源和检索时间，不会生成示例价格。
+
+交通请求支持 `price_asc`、`price_desc`、`departure_earliest`、
+`departure_latest`、`return_earliest`、`return_latest`；住宿请求支持
+`price_asc`、`price_desc`、`rating_highest`、`rating_lowest`。旧值 `price`、
+`departure` 和 `rating` 为兼容别名。排序时没有对应值的选项排在最后。交通选项可提供
+去程 `departure_time` / `arrival_time` 和返程 `return_departure_time` /
+`return_arrival_time`；后两项无数据时返回 null 及 `unavailable` 状态。
+
+预算页的行程信息卡通过公共 `PATCH /api/trips/{trip_id}` 更新出发地、目的地和日期，
+用户输入出发日与行程天数后，返程日按含首尾日规则计算为
+`start_date + duration - 1 day`。预算模块直接创建行程时通过公共
+`POST /api/trips`，随后保存成人/未成年人数量和分类预算；旅行目标不在这里重复输入，
+只展示或保留共享行程里由现有流程提供的数据。
+
+Module 3 可调用 `app.budget.service.record_itinerary_expense(session, trip_id,
+user_id, data)` 记录本地交通、门票或活动费用。此公开函数会检查行程所有权，
+1000 字符为用户正文输入上限，系统来源前缀 `[Module 3] ` 在输入校验通过后添加，
+因此持久化与读取结果的 `description` 可以长于 1000 字符；编辑账目时若未修改备注，
+PATCH 请求可省略 `description`。调用方不得导入预算模块的 ORM 模型或直接操作预算表。
 
 ## 业务实现的验收场景
 
@@ -344,9 +395,11 @@ schema 校验测试位于 `backend/tests/budget/test_budget_snapshot_schemas.py`
 10. 通过 integrations 注入报价替身测试用户输入优先和失败路径，不访问真实网络；
     删除行程后读取结果为 404，不导入其他模块 models 或跨模块直接查表。
 
-## 与现有 Stub 的差异清单
+## 币种与迁移
 
-当前示例服务使用固定单程交通票价×人数×2、每晚住宿 150、默认 bus；GET 重新计算，
-结果不持久化。这些示例值不能用于正式报价。
-当前行为见 `../budget.md` 和运行 OpenAPI。目标 schema 与校验测试已提供；
-估算保存、历史读取和外部报价接入尚待实现。
+分类预算和账目保存写入时的行程币种。编辑账目保留原币种。
+`expected_currency` 是保存估算快照、创建账目和保存计划时的可选防过期字段，币种不一致返回 409；省略或传 `null` 的旧客户端保持原有行为，不受该币种变更检查保护。
+汇总只包含当前行程币种，`excluded_entry_count` 表示未纳入的记录数。
+预算币种不匹配或未知时，余额和推荐预算比较返回 unavailable。
+迁移 `0009_budget_currency` 对历史记录保留空币种，响应提供
+`currency_status: unavailable`。重新保存分类预算可确认当前币种，历史账目仍保留未知状态。

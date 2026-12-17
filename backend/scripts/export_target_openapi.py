@@ -19,9 +19,19 @@ OUTPUT_FILE = BACKEND_DIR / "contracts" / "v1" / "openapi.json"
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.budget.schemas import (  # noqa: E402
+    AccommodationRecommendationRequest,
+    AccommodationRecommendationsRead,
+    BudgetExpenseCreate,
+    BudgetExpenseRead,
+    BudgetExpenseUpdate,
     BudgetEstimatePage,
     BudgetEstimateSnapshot,
+    BudgetPlanInput,
+    BudgetPlanRead,
+    BudgetSummary,
     EstimateSnapshotRequest,
+    TransportationRecommendationRequest,
+    TransportationRecommendationsRead,
 )
 from app.core.schemas import ContractErrorResponse, ContractValidationError  # noqa: E402
 from app.datasources.schemas import (  # noqa: E402
@@ -319,10 +329,28 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "POST", "/api/destination/alternatives", "Save a comparable destination recommendation", AlternativeComparisonSnapshot, request_model=AlternativeComparisonRequest, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/destination/{trip_id}/analyses/{analysis_id}/alternatives", "List comparisons for one analysis", AlternativeComparisonPage, parameters=pagination_parameters())
 
-    add_operation(document, "POST", "/api/budget/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest)
+    add_operation(document, "POST", "/api/budget/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/budget/{trip_id}", "Read the latest saved estimate, or 404", BudgetEstimateSnapshot)
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates", "List saved budget estimates", BudgetEstimatePage, parameters=pagination_parameters())
     add_operation(document, "GET", "/api/budget/{trip_id}/estimates/{estimate_id}", "Read an immutable budget estimate", BudgetEstimateSnapshot)
+
+    add_operation(document, "POST", "/api/budget/v1/estimate", "Save a whole-party round-trip budget estimate", BudgetEstimateSnapshot, request_model=EstimateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}", "Read the latest saved budget estimate", BudgetEstimateSnapshot, errors=(401, 404), implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}/estimates", "List saved budget estimates", BudgetEstimatePage, parameters=pagination_parameters(), implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}/estimates/{estimate_id}", "Read an immutable budget estimate", BudgetEstimateSnapshot, implementation_status="implemented")
+
+    add_operation(document, "POST", "/api/budget/v1/{trip_id}/plan", "Save three independent category budgets", BudgetPlanRead, request_model=BudgetPlanInput, implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}/plan", "Read category budgets", BudgetPlanRead, errors=(401, 404), implementation_status="implemented")
+    add_operation(document, "POST", "/api/budget/v1/{trip_id}/expenses", "Add an income or expense", BudgetExpenseRead, request_model=BudgetExpenseCreate, status_code=201, implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}/expenses", "List a trip's ledger rows", errors=(401, 404), implementation_status="implemented")
+    document["paths"]["/api/budget/v1/{trip_id}/expenses"]["get"]["responses"]["200"]["content"] = {
+        "application/json": {"schema": {"type": "array", "items": model_reference(BudgetExpenseRead, document["components"]["schemas"])}}
+    }
+    add_operation(document, "PATCH", "/api/budget/v1/{trip_id}/expenses/{expense_id}", "Edit a trip ledger row", BudgetExpenseRead, request_model=BudgetExpenseUpdate, implementation_status="implemented")
+    add_operation(document, "DELETE", "/api/budget/v1/{trip_id}/expenses/{expense_id}", "Delete a trip ledger row", status_code=204, implementation_status="implemented")
+    add_operation(document, "GET", "/api/budget/v1/{trip_id}/summary", "Summarize ledger totals and remaining budgets", BudgetSummary, errors=(401, 404), implementation_status="implemented")
+    add_operation(document, "POST", "/api/budget/v1/recommendations/transport", "Search flight/train fares independently", TransportationRecommendationsRead, request_model=TransportationRecommendationRequest, implementation_status="implemented")
+    add_operation(document, "POST", "/api/budget/v1/recommendations/accommodation", "Search hotel/homestay listings independently", AccommodationRecommendationsRead, request_model=AccommodationRecommendationRequest, implementation_status="implemented")
 
     add_operation(document, "GET", "/api/itinerary/attractions", "List catalog attractions for an owned trip", AttractionPage, parameters=[query_parameter("trip_id", {"type": "integer", "minimum": 1}, required=True)] + pagination_parameters(), implementation_status="implemented")
     add_operation(document, "POST", "/api/itinerary/generate", "Save a new itinerary version, preserving locked items", ItinerarySnapshot, request_model=GenerateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")

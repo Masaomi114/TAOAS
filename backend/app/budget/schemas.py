@@ -5,7 +5,7 @@ Changing or removing a field is a breaking change and needs team approval;
 adding an optional field is allowed (see AGENTS.md rule 4).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, FiniteFloat
@@ -203,6 +203,7 @@ class EstimateSnapshotRequest(_BudgetContractModel):
         default=None, description="Price per room per night in trip currency."
     )
     rooms: int = Field(default=1, ge=1)
+    expected_currency: CurrencyCode | None = None
 
     @model_validator(mode="after")
     def require_transport_choice(self) -> Self:
@@ -393,4 +394,323 @@ class BudgetEstimatePage(_BudgetContractModel):
         """A continuation cursor is present exactly when more items exist."""
         if self.has_more != (self.next_cursor is not None):
             raise ValueError("has_more must agree with next_cursor")
+        return self
+
+
+class BudgetCategoryInput(_BudgetContractModel):
+    """Accept either the total or adult per-person value for one category."""
+
+    total_budget: FiniteFloat | None = Field(default=None, ge=0)
+    per_person_budget: FiniteFloat | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def require_one_value(self) -> Self:
+        """Require a value to calculate both category budget displays."""
+        if self.total_budget is None and self.per_person_budget is None:
+            raise ValueError("enter a total or per-person budget")
+        if self.total_budget is not None and self.per_person_budget is not None:
+            raise ValueError("enter either a total or per-person budget, not both")
+        return self
+
+
+class BudgetPlanInput(_BudgetContractModel):
+    """Configure category budgets and the adult/minor traveller counts."""
+
+    adults: int = Field(ge=1)
+    minors: int = Field(default=0, ge=0)
+    travel: BudgetCategoryInput
+    accommodation: BudgetCategoryInput
+    other: BudgetCategoryInput
+    expected_currency: CurrencyCode | None = None
+
+
+class BudgetCategoryRead(_BudgetContractModel):
+    """Show both budget entry values for one category."""
+
+    total_budget: NonNegativeMoney
+    per_person_budget: NonNegativeMoney
+
+
+class BudgetPlanRead(_BudgetContractModel):
+    """Return the saved category budgets for a trip."""
+
+    trip_id: PositiveId
+    adults: int = Field(ge=1)
+    minors: int = Field(ge=0)
+    travel: BudgetCategoryRead
+    accommodation: BudgetCategoryRead
+    other: BudgetCategoryRead
+    updated_at: UtcDatetime
+    currency: str | None = None
+    currency_status: DataStatus = "unavailable"
+
+
+ExpenseKind = Literal["income", "expense"]
+ExpenseCategory = Literal["travel", "accommodation", "other"]
+
+
+class BudgetExpenseCreate(_BudgetContractModel):
+    """Create an income or expense and optionally assign it to a traveller."""
+
+    kind: ExpenseKind
+    category: ExpenseCategory
+    amount: NonNegativeMoney
+    expense_date: date | None = None
+    description: str = Field(min_length=1, max_length=1000)
+    traveller_name: str | None = Field(default=None, max_length=200)
+    expected_currency: CurrencyCode | None = None
+
+    @model_validator(mode="after")
+    def reject_blank_description(self) -> Self:
+        """Require a useful ledger label after whitespace is trimmed."""
+        if not self.description.strip():
+            raise ValueError("description cannot be blank")
+        return self
+
+
+class ItineraryExpenseInput(_BudgetContractModel):
+    """Expense data Module 3 can submit through the budget public service."""
+
+    category: ExpenseCategory
+    amount: NonNegativeMoney
+    expense_date: date | None = None
+    description: str = Field(min_length=1, max_length=1000)
+    traveller_name: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def reject_blank_description(self) -> Self:
+        """Reject blank labels before creating a linked ledger entry."""
+        if not self.description.strip():
+            raise ValueError("description cannot be blank")
+        return self
+
+
+class BudgetExpenseUpdate(_BudgetContractModel):
+    """Change supplied fields on an existing ledger row."""
+
+    kind: ExpenseKind | None = None
+    category: ExpenseCategory | None = None
+    amount: NonNegativeMoney | None = None
+    expense_date: date | None = None
+    description: str | None = Field(default=None, min_length=1, max_length=1000)
+    traveller_name: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def reject_empty_patch(self) -> Self:
+        """Require at least one supplied field and disallow null for required values."""
+        if not self.model_fields_set:
+            raise ValueError("at least one field is required")
+        for field_name in self.model_fields_set:
+            if field_name != "traveller_name" and getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} cannot be null")
+        if self.description is not None and not self.description.strip():
+            raise ValueError("description cannot be blank")
+        return self
+
+
+class BudgetExpenseRead(_BudgetContractModel):
+    """A complete income or expense row."""
+
+    expense_id: PositiveId
+    trip_id: PositiveId
+    kind: ExpenseKind
+    category: ExpenseCategory
+    amount: NonNegativeMoney
+    expense_date: date | None = None
+    description: str
+    traveller_name: str | None
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+    currency: str | None = None
+    currency_status: DataStatus = "unavailable"
+
+
+class BudgetRemaining(_BudgetContractModel):
+    """Remaining category budget with an explicit unavailable state."""
+
+    amount: FiniteFloat | None
+    amount_status: DataStatus
+
+    @model_validator(mode="after")
+    def check_status(self) -> Self:
+        """Keep the value and its status consistent."""
+        _check_value_status(self.amount, self.amount_status, "amount")
+        return self
+
+
+class BudgetSummary(_BudgetContractModel):
+    """Basic ledger totals with remaining amounts for each configured category."""
+
+    trip_id: PositiveId
+    currency: str
+    total_income: NonNegativeMoney
+    total_expenses: NonNegativeMoney
+    travel_expenses: NonNegativeMoney
+    accommodation_expenses: NonNegativeMoney
+    other_expenses: NonNegativeMoney
+    travel_remaining: BudgetRemaining
+    accommodation_remaining: BudgetRemaining
+    other_remaining: BudgetRemaining
+    excluded_entry_count: int = 0
+
+
+RecommendationTransportMode = Literal["flight", "train"]
+AccommodationKind = Literal["hotel", "homestay"]
+RecommendationSort = Literal[
+    "price", "price_asc", "price_desc", "rating", "rating_highest", "rating_lowest"
+]
+TransportationSort = Literal[
+    "price",
+    "price_asc",
+    "price_desc",
+    "departure",
+    "departure_earliest",
+    "departure_latest",
+    "return_earliest",
+    "return_latest",
+]
+
+
+class TransportationRecommendationRequest(_BudgetContractModel):
+    """Select which supported methods to search between trip endpoints."""
+
+    trip_id: PositiveId
+    methods: list[RecommendationTransportMode] = Field(min_length=1)
+    sort_by: TransportationSort = "price_asc"
+
+
+class AccommodationRecommendationRequest(_BudgetContractModel):
+    """Request locally bookable accommodation without choosing stay dates."""
+
+    trip_id: PositiveId
+    sort_by: RecommendationSort = "price_asc"
+
+
+class TransportationOptionRead(_BudgetContractModel):
+    """A sourced flight or train quote and its explicit optional values."""
+
+    option_id: str = Field(min_length=1)
+    method: RecommendationTransportMode
+    departure_date: date
+    return_date: date
+    departure_location: str = Field(min_length=1)
+    arrival_location: str = Field(min_length=1)
+    departure_time: datetime | None
+    departure_time_status: DataStatus
+    arrival_time: datetime | None
+    arrival_time_status: DataStatus
+    return_departure_time: UtcDatetime | None = None
+    return_departure_time_status: DataStatus = "unavailable"
+    return_arrival_time: UtcDatetime | None = None
+    return_arrival_time_status: DataStatus = "unavailable"
+    service_number: str | None
+    service_number_status: DataStatus
+    estimated_price: NonNegativeMoney | None
+    estimated_price_status: DataStatus
+    currency: CurrencyCode
+    is_estimate: Literal[True]
+    source: str = Field(min_length=1)
+    retrieved_at: UtcDatetime
+    booking_url: str | None
+    booking_url_status: DataStatus
+    within_budget: bool | None
+    within_budget_status: DataStatus
+
+    @model_validator(mode="after")
+    def check_optional_values(self) -> Self:
+        """Keep missing schedule, fare and comparison values explicit."""
+        for field_name in (
+            "departure_time", "arrival_time", "return_departure_time", "return_arrival_time",
+            "service_number", "estimated_price",
+            "booking_url", "within_budget",
+        ):
+            _check_value_status(
+                getattr(self, field_name), getattr(self, f"{field_name}_status"), field_name
+            )
+        _check_money_precision(self.estimated_price, "estimated_price")
+        return self
+
+
+class AccommodationOptionRead(_BudgetContractModel):
+    """A sourced hotel or homestay listing, without an assigned stay duration."""
+
+    option_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    kind: AccommodationKind
+    location: str | None
+    location_status: DataStatus
+    estimated_price: NonNegativeMoney | None
+    estimated_price_status: DataStatus
+    price_basis: Literal["per_night", "per_room_night", "per_stay"] | None
+    price_basis_status: DataStatus
+    currency: CurrencyCode
+    rating: FiniteFloat | None
+    rating_status: DataStatus
+    is_estimate: Literal[True]
+    source: str = Field(min_length=1)
+    retrieved_at: UtcDatetime
+    booking_url: str | None
+    booking_url_status: DataStatus
+    within_budget: bool | None
+    within_budget_status: DataStatus
+
+    @model_validator(mode="after")
+    def check_optional_values(self) -> Self:
+        """Keep location, price, rating and budget comparison availability explicit."""
+        for field_name in (
+            "location", "estimated_price", "price_basis", "rating", "booking_url", "within_budget"
+        ):
+            _check_value_status(
+                getattr(self, field_name), getattr(self, f"{field_name}_status"), field_name
+            )
+        _check_money_precision(self.estimated_price, "estimated_price")
+        return self
+
+
+class TransportationRecommendationsRead(_BudgetContractModel):
+    """Independent flight/train results, provenance and travel-budget comparison."""
+
+    trip_id: PositiveId
+    methods: list[RecommendationTransportMode]
+    status: DataStatus
+    items: list[TransportationOptionRead]
+    source: str = Field(min_length=1)
+    retrieved_at: UtcDatetime
+    reason: str | None
+    budget: NonNegativeMoney | None
+    budget_status: DataStatus
+    currency: CurrencyCode
+
+    @model_validator(mode="after")
+    def check_budget_status(self) -> Self:
+        """Report a missing travel budget as unavailable."""
+        _check_value_status(self.budget, self.budget_status, "budget")
+        if self.status == "available" and not self.items and self.reason is None:
+            raise ValueError("empty available results need an explanation")
+        if self.status == "unavailable" and self.items:
+            raise ValueError("unavailable transportation data cannot contain options")
+        return self
+
+
+class AccommodationRecommendationsRead(_BudgetContractModel):
+    """Independent hotel/homestay results and their accommodation-budget comparison."""
+
+    trip_id: PositiveId
+    status: DataStatus
+    items: list[AccommodationOptionRead]
+    source: str = Field(min_length=1)
+    retrieved_at: UtcDatetime
+    reason: str | None
+    budget: NonNegativeMoney | None
+    budget_status: DataStatus
+    currency: CurrencyCode
+
+    @model_validator(mode="after")
+    def check_budget_status(self) -> Self:
+        """Report a missing accommodation budget as unavailable."""
+        _check_value_status(self.budget, self.budget_status, "budget")
+        if self.status == "available" and not self.items and self.reason is None:
+            raise ValueError("empty available results need an explanation")
+        if self.status == "unavailable" and self.items:
+            raise ValueError("unavailable accommodation data cannot contain options")
         return self

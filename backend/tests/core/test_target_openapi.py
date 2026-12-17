@@ -75,6 +75,13 @@ def test_target_errors_and_no_content_responses_are_explicit() -> None:
     assert "401" in paths["/api/users/me"]["get"]["responses"]
     assert {"400", "403", "404", "422"} <= paths["/api/datasources/{service_name}"]["patch"]["responses"].keys()
     assert "409" in paths["/api/itinerary/generate"]["post"]["responses"]
+    assert "409" in paths["/api/budget/estimate"]["post"]["responses"]
+    assert "409" in paths["/api/budget/v1/estimate"]["post"]["responses"]
+    for spec in (app.openapi(), document):
+        request_schema = spec["components"]["schemas"]["EstimateSnapshotRequest"]
+        assert "expected_currency" in request_schema["properties"]
+        assert request_schema["required"] == ["trip_id"]
+    assert "409" in app.openapi()["paths"]["/api/budget/v1/estimate"]["post"]["responses"]
     upload_errors = paths["/api/journal/entries/{entry_id}/photos"]["post"]["responses"]
     assert {"413", "415", "503"} <= upload_errors.keys()
     for path in paths.values():

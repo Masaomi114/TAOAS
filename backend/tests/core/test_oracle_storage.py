@@ -74,10 +74,12 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.upgrade(config, "head", sql=True)
     sql = config.output_buffer.getvalue()
-    # user_account, trip_plan, datasource_setting, two journal tables and the four itin_ tables.
-    assert sql.count("CREATE SEQUENCE") == 9
+    # The existing nine sequences plus the three budget tables.
+    assert sql.count("CREATE SEQUENCE") == 12
     assert "CREATE SEQUENCE journal_book_seq" in sql
     assert "CREATE SEQUENCE journal_entry_seq" in sql
+    for name in ("budget_estimate", "budget_plan", "budget_expense"):
+        assert f"CREATE SEQUENCE {name}_seq" in sql
     assert "START WITH 2" in sql
     assert "NCLOB" in sql and "TIMESTAMP" in sql and "BINARY_DOUBLE" in sql
     assert "IDENTITY" not in sql
@@ -86,6 +88,9 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     assert "last_test_ok INTEGER" in sql
     assert "CREATE TABLE datasource_setting" in sql
     assert "CREATE TABLE itin_version_item" in sql
+    assert "expense_date DATE NOT NULL" in sql
+    assert "ALTER TABLE budget_plan ADD" in sql and "ALTER TABLE budget_expense ADD" in sql
+    assert "currency VARCHAR2(3" in sql
     assert "ON DELETE CASCADE" in sql
 
 
@@ -98,6 +103,7 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     command.downgrade(config, "head:base", sql=True)
     sql = config.output_buffer.getvalue()
     tables = (
+        "budget_expense", "budget_plan", "budget_estimate",
         "itin_version_item", "itin_version", "itin_activity", "itin_itinerary",
         "journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account",
     )
@@ -105,6 +111,8 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
         assert f"DROP TABLE {table} PURGE" in sql
         assert f"DROP SEQUENCE {table}_seq" in sql
     assert "PURGE RECYCLEBIN" not in sql
+    assert "ALTER TABLE budget_plan DROP COLUMN currency" in sql
+    assert "ALTER TABLE budget_expense DROP COLUMN currency" in sql
 
 
 def test_client_initialized_before_dbapi_connect(monkeypatch: pytest.MonkeyPatch) -> None:

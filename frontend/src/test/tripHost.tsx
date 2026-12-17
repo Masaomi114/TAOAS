@@ -115,9 +115,10 @@ function TripHostFrame({ trips, budget }: { trips: TripRead[]; budget?: TestBudg
 }
 
 function TripHostState({ trip, budget }: { trip: TripRead; budget?: TestBudgetStart }) {
+  const [currentTrip, setCurrentTrip] = useState(trip)
   const [initial] = useState(() => (budget ? testBudgetState(TEST_USER.id, trip, budget) : undefined))
-  const state = useTripBudgetState(TEST_USER.id, trip, initial)
-  const context: TripOutletContext = { trip, budget: state }
+  const state = useTripBudgetState(TEST_USER.id, currentTrip, initial)
+  const context: TripOutletContext = { trip: currentTrip, budget: state, updateTrip: setCurrentTrip }
   return <Outlet context={context} />
 }
 

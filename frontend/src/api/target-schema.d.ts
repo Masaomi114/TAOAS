@@ -516,6 +516,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/v1/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a whole-party round-trip budget estimate */
+        post: operations["post_api_budget_v1_estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the latest saved budget estimate */
+        get: operations["get_api_budget_v1_trip_id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List saved budget estimates */
+        get: operations["get_api_budget_v1_trip_id_estimates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates/{estimate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an immutable budget estimate */
+        get: operations["get_api_budget_v1_trip_id_estimates_estimate_id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read category budgets */
+        get: operations["get_api_budget_v1_trip_id_plan"];
+        put?: never;
+        /** Save three independent category budgets */
+        post: operations["post_api_budget_v1_trip_id_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a trip's ledger rows */
+        get: operations["get_api_budget_v1_trip_id_expenses"];
+        put?: never;
+        /** Add an income or expense */
+        post: operations["post_api_budget_v1_trip_id_expenses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a trip ledger row */
+        delete: operations["delete_api_budget_v1_trip_id_expenses_expense_id"];
+        options?: never;
+        head?: never;
+        /** Edit a trip ledger row */
+        patch: operations["patch_api_budget_v1_trip_id_expenses_expense_id"];
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarize ledger totals and remaining budgets */
+        get: operations["get_api_budget_v1_trip_id_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/recommendations/transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search flight/train fares independently */
+        post: operations["post_api_budget_v1_recommendations_transport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/recommendations/accommodation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search hotel/homestay listings independently */
+        post: operations["post_api_budget_v1_recommendations_accommodation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/attractions": {
         parameters: {
             query?: never;
@@ -829,6 +1002,124 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccommodationOptionRead
+         * @description A sourced hotel or homestay listing, without an assigned stay duration.
+         */
+        AccommodationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hotel" | "homestay";
+            /** Location */
+            location: string | null;
+            /**
+             * Location Status
+             * @enum {string}
+             */
+            location_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Price Basis */
+            price_basis: ("per_night" | "per_room_night" | "per_stay") | null;
+            /**
+             * Price Basis Status
+             * @enum {string}
+             */
+            price_basis_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /** Rating */
+            rating: number | null;
+            /**
+             * Rating Status
+             * @enum {string}
+             */
+            rating_status: "available" | "unavailable";
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * AccommodationRecommendationRequest
+         * @description Request locally bookable accommodation without choosing stay dates.
+         */
+        AccommodationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "rating" | "rating_highest" | "rating_lowest";
+        };
+        /**
+         * AccommodationRecommendationsRead
+         * @description Independent hotel/homestay results and their accommodation-budget comparison.
+         */
+        AccommodationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["AccommodationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+        };
         /**
          * AlternativeComparisonPage
          * @description A cursor page of saved comparisons belonging to one saved analysis.
@@ -1170,6 +1461,32 @@ export interface components {
             location_status: "available" | "unavailable";
         };
         /**
+         * BudgetCategoryInput
+         * @description Accept either the total or adult per-person value for one category.
+         */
+        BudgetCategoryInput: {
+            /**
+             * Total Budget
+             * @default null
+             */
+            total_budget: number | null;
+            /**
+             * Per Person Budget
+             * @default null
+             */
+            per_person_budget: number | null;
+        };
+        /**
+         * BudgetCategoryRead
+         * @description Show both budget entry values for one category.
+         */
+        BudgetCategoryRead: {
+            /** Total Budget */
+            total_budget: number;
+            /** Per Person Budget */
+            per_person_budget: number;
+        };
+        /**
          * BudgetEstimatePage
          * @description Cursor page of saved estimates, with the cursor bound to a frozen upper bound.
          */
@@ -1229,6 +1546,129 @@ export interface components {
             calculation_version: string;
         };
         /**
+         * BudgetExpenseCreate
+         * @description Create an income or expense and optionally assign it to a traveller.
+         */
+        BudgetExpenseCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /**
+             * Expense Date
+             * @default null
+             */
+            expense_date: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Traveller Name
+             * @default null
+             */
+            traveller_name: string | null;
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
+        };
+        /**
+         * BudgetExpenseRead
+         * @description A complete income or expense row.
+         */
+        BudgetExpenseRead: {
+            /** Expense Id */
+            expense_id: number;
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /**
+             * Expense Date
+             * @default null
+             */
+            expense_date: string | null;
+            /** Description */
+            description: string;
+            /** Traveller Name */
+            traveller_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Currency
+             * @default null
+             */
+            currency: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetExpenseUpdate
+         * @description Change supplied fields on an existing ledger row.
+         */
+        BudgetExpenseUpdate: {
+            /**
+             * Kind
+             * @default null
+             */
+            kind: ("income" | "expense") | null;
+            /**
+             * Category
+             * @default null
+             */
+            category: ("travel" | "accommodation" | "other") | null;
+            /**
+             * Amount
+             * @default null
+             */
+            amount: number | null;
+            /**
+             * Expense Date
+             * @default null
+             */
+            expense_date: string | null;
+            /**
+             * Description
+             * @default null
+             */
+            description: string | null;
+            /**
+             * Traveller Name
+             * @default null
+             */
+            traveller_name: string | null;
+        };
+        /**
          * BudgetInputSnapshot
          * @description Keep the authorized trip and user inputs used for this historical result.
          */
@@ -1242,6 +1682,99 @@ export interface components {
             accommodation_price_per_night: number | null;
             /** Rooms */
             rooms: number;
+        };
+        /**
+         * BudgetPlanInput
+         * @description Configure category budgets and the adult/minor traveller counts.
+         */
+        BudgetPlanInput: {
+            /** Adults */
+            adults: number;
+            /**
+             * Minors
+             * @default 0
+             */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryInput"];
+            accommodation: components["schemas"]["BudgetCategoryInput"];
+            other: components["schemas"]["BudgetCategoryInput"];
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
+        };
+        /**
+         * BudgetPlanRead
+         * @description Return the saved category budgets for a trip.
+         */
+        BudgetPlanRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Adults */
+            adults: number;
+            /** Minors */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryRead"];
+            accommodation: components["schemas"]["BudgetCategoryRead"];
+            other: components["schemas"]["BudgetCategoryRead"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Currency
+             * @default null
+             */
+            currency: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetRemaining
+         * @description Remaining category budget with an explicit unavailable state.
+         */
+        BudgetRemaining: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetSummary
+         * @description Basic ledger totals with remaining amounts for each configured category.
+         */
+        BudgetSummary: {
+            /** Trip Id */
+            trip_id: number;
+            /** Currency */
+            currency: string;
+            /** Total Income */
+            total_income: number;
+            /** Total Expenses */
+            total_expenses: number;
+            /** Travel Expenses */
+            travel_expenses: number;
+            /** Accommodation Expenses */
+            accommodation_expenses: number;
+            /** Other Expenses */
+            other_expenses: number;
+            travel_remaining: components["schemas"]["BudgetRemaining"];
+            accommodation_remaining: components["schemas"]["BudgetRemaining"];
+            other_remaining: components["schemas"]["BudgetRemaining"];
+            /**
+             * Excluded Entry Count
+             * @default 0
+             */
+            excluded_entry_count: number;
         };
         /**
          * BudgetTransportSnapshot
@@ -1747,6 +2280,11 @@ export interface components {
              * @default 1
              */
             rooms: number;
+            /**
+             * Expected Currency
+             * @default null
+             */
+            expected_currency: string | null;
         };
         /**
          * FactorCatalog
@@ -2431,6 +2969,162 @@ export interface components {
              *     ]
              */
             matched_keywords: string[];
+        };
+        /**
+         * TransportationOptionRead
+         * @description A sourced flight or train quote and its explicit optional values.
+         */
+        TransportationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "flight" | "train";
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /**
+             * Return Date
+             * Format: date
+             */
+            return_date: string;
+            /** Departure Location */
+            departure_location: string;
+            /** Arrival Location */
+            arrival_location: string;
+            /** Departure Time */
+            departure_time: string | null;
+            /**
+             * Departure Time Status
+             * @enum {string}
+             */
+            departure_time_status: "available" | "unavailable";
+            /** Arrival Time */
+            arrival_time: string | null;
+            /**
+             * Arrival Time Status
+             * @enum {string}
+             */
+            arrival_time_status: "available" | "unavailable";
+            /**
+             * Return Departure Time
+             * @default null
+             */
+            return_departure_time: string | null;
+            /**
+             * Return Departure Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_departure_time_status: "available" | "unavailable";
+            /**
+             * Return Arrival Time
+             * @default null
+             */
+            return_arrival_time: string | null;
+            /**
+             * Return Arrival Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_arrival_time_status: "available" | "unavailable";
+            /** Service Number */
+            service_number: string | null;
+            /**
+             * Service Number Status
+             * @enum {string}
+             */
+            service_number_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * TransportationRecommendationRequest
+         * @description Select which supported methods to search between trip endpoints.
+         */
+        TransportationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "departure" | "departure_earliest" | "departure_latest" | "return_earliest" | "return_latest";
+        };
+        /**
+         * TransportationRecommendationsRead
+         * @description Independent flight/train results, provenance and travel-budget comparison.
+         */
+        TransportationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["TransportationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
         };
         /**
          * TripContractCreate
@@ -3942,6 +4636,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContractErrorResponse"];
                 };
             };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
             /** @description See the module contract for HTTP 422 */
             422: {
                 headers: {
@@ -4073,6 +4776,638 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_budget_v1_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id_estimates: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimatePage"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id_estimates_estimate_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                estimate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+        };
+    };
+    post_api_budget_v1_trip_id_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id_expenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"][];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+        };
+    };
+    post_api_budget_v1_trip_id_expenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_budget_v1_trip_id_expenses_expense_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    patch_api_budget_v1_trip_id_expenses_expense_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_budget_v1_trip_id_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetSummary"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+        };
+    };
+    post_api_budget_v1_recommendations_transport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportationRecommendationsRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_budget_v1_recommendations_accommodation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccommodationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccommodationRecommendationsRead"];
                 };
             };
             /** @description See the module contract for HTTP 401 */

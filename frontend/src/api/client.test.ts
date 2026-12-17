@@ -96,6 +96,13 @@ describe('api client: errors', () => {
     expect(error.message).toContain('end_date must not be before start_date')
   })
 
+  it('preserves a specific 422 detail for unsupported destinations', async () => {
+    mockFetchResponse(422, { detail: 'Destination is not supported' })
+    const error = await catchApiError(apiPost('/api/budget/v1/estimate', {}))
+    expect(error.kind).toBe('validation')
+    expect(error.message).toBe('Destination is not supported')
+  })
+
   it('explains a network error', async () => {
     vi.stubGlobal(
       'fetch',
