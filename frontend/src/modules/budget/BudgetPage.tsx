@@ -118,7 +118,7 @@ function CostSnapshotForm({
       {conflict && <Button variant="outlined" loading={reloadingTrip} onClick={() => void onReloadTrip()}>Reload trip</Button>}
     </div>
     {saveError && <p className={styles.error} role="alert">{saveError}</p>}
-    {conflict && <p className={styles.notice} role="status">Reloading the trip will discard unsaved price inputs so you can enter amounts in the updated currency.</p>}
+    {conflict && <p className={styles.notice} role="status">Reloading will discard unsaved prices. If the currency changes, unsaved category budgets and ledger drafts will also be cleared.</p>}
     {reloadError && <p className={styles.error} role="alert">{reloadError}</p>}
   </section>
 }
@@ -128,11 +128,17 @@ export function BudgetPage() {
   const trip = useCurrentTrip()
   const updateTrip = useUpdateCurrentTrip()
   const query = useApi('budget-v1-' + trip.id, () => apiGet<Estimate>(`/api/budget/v1/${trip.id}`))
+  const tripScope = `${trip.id}:${trip.currency}`
   const [saved, setSaved] = useState<Estimate>()
   const [generation, setGeneration] = useState(0)
   const [reloadVersion, setReloadVersion] = useState(0)
-  const [reloadingTrip, setReloadingTrip] = useState(false)
-  const [reloadError, setReloadError] = useState('')
+  const [reloadingScope, setReloadingScope] = useState<string>()
+  const [reloadErrorState, setReloadErrorState] = useState<{ scope: string; message: string }>()
+  const reloadingTrip = reloadingScope === tripScope
+  const reloadError = reloadErrorState?.scope === tripScope ? reloadErrorState.message : ''
+  const reloadRequestRef = useRef(0)
+  const reloadingRef = useRef(false)
+  const mountedRef = useRef(true)
   const [tab, setTab] = useState<Tab>('recommendations')
   const estimate = saved?.trip_id === trip.id ? saved : query.data
   const original = estimate?.input_snapshot.trip
@@ -140,21 +146,41 @@ export function BudgetPage() {
     original.start_date !== trip.start_date || original.end_date !== trip.end_date ||
     original.travellers !== trip.travellers || original.budget !== trip.budget || original.currency !== trip.currency)
 
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      reloadRequestRef.current += 1
+      reloadingRef.current = false
+    }
+  }, [tripScope])
+
   async function reloadTripAfterConflict() {
-    if (reloadingTrip) return
-    setReloadingTrip(true)
-    setReloadError('')
+    if (reloadingRef.current) return
+    reloadingRef.current = true
+    const requestId = ++reloadRequestRef.current
+    const requestScope = tripScope
+    setReloadingScope(requestScope)
+    setReloadErrorState(undefined)
     try {
       const latestTrip = await apiGet<TripRead>(`/api/trips/${trip.id}`)
+      if (!mountedRef.current || requestId !== reloadRequestRef.current) return
       updateTrip(latestTrip)
       setSaved(undefined)
       query.reload()
       window.dispatchEvent(new Event('budget-ledger-updated'))
       setReloadVersion((value) => value + 1)
     } catch (error) {
-      setReloadError(error instanceof Error ? error.message : 'Could not reload the trip.')
+      if (!mountedRef.current || requestId !== reloadRequestRef.current) return
+      setReloadErrorState({
+        scope: requestScope,
+        message: error instanceof Error ? error.message : 'Could not reload the trip.',
+      })
     } finally {
-      setReloadingTrip(false)
+      if (mountedRef.current && requestId === reloadRequestRef.current) {
+        reloadingRef.current = false
+        setReloadingScope(undefined)
+      }
     }
   }
 
@@ -228,7 +254,10 @@ export function BudgetPage() {
       <BudgetRecommendations generationKey={generation} tripInfo={trip} />
     </div>
     <div id="ledger-panel" role="tabpanel" aria-labelledby="ledger-tab" hidden={tab !== 'ledger'} className={styles.panel}>
-      <BudgetLedgerPanel key={trip.id} onBudgetPlanSaved={() => setGeneration((value) => value + 1)} />
+      <BudgetLedgerPanel
+        key={`${trip.id}:${trip.currency}`}
+        onBudgetPlanSaved={() => setGeneration((value) => value + 1)}
+      />
     </div>
   </section>
 }

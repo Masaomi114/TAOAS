@@ -43,9 +43,27 @@ function planDraft(plan: Plan | undefined): Record<Category, BudgetDraftValue> {
 /** Category budgets and the currency-aware, editable trip ledger. */
 export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: () => void }) {
   const trip = useCurrentTrip()
-  const planQuery = useApi('budget-plan-' + trip.id, () => apiGet<Plan>(`/api/budget/v1/${trip.id}/plan`))
-  const expensesQuery = useApi('budget-expenses-' + trip.id, () => apiGet<Expense[]>(`/api/budget/v1/${trip.id}/expenses`))
-  const summaryQuery = useApi('budget-summary-' + trip.id, () => apiGet<Summary>(`/api/budget/v1/${trip.id}/summary`))
+  return <BudgetLedgerPanelContent key={`${trip.id}:${trip.currency}`} trip={trip} onBudgetPlanSaved={onBudgetPlanSaved} />
+}
+
+function BudgetLedgerPanelContent({
+  trip,
+  onBudgetPlanSaved,
+}: {
+  trip: ReturnType<typeof useCurrentTrip>
+  onBudgetPlanSaved?: () => void
+}) {
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const planQuery = useApi(`budget-plan-${trip.id}-${trip.currency}`, () => apiGet<Plan>(`/api/budget/v1/${trip.id}/plan`))
+  const expensesQuery = useApi(`budget-expenses-${trip.id}-${trip.currency}`, () => apiGet<Expense[]>(`/api/budget/v1/${trip.id}/expenses`))
+  const summaryQuery = useApi(`budget-summary-${trip.id}-${trip.currency}`, () => apiGet<Summary>(`/api/budget/v1/${trip.id}/summary`))
   const { reload: reloadExpenses } = expensesQuery
   const { reload: reloadSummary } = summaryQuery
   useEffect(() => {
@@ -56,9 +74,10 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
 
   const [savedPlan, setSavedPlan] = useState<Plan>()
   const plan = savedPlan ?? planQuery.data
+  const sameCurrencyPlan = plan?.currency === trip.currency ? plan : undefined
   const [mode, setMode] = useState<BudgetMode>('total')
   const [draft, setDraft] = useState<Record<Category, BudgetDraftValue>>()
-  const values = draft ?? planDraft(plan)
+  const values = draft ?? planDraft(sameCurrencyPlan)
   const [adultDraft, setAdultDraft] = useState<string>()
   const [minorDraft, setMinorDraft] = useState<string>()
   const adults = adultDraft ?? String(plan?.adults ?? trip.travellers)
@@ -92,6 +111,10 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
   }, [editing, expensesQuery.data])
 
   async function savePlan() {
+    if (plan && plan.currency !== trip.currency && !replaceCurrency) {
+      setPlanError(`Confirm replacement in ${trip.currency} before saving.`)
+      return
+    }
     const adultCount = Number(adults)
     const minorCount = Number(minors)
     if (!adults || !minors || !Number.isInteger(adultCount) || adultCount < 1 || !Number.isInteger(minorCount) || minorCount < 0) {
@@ -108,14 +131,21 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
     const body: PlanInput = { adults: adultCount, minors: minorCount, travel: input('travel'), accommodation: input('accommodation'), other: input('other'), expected_currency: trip.currency }
     setSavingPlan(true); setPlanError(''); setPlanMessage('')
     try {
-      setSavedPlan(await apiPost<Plan, PlanInput>(`/api/budget/v1/${trip.id}/plan`, body))
+      const saved = await apiPost<Plan, PlanInput>(`/api/budget/v1/${trip.id}/plan`, body)
+      if (!mountedRef.current) return
+      setSavedPlan(saved)
       setDraft(undefined); setAdultDraft(undefined); setMinorDraft(undefined); setMode('total')
       setReplaceCurrency(false)
       setPlanMessage('Category budgets saved.')
       reloadSummary()
       onBudgetPlanSaved?.()
-    } catch (error) { setPlanError(error instanceof Error ? error.message : 'Could not save budgets.') }
-    finally { setSavingPlan(false) }
+    } catch (error) {
+      if (!mountedRef.current) return
+      setPlanError(error instanceof Error ? error.message : 'Could not save budgets.')
+    }
+    finally {
+      if (mountedRef.current) setSavingPlan(false)
+    }
   }
 
   async function addEntry() {
@@ -133,10 +163,16 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
     const body: ExpenseCreate = { kind, category, amount: Number(amount), expense_date: date, description: trimmedDescription, traveller_name: traveller.trim() || null, expected_currency: trip.currency }
     try {
       await apiPost<Expense, ExpenseCreate>(`/api/budget/v1/${trip.id}/expenses`, body)
+      if (!mountedRef.current) return
       setAmount(''); setDescription(''); setTraveller(''); setDate(localToday())
       setLedgerMessage('Entry added.'); reloadExpenses(); reloadSummary()
-    } catch (error) { setLedgerError(error instanceof Error ? error.message : 'Could not add the entry.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (!mountedRef.current) return
+      setLedgerError(error instanceof Error ? error.message : 'Could not add the entry.')
+    }
+    finally {
+      if (mountedRef.current) setBusy(false)
+    }
   }
 
   function beginEdit(row: Expense) {
@@ -172,18 +208,30 @@ export function BudgetLedgerPanel({ onBudgetPlanSaved }: { onBudgetPlanSaved?: (
     }
     try {
       await apiPatch<Expense, ExpenseUpdate>(`/api/budget/v1/${trip.id}/expenses/${editing.expense_id}`, body)
+      if (!mountedRef.current) return
       finishEdit(editing.expense_id); setLedgerMessage('Entry updated.'); reloadExpenses(); reloadSummary()
-    } catch (error) { setLedgerError(error instanceof Error ? error.message : 'Could not update the entry.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (!mountedRef.current) return
+      setLedgerError(error instanceof Error ? error.message : 'Could not update the entry.')
+    }
+    finally {
+      if (mountedRef.current) setBusy(false)
+    }
   }
 
   async function removeEntry(id: number) {
     setBusy(true); setLedgerError('')
     try {
       await apiDelete(`/api/budget/v1/${trip.id}/expenses/${id}`)
+      if (!mountedRef.current) return
       setDeleting(undefined); setLedgerMessage('Entry deleted.'); reloadExpenses(); reloadSummary()
-    } catch (error) { setLedgerError(error instanceof Error ? error.message : 'Could not delete the entry.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (!mountedRef.current) return
+      setLedgerError(error instanceof Error ? error.message : 'Could not delete the entry.')
+    }
+    finally {
+      if (mountedRef.current) setBusy(false)
+    }
   }
 
   const summary = summaryQuery.data

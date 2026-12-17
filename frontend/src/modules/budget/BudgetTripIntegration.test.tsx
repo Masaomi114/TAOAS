@@ -227,7 +227,7 @@ describe('budget in the trip route', () => {
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
 
     expect(await screen.findByText('Trip currency changed. Reload the trip before saving.')).toHaveAttribute('role', 'alert')
-    expect(screen.getByText(/Reloading the trip will discard unsaved price inputs/)).toBeInTheDocument()
+    expect(screen.getByText('Reloading will discard unsaved prices. If the currency changes, unsaved category budgets and ledger drafts will also be cleared.')).toHaveAttribute('role', 'status')
     expect(screen.getByRole('button', { name: 'Generate plan' })).toBeDisabled()
     expect(estimateBodies).toHaveLength(1)
     expect(estimateBodies[0]).toMatchObject({ transport_price: 300, expected_currency: 'MYR' })
@@ -371,6 +371,7 @@ describe('budget in the trip route', () => {
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
 
     expect(await screen.findByText('Trip currency changed. Reload the trip before saving.')).toHaveAttribute('role', 'alert')
+    expect(screen.getByText('Reloading will discard unsaved prices. If the currency changes, unsaved category budgets and ledger drafts will also be cleared.')).toHaveAttribute('role', 'status')
     const reloadButton = screen.getByRole('button', { name: 'Reload trip' })
     expect(reloadButton).toBeEnabled()
     const generateAfterConflict = screen.getByRole('button', { name: 'Generate plan' })
@@ -401,5 +402,217 @@ describe('budget in the trip route', () => {
       rooms: 1,
       expected_currency: 'USD',
     })
+  })
+
+  it('clears unsaved MYR ledger drafts after a 409 currency reload to USD and never posts stale MYR 125 as USD', async () => {
+    let serverTrip: TripRead = original
+    const expensePostBodies: Record<string, unknown>[] = []
+    const storedExpenses: Record<string, unknown>[] = []
+
+    vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+      const method = options?.method ?? 'GET'
+      if (path === '/api/trips/7' && method === 'GET') return respond(serverTrip)
+      if (path === '/api/budget/v1/7' && method === 'GET') return respond({ detail: 'Estimate not found' }, 404)
+      if (path === '/api/budget/v1/7/plan' && method === 'GET') return respond({ detail: 'Budget plan not found' }, 404)
+      if (path === '/api/budget/v1/7/expenses') {
+        if (method === 'GET') return respond(storedExpenses)
+        if (method === 'POST') {
+          const body = JSON.parse(String(options?.body)) as Record<string, unknown>
+          expensePostBodies.push(body)
+          const created = {
+            expense_id: storedExpenses.length + 1,
+            trip_id: 7,
+            currency: serverTrip.currency,
+            currency_status: 'available',
+            created_at: '2026-12-16T15:05:00Z',
+            updated_at: '2026-12-16T15:05:00Z',
+            ...body,
+          }
+          storedExpenses.push(created)
+          return respond(created, 201)
+        }
+      }
+      if (path === '/api/budget/v1/7/summary' && method === 'GET') {
+        return respond({
+          trip_id: 7, currency: serverTrip.currency, total_income: 0, total_expenses: 0,
+          travel_expenses: 0, accommodation_expenses: 0, other_expenses: 0,
+          travel_remaining: { amount: null, amount_status: 'unavailable' },
+          accommodation_remaining: { amount: null, amount_status: 'unavailable' },
+          other_remaining: { amount: null, amount_status: 'unavailable' },
+          excluded_entry_count: 0,
+        })
+      }
+      if (path === '/api/budget/v1/estimate' && method === 'POST') {
+        const body = JSON.parse(String(options?.body)) as Record<string, unknown>
+        if (body.expected_currency !== serverTrip.currency) {
+          return respond({ detail: 'Trip currency changed. Reload the trip before saving.' }, 409)
+        }
+        return respond({ detail: 'Unexpected estimate save' }, 500)
+      }
+      return respond({ detail: 'Not found' }, 404)
+    }))
+
+    const user = userEvent.setup()
+    mount({ strict: true })
+
+    await user.click(await screen.findByRole('tab', { name: 'Expense Ledger' }))
+    await user.type(await screen.findByLabelText('Amount (MYR)'), '125')
+    await user.type(screen.getByLabelText('Description'), 'Taxi')
+
+    // Same-currency tab round-trip keeps the unsaved draft with zero writes.
+    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('tab', { name: 'Expense Ledger' }))
+    expect(screen.getByLabelText('Amount (MYR)')).toHaveValue(125)
+    expect(screen.getByLabelText('Description')).toHaveValue('Taxi')
+    expect(expensePostBodies).toHaveLength(0)
+
+    // Switch back to Recommendations; another session changes the trip currency to USD.
+    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    serverTrip = { ...original, currency: 'USD', updated_at: '2026-12-16T15:00:00Z' }
+    await user.type(screen.getByLabelText('Return fare for everyone'), '240')
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    expect(await screen.findByText('Trip currency changed. Reload the trip before saving.')).toHaveAttribute('role', 'alert')
+    await user.click(screen.getByRole('button', { name: 'Reload trip' }))
+    const tripSummary = screen.getByRole('list', { name: 'Trip summary' })
+    expect(await within(tripSummary).findByText(/USD\s*1,200\.00 limit/)).toBeInTheDocument()
+
+    // Return to Expense Ledger and re-query the DOM under USD.
+    await user.click(screen.getByRole('tab', { name: 'Expense Ledger' }))
+    const usdAmount = await screen.findByLabelText('Amount (USD)')
+    expect(usdAmount).toHaveValue(null)
+    expect(screen.getByLabelText('Description')).toHaveValue('')
+
+    // Clicking Add entry without entering new USD fields must not submit anything.
+    await user.click(screen.getByRole('button', { name: 'Add entry' }))
+    expect(expensePostBodies).toHaveLength(0)
+
+    // Enter USD 30 and a valid description; only one USD 30 POST should be sent.
+    await user.type(screen.getByLabelText('Amount (USD)'), '30')
+    await user.type(screen.getByLabelText('Description'), 'Airport shuttle')
+    await user.click(screen.getByRole('button', { name: 'Add entry' }))
+
+    await waitFor(() => expect(expensePostBodies).toHaveLength(1))
+    expect(expensePostBodies[0]).toMatchObject({
+      kind: 'expense',
+      category: 'other',
+      amount: 30,
+      description: 'Airport shuttle',
+      expected_currency: 'USD',
+    })
+    expect(expensePostBodies).not.toContainEqual(expect.objectContaining({ amount: 125 }))
+  })
+
+  it('retains drafts when trip reload fails, then resets on currency reload and ignores late MYR ledger responses', async () => {
+    let serverTrip: TripRead = original
+    let failTripReload = false
+    let resolveDelayedMyrSummary: (response: Response) => void = () => {}
+    let delayNextMyrSummary = false
+
+    vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+      const method = options?.method ?? 'GET'
+      if (path === '/api/trips/7' && method === 'GET') {
+        if (failTripReload) return respond({ detail: 'Temporary trip service outage' }, 503)
+        return respond(serverTrip)
+      }
+      if (path === '/api/budget/v1/7' && method === 'GET') return respond({ detail: 'Estimate not found' }, 404)
+      if (path === '/api/budget/v1/7/plan' && method === 'GET') {
+        return respond({
+          trip_id: 7, adults: 2, minors: 0, currency: 'MYR',
+          travel: { total_budget: 200, per_person_budget: 100 },
+          accommodation: { total_budget: 600, per_person_budget: 300 },
+          other: { total_budget: 100, per_person_budget: 50 },
+          updated_at: '2026-11-09T02:00:00Z',
+        })
+      }
+      if (path === '/api/budget/v1/7/expenses' && method === 'GET') return respond([])
+      if (path === '/api/budget/v1/7/summary' && method === 'GET') {
+        if (delayNextMyrSummary && serverTrip.currency === 'MYR') {
+          delayNextMyrSummary = false
+          return new Promise<Response>((resolve) => { resolveDelayedMyrSummary = resolve })
+        }
+        return respond({
+          trip_id: 7,
+          currency: serverTrip.currency,
+          total_income: 0,
+          total_expenses: serverTrip.currency === 'USD' ? 45 : 999,
+          travel_expenses: 0,
+          accommodation_expenses: 0,
+          other_expenses: serverTrip.currency === 'USD' ? 45 : 999,
+          travel_remaining: { amount: null, amount_status: 'unavailable' },
+          accommodation_remaining: { amount: null, amount_status: 'unavailable' },
+          other_remaining: { amount: null, amount_status: 'unavailable' },
+          excluded_entry_count: 0,
+        })
+      }
+      if (path === '/api/budget/v1/estimate' && method === 'POST') {
+        const body = JSON.parse(String(options?.body)) as Record<string, unknown>
+        if (body.expected_currency !== serverTrip.currency) {
+          return respond({ detail: 'Trip currency changed. Reload the trip before saving.' }, 409)
+        }
+        return respond({ detail: 'Unexpected' }, 500)
+      }
+      return respond({ detail: 'Not found' }, 404)
+    }))
+
+    const user = userEvent.setup()
+    mount({ strict: true })
+
+    await user.click(await screen.findByRole('tab', { name: 'Expense Ledger' }))
+    const travelInput = await screen.findByLabelText('Travel total')
+    await waitFor(() => expect(travelInput).toHaveValue(200))
+    await user.clear(travelInput)
+    await user.type(travelInput, '350')
+    await user.type(screen.getByLabelText('Amount (MYR)'), '125')
+    await user.type(screen.getByLabelText('Description'), 'Taxi')
+
+    // Trigger an in-flight slow MYR summary reload before the currency changes.
+    delayNextMyrSummary = true
+    window.dispatchEvent(new Event('budget-ledger-updated'))
+
+    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    serverTrip = { ...original, currency: 'USD', updated_at: '2026-12-16T15:00:00Z' }
+    await user.type(screen.getByLabelText('Return fare for everyone'), '300')
+    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    expect(await screen.findByText('Trip currency changed. Reload the trip before saving.')).toHaveAttribute('role', 'alert')
+
+    // First reload fails: unsaved quote, category, and ledger drafts must all survive.
+    failTripReload = true
+    await user.click(screen.getByRole('button', { name: 'Reload trip' }))
+    expect(await screen.findByText('Temporary trip service outage')).toHaveAttribute('role', 'alert')
+    expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(300)
+
+    await user.click(screen.getByRole('tab', { name: 'Expense Ledger' }))
+    expect(screen.getByLabelText('Travel total')).toHaveValue(350)
+    expect(screen.getByLabelText('Amount (MYR)')).toHaveValue(125)
+    expect(screen.getByLabelText('Description')).toHaveValue('Taxi')
+
+    // Retry reload succeeds: new USD forms are clean and late MYR response cannot overwrite USD summary.
+    failTripReload = false
+    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('button', { name: 'Reload trip' }))
+    const tripSummary = screen.getByRole('list', { name: 'Trip summary' })
+    expect(await within(tripSummary).findByText(/USD\s*1,200\.00 limit/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Expense Ledger' }))
+    expect(await screen.findByLabelText('Amount (USD)')).toHaveValue(null)
+    expect(screen.getByLabelText('Description')).toHaveValue('')
+    expect(screen.getByLabelText('Travel total')).toHaveValue(null)
+    const summaryRegion = screen.getByRole('region', { name: 'Trip summary' })
+    expect(await within(summaryRegion).findByText(/USD\s*45\.00/)).toBeInTheDocument()
+
+    await act(async () => {
+      resolveDelayedMyrSummary(respond({
+        trip_id: 7, currency: 'MYR', total_income: 0, total_expenses: 999,
+        travel_expenses: 0, accommodation_expenses: 0, other_expenses: 999,
+        travel_remaining: { amount: null, amount_status: 'unavailable' },
+        accommodation_remaining: { amount: null, amount_status: 'unavailable' },
+        other_remaining: { amount: null, amount_status: 'unavailable' },
+      }))
+    })
+
+    expect(within(summaryRegion).getByText(/USD\s*45\.00/)).toBeInTheDocument()
+    expect(screen.queryByText(/999\.00/)).not.toBeInTheDocument()
   })
 })
