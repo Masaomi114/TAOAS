@@ -95,10 +95,12 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   await user.click(generate)
   expect(await screen.findByRole('alert')).toHaveTextContent('DeepSeek is unavailable.')
   expect(post).toHaveValue('food, friends')
+  expect(screen.getByText('0/5 generated')).toBeInTheDocument()
   await user.click(generate)
   await waitFor(() => expect(post).toHaveValue('A night out in George Town.'))
   await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
   expect(post).toHaveValue('food, friends')
+  expect(screen.getByText('1/5 generated')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Undo caption generation' })).toBeNull()
   expect(screen.queryByLabelText('Generated caption')).toBeNull()
   await user.clear(post)
@@ -107,6 +109,8 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   await user.click(screen.getByRole('button', { name: 'Post' }))
   await screen.findByText('Night market', { selector: 'p' })
 
+  expect(screen.queryByText(/History \(/)).toBeNull()
+  expect(screen.getByText('0/5 generated')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Edit post 1' }))
   const editForm = screen.getByRole('form', { name: 'Edit post' })
   const text = within(editForm).getByLabelText('Post')
@@ -139,4 +143,67 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   } finally {
     confirm.mockRestore()
   }
+})
+
+it('regenerates from the original, caps at five and lets the author choose or undo a version', async () => {
+  const requests: unknown[] = []
+  const saved: unknown[] = []
+  vi.stubGlobal('fetch', async (path: string, request: RequestInit) => {
+    if (path === '/api/journal/trip/7') {
+      return Response.json({ journal_id: 8, trip_id: 7, title: 'Penang', entries: [] })
+    }
+    if (path === '/api/itinerary/7') return Response.json({ days: [] })
+    if (path === '/api/journal/trip/7/caption') {
+      requests.push(JSON.parse(String(request.body)))
+      return Response.json({ caption: 'Caption ' + requests.length })
+    }
+    if (path === '/api/journal/8/entries') {
+      saved.push(JSON.parse(String(request.body)))
+      return Response.json({}, { status: 201 })
+    }
+    throw new Error('Unexpected request ' + path)
+  })
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<Outlet context={{ trip: { id: 7, destination: 'Penang' } }} />}>
+          <Route index element={<JournalPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+  const user = userEvent.setup()
+  const post = await screen.findByLabelText('Post')
+  await user.type(screen.getByLabelText('Place'), 'Beach')
+  await user.type(post, 'Sunset')
+  await user.type(screen.getByLabelText('Private notes (optional)'), 'Private')
+  const button = (name: string) => screen.getByRole('button', { name })
+  await user.click(button('Generate from details'))
+  await user.type(post, ' edited')
+  await user.click(button('Regenerate'))
+  await user.click(button('Undo caption generation'))
+  expect(post).toHaveValue('Caption 1 edited')
+  for (let i = 3; i <= 5; i++) {
+    await user.click(button('Regenerate'))
+    expect(post).toHaveValue('Caption ' + i)
+  }
+  expect(screen.getByText('5/5 generated')).toBeInTheDocument()
+  expect(button('Regenerate')).toBeDisabled()
+  await user.click(button('Regenerate'))
+  await user.click(screen.getByText('History (5)'))
+  await user.click(button('Use Original details'))
+  expect(post).toHaveValue('Sunset')
+  await user.click(button('Use Version 2'))
+  expect(post).toHaveValue('Caption 2')
+  await user.click(button('Undo caption generation'))
+  expect(post).toHaveValue('Sunset')
+  await user.click(button('Use Version 3'))
+  expect(button('Regenerate')).toBeDisabled()
+  expect(requests).toEqual(Array(5).fill({ place: 'Beach', details: 'Sunset' }))
+  await user.type(post, '!')
+  await user.click(button('Post'))
+  expect(saved).toEqual([{ place_name: 'Beach', text: 'Caption 3!', notes: 'Private' }])
+  expect(await screen.findByText('0/5 generated')).toBeInTheDocument()
+  expect(screen.queryByText('History (5)')).toBeNull()
+  expect(button('Generate from details')).toBeDisabled()
 })

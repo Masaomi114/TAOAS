@@ -9,6 +9,8 @@ import { PhotoPicker, PostPhotos } from './JournalPhotos'
 import { JournalShareActions } from './JournalShareActions'
 import styles from './JournalPage.module.css'
 
+const CAPTION_LIMIT = 5
+
 type EntryCreate = Schemas['EntryCreate']
 type EntryUpdate = Schemas['EntryUpdate']
 
@@ -42,7 +44,9 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [editingId, setEditingId] = useState<number | null>(null)
   const [shareStatuses, setShareStatuses] = useState<Record<number, boolean>>({})
   const [text, setText] = useState('')
-  const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
+  const [original, setOriginal] = useState<string | null>(null)
+  const [captions, setCaptions] = useState<string[]>([])
+  const [undoText, setUndoText] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -61,7 +65,9 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   function edit(entry?: EntryRead) {
     setEditingId(entry?.entry_id ?? null)
     setText(entry?.text ?? '')
-    setTextBeforeGeneration(null)
+    setOriginal(null)
+    setCaptions([])
+    setUndoText(null)
     setNotes(entry?.notes ?? '')
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
@@ -99,16 +105,28 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     }
   }
 
+  const details = (original ?? text).trim()
+  const limitReached = captions.length >= CAPTION_LIMIT
+  const canGenerate = !busy && place.trim() !== '' && !!details && details.length <= 2000 && !limitReached
+
+  function applyCaption(next: string) {
+    setUndoText(text)
+    setText(next)
+    setSaveError('')
+  }
+
   async function generateCaption() {
+    if (!canGenerate) return
     setGenerating(true)
     setSaveError('')
     try {
       const draft = await apiPost<Schemas['CaptionRead'], Schemas['CaptionRequest']>(
         `/api/journal/trip/${tripId}/caption`,
-        { place: place.trim(), details: text.trim() },
+        { place: place.trim(), details },
       )
-      setTextBeforeGeneration(text)
-      setText(draft.caption)
+      setOriginal(original ?? text)
+      setCaptions([...captions, draft.caption])
+      applyCaption(draft.caption)
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not generate a caption.')
     } finally {
@@ -196,21 +214,24 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
             <Button
               icon={Sparkles}
               size="small"
-              disabled={busy || !place.trim() || !text.trim() || text.trim().length > 2000}
+              disabled={!canGenerate}
               loading={generating}
               onClick={generateCaption}
             >
-              Generate from details
+              {original === null ? 'Generate from details' : 'Regenerate'}
             </Button>
-            {textBeforeGeneration !== null && (
+            <span role="status" className="text-footnote text-secondary">
+              {captions.length}/{CAPTION_LIMIT} generated
+            </span>
+            {undoText !== null && (
               <Button
                 size="small"
                 variant="plain"
                 disabled={busy}
                 aria-label="Undo caption generation"
                 onClick={() => {
-                  setText(textBeforeGeneration)
-                  setTextBeforeGeneration(null)
+                  setText(undoText)
+                  setUndoText(null)
                   setSaveError('')
                 }}
               >
@@ -218,6 +239,42 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               </Button>
             )}
           </div>
+          {original !== null && (
+            <>
+              <p className="text-footnote text-secondary">
+                {limitReached
+                  ? 'Generation limit reached. Choose a version from History or edit the post yourself.'
+                  : 'Regenerate uses your original details. Only the text in Post will be published.'}
+              </p>
+              <details className={styles.history}>
+                <summary>History ({captions.length})</summary>
+                <p className="text-footnote text-secondary">Versions are available only while editing this draft.</p>
+                {[original, ...captions].map((version, index) => {
+                  const label = index === 0 ? 'Original details' : `Version ${index}`
+                  return (
+                    <div className={styles.version} key={index}>
+                      <div className={styles.actions}>
+                        <strong>{label}</strong>
+                        {text === version ? (
+                          <Badge>Current</Badge>
+                        ) : (
+                          <Button
+                            variant="text"
+                            disabled={busy}
+                            aria-label={`Use ${label}`}
+                            onClick={() => applyCaption(version)}
+                          >
+                            {index === 0 ? 'Restore' : 'Use'}
+                          </Button>
+                        )}
+                      </div>
+                      <p className={styles.content}>{version}</p>
+                    </div>
+                  )
+                })}
+              </details>
+            </>
+          )}
           <div className={styles.privateNotes}>
             <TextArea
               label="Private notes (optional)"
