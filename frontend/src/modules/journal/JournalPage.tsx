@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import { BookOpen, Lock, Share2, Sparkles, UsersRound } from 'lucide-react'
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost, type EntryRead, type Itinerary, type JournalRead, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
-import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
 import { PhotoPicker, PostPhotos } from './JournalPhotos'
@@ -50,7 +50,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [captions, setCaptions] = useState<string[]>([])
   const [undoStack, setUndoStack] = useState<string[]>([])
   const [notes, setNotes] = useState('')
-  const [audience, setAudience] = useState<'private' | 'members' | 'public'>('private')
+  const [audience, setAudience] = useState<'private' | 'public'>('private')
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [photosChanged, setPhotosChanged] = useState(false)
@@ -72,7 +72,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     setCaptions([])
     setUndoStack([])
     setNotes(entry?.notes ?? '')
-    setAudience(entry?.public_moment ? 'public' : entry?.in_moments ? 'members' : 'private')
+    setAudience(entry?.public_moment ? 'public' : 'private')
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
     setPhotosChanged(false)
@@ -141,13 +141,16 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSave || busy) return
+    const previous = journal?.entries.find(entry => entry.entry_id === editingId)
+    if (previous?.in_moments && !previous.public_moment && audience === 'private'
+      && !window.confirm('Making this older post private removes it from Travel Moments and clears its likes and comments. Continue?')) return
     setSaving(true)
     setSaveError('')
     const fields = {
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
-      in_moments: audience !== 'private',
+      in_moments: audience === 'public',
       public_moment: audience === 'public',
       ...(photosChanged ? { photos } : {}),
     }
@@ -193,7 +196,6 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
           onClick={() => setSharingTrip(!sharingTrip)}>
           {sharingTrip ? 'Close trip sharing' : 'Share Entire Trip'}
         </Button>}
-        <ButtonLink to="/moments" variant="tonal" icon={UsersRound}>Travel Moments</ButtonLink>
       </div>
 
       {sharingTrip && journal && entries.length > 0 && <TripShare journal={journal} />}
@@ -299,21 +301,18 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
             />
           </div>
           <fieldset className={styles.audience} disabled={busy}>
-            <legend>Who can see this post?</legend>
+            <legend>Post visibility</legend>
             <div className={styles.actions}>
               <label><input type="radio" name="audience" checked={audience === 'private'}
-                onChange={() => setAudience('private')} /> Only me</label>
-              <label><input type="radio" name="audience" checked={audience === 'members'}
-                onChange={() => setAudience('members')} /> Members only</label>
+                onChange={() => setAudience('private')} /> Private</label>
               <label><input type="radio" name="audience" checked={audience === 'public'}
                 onChange={() => setAudience('public')} /> Public</label>
             </div>
-            <p className="text-footnote text-secondary">
-              {audience === 'public' && 'Anyone, including guests, can see your name, place, post and photos in Travel Moments. Notes stay private.'}
-              {audience === 'members' && 'Only signed-in travelers can see this in Travel Moments. Notes stay private.'}
-              {audience === 'private' && 'Hidden from Travel Moments. Withdrawing a post clears its likes and comments.'}
-              {' '}Existing share links stay active until revoked.
-            </p>
+            {audience === 'public' && (
+              <p className="text-footnote text-secondary">
+                Anyone, including guests, can see your name, place, post and photos in Travel Moments. Notes stay private.
+              </p>
+            )}
           </fieldset>
           <PhotoPicker
             key={pickerVersion}
@@ -351,7 +350,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <time className="text-footnote text-secondary" dateTime={entry.created_at}>
                     {formatDateTime(entry.created_at)}
                   </time>
-                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>{entry.public_moment ? 'Public' : 'Members only'}</Badge>}
+                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>{entry.public_moment ? 'Public' : 'Restricted'}</Badge>}
                   {(shareStatuses[entry.entry_id] ?? entry.share_link_active)
                     ? <Badge tone="accent" icon={Share2}>Share link active</Badge>
                     : !entry.in_moments && <Badge icon={Lock}>Private</Badge>}

@@ -145,7 +145,7 @@ function MomentCard({ item, open, show, close }: {
             </div>}
             <div className={styles.copy}>
               <Author name={item.author_name} />
-              <time>{formatDateTime(item.published_at)} · {item.sample_topic ? 'Sample story' : item.public_moment ? 'Public' : 'Members only'}</time>
+              <time>{formatDateTime(item.published_at)} · {item.sample_topic ? 'Sample story' : item.public_moment ? 'Public' : 'Restricted'}</time>
               <h2>{title || item.place_name}</h2>
               <p className={styles.body}>{body.join('\n')}</p>
               {item.place_name && <span className={styles.inline}><MapPin size={16} />{item.place_name}</span>}
