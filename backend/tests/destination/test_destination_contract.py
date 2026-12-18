@@ -548,3 +548,136 @@ def test_analyze_attaches_live_weather_and_unverified_news_provenance_when_confi
     assert body.news[0].source == "thestar.com.my"
     assert body.news[0].published_at == now
     assert body.news[0].verified is False
+
+
+def test_analyze_skips_undated_official_advisories_and_preserves_dated_records(
+    client: TestClient, make_trip, monkeypatch
+) -> None:
+    """v5 recheck (§2.2): official advisories without published_at are skipped, never fabricated with now."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from app.integrations.base import ExternalServiceError
+    from app.integrations.geocoding import GeocodingResult
+    from app.integrations.news import NewsArticle
+
+    fixed_now = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
+    real_published_at = fixed_now - timedelta(days=2)
+    monkeypatch.setattr(service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(
+        service,
+        "get_geocoding_provider",
+        lambda _session: SimpleNamespace(
+            geocode=lambda _q: GeocodingResult(
+                name="Penang",
+                country="Malaysia",
+                lat=5.4141,
+                lng=100.3288,
+                source="Open-Meteo",
+                retrieved_at=fixed_now,
+            )
+        ),
+    )
+
+    trip_row = make_trip(destination="Penang", start_date="2026-12-20", end_date="2026-12-21")
+    payload = {"trip_id": trip_row["id"], "factors": [{"name": "cultural_sites", "weight": 1.0}]}
+
+    def set_news(provider_id: str, articles_or_exc):
+        monkeypatch.setattr(
+            service,
+            "resolve_setting",
+            lambda _session, name: SimpleNamespace(provider=provider_id if name == "news" else "mock"),
+        )
+
+        def _search(location, _from_date, _to_date):
+            if provider_id == "us-travel-advisories":
+                assert "Malaysia" in location
+            if isinstance(articles_or_exc, Exception):
+                raise articles_or_exc
+            return articles_or_exc
+
+        monkeypatch.setattr(service, "get_news_provider", lambda _session: SimpleNamespace(search=_search))
+
+    undated_official = NewsArticle(
+        title="Malaysia - Level 1: Exercise Normal Precautions",
+        url="https://travel.state.gov/malaysia",
+        source="U.S. Department of State Travel Advisories",
+        published_at=None,
+        advisory_level=1,
+    )
+    dated_official = NewsArticle(
+        title="Malaysia Travel Advisory Updated",
+        url="https://travel.state.gov/malaysia-dated",
+        source="U.S. Department of State Travel Advisories",
+        published_at=real_published_at,
+        advisory_level=1,
+    )
+
+    # 1. Official advisory missing published_at -> news == [], never fabricated with fixed_now
+    set_news("us-travel-advisories", [undated_official])
+    res_undated = client.post("/api/destination/analyze", json=payload)
+    assert res_undated.status_code == 200
+    body_undated = assert_matches_schema(res_undated.json(), AnalyzeResponse)
+    assert body_undated.news == []
+
+    # 2. Official advisory with valid published_at -> original timestamp/source/title kept, verified == True
+    set_news("us-travel-advisories", [dated_official])
+    res_dated = client.post("/api/destination/analyze", json=payload)
+    assert res_dated.status_code == 200
+    body_dated = assert_matches_schema(res_dated.json(), AnalyzeResponse)
+    assert len(body_dated.news) == 1
+    assert body_dated.news[0].title == "Malaysia Travel Advisory Updated"
+    assert body_dated.news[0].source == "U.S. Department of State Travel Advisories"
+    assert body_dated.news[0].published_at == real_published_at
+    assert body_dated.news[0].published_at != fixed_now
+    assert body_dated.news[0].verified is True
+
+    # 3. Mixed batch (undated + valid) -> only valid record kept, request succeeds
+    set_news("us-travel-advisories", [undated_official, dated_official])
+    res_mixed = client.post("/api/destination/analyze", json=payload)
+    assert res_mixed.status_code == 200
+    body_mixed = assert_matches_schema(res_mixed.json(), AnalyzeResponse)
+    assert [item.title for item in body_mixed.news] == ["Malaysia Travel Advisory Updated"]
+    assert body_mixed.news[0].published_at == real_published_at
+
+    # 4. GDELT dated vs undated -> dated kept with verified == False, undated skipped
+    set_news(
+        "gdelt",
+        [
+            NewsArticle(
+                title="Undated GDELT mention",
+                url="https://example.org/undated",
+                source="example.org",
+                published_at=None,
+            ),
+            NewsArticle(
+                title="Penang port ferry schedule notice",
+                url="https://example.org/dated",
+                source="thestar.com.my",
+                published_at=real_published_at,
+            ),
+        ],
+    )
+    res_gdelt = client.post("/api/destination/analyze", json=payload)
+    assert res_gdelt.status_code == 200
+    body_gdelt = assert_matches_schema(res_gdelt.json(), AnalyzeResponse)
+    assert len(body_gdelt.news) == 1
+    assert body_gdelt.news[0].title == "Penang port ferry schedule notice"
+    assert body_gdelt.news[0].published_at == real_published_at
+    assert body_gdelt.news[0].verified is False
+
+    # 5. Upstream ExternalServiceError or unconfigured provider -> empty news, analysis still succeeds, no stub
+    set_news("us-travel-advisories", ExternalServiceError("us-travel-advisories", "Advisory feed timeout"))
+    res_err = client.post("/api/destination/analyze", json=payload)
+    assert res_err.status_code == 200
+    body_err = assert_matches_schema(res_err.json(), AnalyzeResponse)
+    assert body_err.news == []
+    assert body_err.total_score == 1.0
+    assert body_err.weather_summary_status == "unavailable"
+    assert "Example data (stub)" not in res_err.text
+
+    set_news("mock", [dated_official])
+    res_unconfigured = client.post("/api/destination/analyze", json=payload)
+    assert res_unconfigured.status_code == 200
+    body_unconfigured = assert_matches_schema(res_unconfigured.json(), AnalyzeResponse)
+    assert body_unconfigured.news == []
+    assert body_unconfigured.total_score == 1.0

@@ -615,14 +615,13 @@ def _get_news(session: Session, trip: TripRead) -> list[NewsItem]:
     is_official_advisory = news_setting.provider == "us-travel-advisories"
     items: list[NewsItem] = []
     for article in articles[:10]:
-        published_at = article.published_at or (now if is_official_advisory else None)
-        if published_at is None:
+        if article.published_at is None:
             continue
         items.append(
             NewsItem(
                 title=article.title,
                 source=article.source,
-                published_at=published_at,
+                published_at=article.published_at,
                 relevance=1.0 if article.advisory_level is not None else 0.7,
                 verified=is_official_advisory,
             )
