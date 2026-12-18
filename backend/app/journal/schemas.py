@@ -534,3 +534,16 @@ class CommentRead(BaseModel):
     author_name: str
     text: str
     created_at: datetime
+
+
+class AlbumSelection(BaseModel):
+    """Version that the owner saw in the journal preview."""
+
+    entry_id: PositiveId
+    updated_at: datetime
+
+
+class AlbumRequest(BaseModel):
+    """A trip link always includes at least one post."""
+
+    posts: list[AlbumSelection] = Field(min_length=1)

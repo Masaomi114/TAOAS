@@ -181,3 +181,34 @@
 .audience input {
   accent-color: var(--md-sys-color-primary);
 }
+
+.albumList {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+.albumDate {
+  color: var(--md-sys-color-primary);
+  margin-block: var(--space-3) var(--space-2);
+}
+.albumRow, .albumItem {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.albumRow { cursor: pointer; align-items: center; }
+.albumRow:has(:checked) { background: var(--md-sys-color-surface-container-high); }
+.albumRow input { accent-color: var(--md-sys-color-primary); flex-shrink: 0; }
+.albumRow img {
+  width: var(--md-sys-touch-target);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+.albumRow span { min-width: 0; }
+.albumRow span span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.albumItem { flex-direction: column; }

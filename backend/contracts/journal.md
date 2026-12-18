@@ -120,3 +120,14 @@ Withdrawal removes likes and comments. Snapshot links remain independent.
 - PATCH /api/journal/moments/{entry_id}/like requires login and a boolean liked.
 - GET and POST /api/journal/moments/{entry_id}/comments require login.
   Comments use trimmed plain text of 1 to 500 characters. Guests see counts only.
+
+## Trip album links
+
+Owners GET, POST or DELETE `/api/journal/{journal_id}/album-link`. POST takes a nonempty
+`posts` list of entry_id and updated_at pairs from the preview. Missing, duplicate, stale
+or foreign entries and an existing link return 409. Revoke before changing the selection.
+Guests can read `/api/journal/albums/{code}` and its `/photos/{post}/{position}` paths.
+The snapshot contains the journal title, Malaysia posting dates, places, captions and
+managed photo copies. Edits do not change it. Deleting a post removes it from the album.
+Deleting the final included post or revoking the link invalidates the whole album.
+Single-post links and Moments visibility are independent.

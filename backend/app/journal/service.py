@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.journal.moments import set_visibility
-from app.journal.models import JournalPublicMoment, JournalMoment, JournalBook, JournalEntry, JournalPhoto, JournalPostShare, utc_now
+from app.journal.models import JournalAlbum, JournalAlbumPost, JournalPublicMoment, JournalMoment, JournalBook, JournalEntry, JournalPhoto, JournalPostShare, utc_now
 from app.journal.photos import InvalidPost, PHOTO_PATH, replace_photos
 from app.journal.schemas import (
     EntryCreate, EntryRead, EntryUpdate, JournalCreate, JournalRead, PingResponse, ShareRead,
@@ -194,8 +194,14 @@ def delete_entry(session: Session, user_id: int, entry_id: int) -> bool:
     if entry is None:
         return False
     journal_id = entry.journal_id
+    selected = session.get(JournalAlbumPost, entry_id)
+    code = selected.code if selected else None
     session.delete(entry)
     session.flush()
+    if code and not session.exec(select(JournalAlbumPost.entry_id).where(JournalAlbumPost.code == code)).first():
+        album = session.get(JournalAlbum, code)
+        if album:
+            session.delete(album)
     for position, remaining in enumerate(_entries(session, journal_id), start=1):
         remaining.position = position
     session.commit()

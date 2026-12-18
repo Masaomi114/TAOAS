@@ -6,10 +6,11 @@ from sqlmodel import Session, select
 
 from app.core.auth import get_current_user, optional_user
 from app.core.db import get_session
-from app.journal import captions, moments, service, shares
-from app.journal.models import JournalComment, JournalMoment, JournalPostShare, JournalSharedPhoto
+from app.journal import albums, captions, moments, service, shares
+from app.journal.models import JournalAlbumPhoto, JournalAlbumPost, JournalComment, JournalMoment, JournalPostShare, JournalSharedPhoto
 from app.journal.photos import InvalidPost, photo_archive
 from app.journal.schemas import (
+    AlbumRequest,
     CaptionRead,
     CommentCreate,
     CommentRead,
@@ -359,3 +360,76 @@ def add_comment(
     result = CommentRead.model_validate(comment, from_attributes=True)
     session.commit()
     return result
+
+
+@router.get("/{journal_id}/album-link")
+def get_album_link(
+    journal_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    """Look up the owner's active album."""
+    result = albums.owner_album(session, user.id, journal_id)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    _, album = result
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/albums/{album.code}" if album else None)
+
+
+@router.post("/{journal_id}/album-link")
+def create_album_link(
+    journal_id: int, data: AlbumRequest, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    """Publish only the versions previewed by this owner."""
+    result = albums.owner_album(session, user.id, journal_id, lock=True)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    book, album = result
+    if album:
+        raise HTTPException(409, "A trip link already exists. Reload to manage it.")
+    try:
+        code = albums.create_album(session, book, data)
+    except albums.AlbumChanged as exc:
+        session.rollback()
+        raise HTTPException(409, "Posts changed. Reload and preview the trip again.") from exc
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/albums/{code}")
+
+
+@router.delete("/{journal_id}/album-link", status_code=204)
+def revoke_album_link(
+    journal_id: int,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> None:
+    """Remove this album without changing any individual link."""
+    result = albums.owner_album(session, user.id, journal_id, lock=True)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    _, album = result
+    if album:
+        session.delete(album)
+        session.commit()
+
+
+@router.get("/albums/{code}", response_class=HTMLResponse)
+def public_album(code: str, session: Session = Depends(get_session)) -> HTMLResponse:
+    page = albums.render_album(session, code)
+    if page is None:
+        raise share_not_found()
+    return HTMLResponse(page, headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/albums/{code}/photos/{post}/{position}", response_class=Response)
+def public_album_photo(
+    code: str, post: int, position: int, session: Session = Depends(get_session),
+) -> Response:
+    photo = session.exec(
+        select(JournalAlbumPhoto).join(JournalAlbumPost).where(
+            JournalAlbumPost.code == code, JournalAlbumPost.position == post,
+            JournalAlbumPhoto.position == position,
+        )
+    ).one_or_none()
+    if photo is None:
+        raise share_not_found()
+    return Response(photo.contents, media_type=photo.mime_type, headers=PUBLIC_SHARE_HEADERS)

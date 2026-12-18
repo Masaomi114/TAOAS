@@ -6,6 +6,7 @@ import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, LoadingState, 
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
 import { PhotoPicker, PostPhotos } from './JournalPhotos'
+import { TripShare } from './TripShare'
 import { JournalShareActions } from './JournalShareActions'
 import styles from './JournalPage.module.css'
 
@@ -40,6 +41,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const placesId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [sharingTrip, setSharingTrip] = useState(false)
   const [shareStatuses, setShareStatuses] = useState<Record<number, boolean>>({})
   const [text, setText] = useState('')
   const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
@@ -169,8 +171,14 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       <div className={styles.actions}>
         <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
         <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
+        {entries.length > 0 && <Button icon={Share2} variant="primary" aria-expanded={sharingTrip}
+          onClick={() => setSharingTrip(!sharingTrip)}>
+          {sharingTrip ? 'Close trip sharing' : 'Share Entire Trip'}
+        </Button>}
         <ButtonLink to="/moments" variant="tonal" icon={UsersRound}>Travel Moments</ButtonLink>
       </div>
+
+      {sharingTrip && journal && entries.length > 0 && <TripShare journal={journal} />}
 
       <Card>
         <form ref={formRef} className={styles.form} onSubmit={save} aria-label={editingId === null ? 'New post' : 'Edit post'}>

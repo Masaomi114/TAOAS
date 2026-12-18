@@ -1033,6 +1033,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal/{journal_id}/album-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Album Link
+         * @description Look up the owner's active album.
+         */
+        get: operations["get_album_link_api_journal__journal_id__album_link_get"];
+        put?: never;
+        /**
+         * Create Album Link
+         * @description Publish only the versions previewed by this owner.
+         */
+        post: operations["create_album_link_api_journal__journal_id__album_link_post"];
+        /**
+         * Revoke Album Link
+         * @description Remove this album without changing any individual link.
+         */
+        delete: operations["revoke_album_link_api_journal__journal_id__album_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/albums/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Album */
+        get: operations["public_album_api_journal_albums__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/albums/{code}/photos/{post}/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Album Photo */
+        get: operations["public_album_photo_api_journal_albums__code__photos__post___position__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/login": {
         parameters: {
             query?: never;
@@ -1371,6 +1433,27 @@ export interface components {
             budget_status: "available" | "unavailable";
             /** Currency */
             currency: string;
+        };
+        /**
+         * AlbumRequest
+         * @description A trip link always includes at least one post.
+         */
+        AlbumRequest: {
+            /** Posts */
+            posts: components["schemas"]["AlbumSelection"][];
+        };
+        /**
+         * AlbumSelection
+         * @description Version that the owner saw in the journal preview.
+         */
+        AlbumSelection: {
+            /** Entry Id */
+            entry_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * AlternativeDestination
@@ -6141,6 +6224,169 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CommentRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_album_link_api_journal__journal_id__album_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_album_link_api_journal__journal_id__album_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_album_link_api_journal__journal_id__album_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_album_api_journal_albums__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_album_photo_api_journal_albums__code__photos__post___position__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                post: number;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
