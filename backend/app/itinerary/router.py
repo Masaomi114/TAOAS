@@ -14,6 +14,7 @@ from app.itinerary.schemas import (
     ItinerarySnapshot,
     ItineraryVersionPage,
     PingResponse,
+    ReplanSnapshotRequest,
 )
 from app.trips.schemas import TripRead
 from app.trips.service import (
@@ -93,6 +94,43 @@ def generate(
     except service.UnknownAttractionError as error:
         raise validation_error(["body", "attractions", error.index, "attraction_id"], str(error))
     except (service.VersionConflictError, service.LockedItemsConflictError) as error:
+        raise conflict(str(error))
+
+
+@router.post(
+    "/{trip_id}/replan",
+    response_model=ItinerarySnapshot,
+    responses={
+        409: {
+            "description": "Version conflict, stale trip timestamp, or mismatched incompatible locked items"
+        }
+    },
+)
+def replan(
+    trip_id: int = Path(ge=1, description="ID of the trip to replan."),
+    *,
+    data: ReplanSnapshotRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Release explicitly confirmed incompatible locked visits and generate the next version."""
+    try:
+        trip = get_trip_snapshot_for_user(session, trip_id, current_user.id)
+    except UnsupportedDestinationError as error:
+        raise validation_error(["path", "trip_id"], str(error))
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    try:
+        return service.replan_itinerary(session, trip, data)
+    except service.ItineraryNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except service.UnknownAttractionError as error:
+        raise validation_error(["body", "attractions", error.index, "attraction_id"], str(error))
+    except (
+        service.VersionConflictError,
+        service.TripChangedError,
+        service.LockedItemsConflictError,
+    ) as error:
         raise conflict(str(error))
 
 

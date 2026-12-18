@@ -716,3 +716,198 @@ def test_cross_destination_locked_item_is_rejected_on_generate(
         "is_stale": True,
     }
 
+
+# ----- I11 (AT10): Explicit user-confirmed replan recovery -----
+
+
+def test_replan_recovers_cross_destination_and_blocks_duplicate_or_wrong_releases(
+    client: TestClient, make_trip: Callable[..., dict[str, Any]], other_users_trip_id: int
+) -> None:
+    """I11 / AT09 & AT10: replan validates ownership, trip timestamp, version, and exact incompatible locks."""
+    trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-10")
+    v1 = generate(
+        client,
+        trip["id"],
+        attractions=[{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+    ).json()
+    locked_id = v1["days"][0]["items"][0]["item_id"]
+    v2 = client.patch(
+        f"/api/itinerary/{trip['id']}/items/{locked_id}",
+        json={"locked": True, "expected_version": 1},
+    ).json()
+    updated_trip = client.patch(f"/api/trips/{trip['id']}", json={"destination": "Ipoh"}).json()
+
+    replan_url = f"/api/itinerary/{trip['id']}/replan"
+    # Malformed empty or duplicate release_item_ids -> 422
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 2,
+                "expected_trip_updated_at": updated_trip["updated_at"],
+                "release_item_ids": [],
+                "attractions": [],
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 2,
+                "expected_trip_updated_at": updated_trip["updated_at"],
+                "release_item_ids": [locked_id, locked_id],
+                "attractions": [],
+            },
+        ).status_code
+        == 422
+    )
+    # Wrong ID, stale trip timestamp, or other user's trip -> 409 / 409 / 404
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 2,
+                "expected_trip_updated_at": updated_trip["updated_at"],
+                "release_item_ids": [999999],
+                "attractions": [],
+            },
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 2,
+                "expected_trip_updated_at": "2026-01-01T00:00:00Z",
+                "release_item_ids": [locked_id],
+                "attractions": [],
+            },
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            f"/api/itinerary/{other_users_trip_id}/replan",
+            json={
+                "expected_version": 1,
+                "expected_trip_updated_at": updated_trip["updated_at"],
+                "release_item_ids": [locked_id],
+                "attractions": [],
+            },
+        ).status_code
+        == 404
+    )
+
+    # Exact release_item_ids creates v3 for Ipoh without Penang attractions, leaving v2 intact.
+    recovered = client.post(
+        replan_url,
+        json={
+            "expected_version": 2,
+            "expected_trip_updated_at": updated_trip["updated_at"],
+            "release_item_ids": [locked_id],
+            "attractions": [],
+        },
+    )
+    assert recovered.status_code == 200, recovered.text
+    v3 = check_snapshot(recovered.json(), updated_trip)
+    assert v3.version == 3
+    assert v3.is_stale is False
+    ipoh_catalog_ids = {
+        a["attraction_id"]
+        for a in client.get(f"/api/itinerary/attractions?trip_id={trip['id']}&limit=100").json()["items"]
+    }
+    scheduled_ids = {item.attraction.attraction_id for item in all_items(v3)}
+    assert "khoo-kongsi" not in scheduled_ids
+    assert scheduled_ids <= ipoh_catalog_ids
+
+    # Concurrent second tab retrying with expected_version=2 gets 409; historical v2 remains readable.
+    duplicate_tab = client.post(
+        replan_url,
+        json={
+            "expected_version": 2,
+            "expected_trip_updated_at": updated_trip["updated_at"],
+            "release_item_ids": [locked_id],
+            "attractions": [],
+        },
+    )
+    assert duplicate_tab.status_code == 409
+    assert client.get(f"/api/itinerary/{trip['id']}").json()["version"] == 3
+    assert client.get(f"/api/itinerary/{trip['id']}/versions/2").json() == {
+        **v2,
+        "is_stale": True,
+    }
+
+
+def test_date_shift_replan_keeps_compatible_locks_and_rejects_releasing_valid_locks(
+    client: TestClient, make_trip: Callable[..., dict[str, Any]]
+) -> None:
+    """I11 / AT10: shifting dates releases only out-of-range locks; valid locks stay and cannot be dropped."""
+    trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-10")
+    v1 = generate(
+        client,
+        trip["id"],
+        attractions=[{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+    ).json()
+    items = [item for day in v1["days"] for item in day["items"]]
+    kept_id, shifted_out_id = items[0]["item_id"], items[1]["item_id"]
+    kept_attr = items[0]["attraction"]["attraction_id"]
+    shifted_attr = items[1]["attraction"]["attraction_id"]
+
+    assert (
+        client.patch(
+            f"/api/itinerary/{trip['id']}/items/{kept_id}",
+            json={"day": "2027-01-09", "start_time": "10:00:00", "locked": True, "expected_version": 1},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/api/itinerary/{trip['id']}/items/{shifted_out_id}",
+            json={"day": "2027-01-08", "start_time": "10:00:00", "locked": True, "expected_version": 2},
+        ).status_code
+        == 200
+    )
+
+    # Shift start_date to 2027-01-09..11: kept_id (Jan 9) is still valid, shifted_out_id (Jan 8) is not.
+    moved_trip = client.patch(
+        f"/api/trips/{trip['id']}",
+        json={"start_date": "2027-01-09", "end_date": "2027-01-11"},
+    ).json()
+    assert generate(client, trip["id"], expected_version=3).status_code == 409
+
+    # Omitting an incompatible lock or trying to also release kept_id must be rejected with 409.
+    over_release = client.post(
+        f"/api/itinerary/{trip['id']}/replan",
+        json={
+            "expected_version": 3,
+            "expected_trip_updated_at": moved_trip["updated_at"],
+            "release_item_ids": [kept_id, shifted_out_id],
+            "attractions": [],
+        },
+    )
+    assert over_release.status_code == 409
+    assert client.get(f"/api/itinerary/{trip['id']}").json()["version"] == 3
+
+    # Releasing only shifted_out_id while re-selecting shifted_attr keeps kept_id locked and reuses shifted_out_id.
+    replan_ok = client.post(
+        f"/api/itinerary/{trip['id']}/replan",
+        json={
+            "expected_version": 3,
+            "expected_trip_updated_at": moved_trip["updated_at"],
+            "release_item_ids": [shifted_out_id],
+            "attractions": [{"attraction_id": shifted_attr, "user_priority": 1}],
+        },
+    )
+    assert replan_ok.status_code == 200, replan_ok.text
+    v4 = check_snapshot(replan_ok.json(), moved_trip)
+    assert v4.version == 4
+    by_attr = {item.attraction.attraction_id: item for item in all_items(v4)}
+    assert by_attr[kept_attr].item_id == kept_id
+    assert by_attr[kept_attr].locked is True
+    assert by_attr[shifted_attr].item_id == shifted_out_id
+    assert by_attr[shifted_attr].locked is False
+
+

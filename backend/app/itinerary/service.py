@@ -62,6 +62,7 @@ from app.itinerary.schemas import (
     ItineraryVersionPage,
     ItineraryVersionSummary,
     PingResponse,
+    ReplanSnapshotRequest,
     UnscheduledAttraction,
 )
 from app.trips.schemas import TripInputSnapshot, TripRead
@@ -875,6 +876,80 @@ def generate_itinerary(
     left_out: list[Choice] | None = [] if generation_input.overflow == "unschedule" else None
     items = place_choices(
         dates, locked, choices, window, generation_input.travel_mode, left_out=left_out
+    )
+    lookup = RouteLookup(get_route_provider(session), generation_input.travel_mode)
+    apply_travel_times(items, lookup.travel, move_unlocked=True)
+    unscheduled = _unscheduled_entries(left_out or [], generation_input)
+
+    generated_at = utc_now()
+    new_version = current_version + 1
+    _save_version(
+        session, trip.id, record, new_version, generated_at, trip_snapshot, generation_input,
+        items, unscheduled, "generated",
+    )
+    return _build_snapshot(
+        trip.id, new_version, generated_at, trip_snapshot, generation_input, items,
+        trip.updated_at, unscheduled, "generated",
+    )
+
+
+def replan_itinerary(
+    session: Session, trip_snapshot: TripInputSnapshot, request: ReplanSnapshotRequest
+) -> ItinerarySnapshot:
+    """Release user-confirmed incompatible locks and save a new itinerary version.
+
+    Only succeeds when expected_version matches current_version,
+    expected_trip_updated_at matches the authorized trip's updated_at, and
+    release_item_ids equals the exact non-empty set of incompatible locked items.
+    Compatible locked items remain locked. Same-destination released attractions
+    that are re-selected keep their logical item_id.
+    """
+    trip = trip_snapshot
+    generation_input = ItineraryGenerationInput.model_validate(
+        request.model_dump(include=set(ItineraryGenerationInput.model_fields))
+    )
+    dates = trip_dates(trip_snapshot.start_date, trip_snapshot.end_date)
+
+    record = _find_record(session, trip.id, lock=True)
+    if record is None:
+        raise ItineraryNotFoundError("Itinerary not found")
+    current_version = record.current_version
+    if current_version != request.expected_version:
+        raise VersionConflictError("Itinerary version conflict")
+    if as_utc(trip.updated_at) != as_utc(request.expected_trip_updated_at):
+        raise TripChangedError("Trip changed; reload the latest trip details before replanning")
+
+    saved = _load_version(session, record, current_version)
+    if saved is None:
+        raise ItineraryNotFoundError("Itinerary not found")
+    current_items = _planned_from_rows(saved[1])
+    locked = [item for item in current_items if item.locked]
+    incompatible_ids = _incompatible_locked_item_ids(locked, trip.destination, dates)
+    submitted_ids = set(request.release_item_ids)
+    if not incompatible_ids or submitted_ids != incompatible_ids:
+        raise LockedItemsConflictError(
+            "Submitted release_item_ids do not match the current incompatible locked items"
+        )
+
+    kept_locked = [item for item in locked if item.item_id not in submitted_ids]
+    _check_locked_items_fit(kept_locked, trip.destination, dates)
+    kept_locked_ids = {item.item_id for item in kept_locked}
+    reusable_ids = {
+        item.attraction.attraction_id: item.item_id
+        for item in current_items
+        if item.item_id not in kept_locked_ids
+        and item.item_id is not None
+        and catalog.find_attraction(trip.destination, item.attraction.attraction_id) is not None
+    }
+    choices = _choices_from_request(generation_input, trip_snapshot, kept_locked, reusable_ids)
+
+    window = DayWindow(
+        start=to_seconds(generation_input.day_start_time),
+        end=to_seconds(generation_input.day_end_time),
+    )
+    left_out: list[Choice] | None = [] if generation_input.overflow == "unschedule" else None
+    items = place_choices(
+        dates, kept_locked, choices, window, generation_input.travel_mode, left_out=left_out
     )
     lookup = RouteLookup(get_route_provider(session), generation_input.travel_mode)
     apply_travel_times(items, lookup.travel, move_unlocked=True)
