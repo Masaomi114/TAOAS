@@ -59,6 +59,7 @@ from app.itinerary.schemas import (  # noqa: E402
     ItemSnapshotUpdate,
     ItinerarySnapshot,
     ItineraryVersionPage,
+    ReplanSnapshotRequest,
 )
 from app.journal.schemas import (  # noqa: E402
     EntrySnapshot,
@@ -354,6 +355,7 @@ def build_target_openapi() -> dict[str, Any]:
 
     add_operation(document, "GET", "/api/itinerary/attractions", "List catalog attractions for an owned trip", AttractionPage, parameters=[query_parameter("trip_id", {"type": "integer", "minimum": 1}, required=True)] + pagination_parameters(), implementation_status="implemented")
     add_operation(document, "POST", "/api/itinerary/generate", "Save a new itinerary version, preserving locked items", ItinerarySnapshot, request_model=GenerateSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "POST", "/api/itinerary/{trip_id}/replan", "Release explicitly confirmed incompatible locked items and save a new itinerary version", ItinerarySnapshot, request_model=ReplanSnapshotRequest, errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}", "Read the current saved itinerary", ItinerarySnapshot, implementation_status="implemented")
     add_operation(document, "PATCH", "/api/itinerary/{trip_id}/items/{item_id}", "Save an itinerary edit with version checking", ItinerarySnapshot, request_model=ItemSnapshotUpdate, errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "POST", "/api/itinerary/{trip_id}/items", "Add one catalog attraction as a locked visit and save a new version", ItinerarySnapshot, request_model=ItemSnapshotCreate, errors=(404, 409, 422), implementation_status="implemented")

@@ -166,12 +166,52 @@ def exercise_itinerary(client: TestClient, engine: Engine) -> None:
         reference = resolve_item_reference(session, authorized, item["item_id"])
         assert (reference.status, reference.version) == ("current", 3)
 
+    # T10: unchanged PATCH keeps microsecond updated_at and does not mark M3 stale.
+    unchanged = client.patch(f"/api/trips/{trip_id}", json={
+        "origin": trip["origin"], "destination": trip["destination"],
+        "start_date": trip["start_date"], "end_date": trip["end_date"],
+    })
+    assert unchanged.status_code == 200
+    assert unchanged.json()["updated_at"] == trip["updated_at"]
+    assert client.get(f"/api/itinerary/{trip_id}").json()["is_stale"] is False
+
+    # J10: verified journal stop link persists on Oracle and rejects foreign/fake IDs.
+    journal = client.post("/api/journal", json={"trip_id": trip_id, "title": "Oracle trip"}).json()
+    bad_entry = client.post(f"/api/journal/{journal['journal_id']}/entries", json={
+        "place_name": "Invalid", "text": "Rejected", "itinerary_item_id": 999999,
+        "verify_itinerary_item": True,
+    })
+    assert bad_entry.status_code == 422
+    linked_entry = client.post(f"/api/journal/{journal['journal_id']}/entries", json={
+        "place_name": item["attraction"]["name"], "text": "Oracle linked visit",
+        "itinerary_item_id": item["item_id"], "verify_itinerary_item": True,
+    })
+    assert linked_entry.status_code == 201, linked_entry.text
+    assert linked_entry.json()["itinerary_item_status"] == "current"
+
     # Changing the trip (microsecond timestamp) marks the itinerary stale and blocks edits.
     assert client.patch(f"/api/trips/{trip_id}", json={"budget": 600}).status_code == 200
     assert client.get(f"/api/itinerary/{trip_id}").json()["is_stale"] is True
     blocked = client.patch(f"/api/itinerary/{trip_id}/items/{item['item_id']}",
                            json={"locked": False, "expected_version": 3})
     assert blocked.status_code == 409
+
+    # I10 & I11: date shift blocks generate; explicit /replan releases incompatible lock and turns journal link historical.
+    shifted_trip = client.patch(f"/api/trips/{trip_id}", json={
+        "start_date": "2026-12-02", "end_date": "2026-12-03",
+    }).json()
+    assert client.post("/api/itinerary/generate", json={**request, "expected_version": 3}).status_code == 409
+    replanned = client.post(f"/api/itinerary/{trip_id}/replan", json={
+        "expected_version": 3,
+        "expected_trip_updated_at": shifted_trip["updated_at"],
+        "release_item_ids": [item["item_id"]],
+        "attractions": [{"attraction_id": "chew-jetty"}],
+    })
+    assert replanned.status_code == 200, replanned.text
+    assert replanned.json()["version"] == 4 and replanned.json()["is_stale"] is False
+    engine.dispose()
+    reloaded_journal = client.get(f"/api/journal/trip/{trip_id}").json()
+    assert reloaded_journal["entries"][0]["itinerary_item_status"] == "historical"
 
     # overflow "unschedule": the left-out list is stored as JSON and read back exactly.
     one_day = client.post("/api/trips", json={

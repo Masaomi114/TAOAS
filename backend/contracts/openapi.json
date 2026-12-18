@@ -2054,6 +2054,81 @@
         }
       }
     },
+    "/api/itinerary/{trip_id}/replan": {
+      "post": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Replan",
+        "description": "Release explicitly confirmed incompatible locked visits and generate the next version.",
+        "operationId": "replan_api_itinerary__trip_id__replan_post",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "ID of the trip to replan.",
+              "title": "Trip Id"
+            },
+            "description": "ID of the trip to replan."
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplanSnapshotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItinerarySnapshot"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version conflict, stale trip timestamp, or mismatched incompatible locked items"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/itinerary/{trip_id}": {
       "get": {
         "tags": [
@@ -6994,6 +7069,12 @@
                 "photos/trip-1/penang-hill-sunrise.jpg"
               ]
             ]
+          },
+          "verify_itinerary_item": {
+            "type": "boolean",
+            "title": "Verify Itinerary Item",
+            "description": "When true, verify that itinerary_item_id resolves within this journal's trip.",
+            "default": false
           }
         },
         "type": "object",
@@ -7074,6 +7155,24 @@
               2,
               null
             ]
+          },
+          "itinerary_item_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "historical",
+                  "missing",
+                  "unlinked"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itinerary Item Status",
+            "description": "Resolution status of itinerary_item_id within the owner's trip."
           },
           "photo_paths": {
             "items": {
@@ -7271,6 +7370,12 @@
             "examples": [
               1
             ]
+          },
+          "verify_itinerary_item": {
+            "type": "boolean",
+            "title": "Verify Itinerary Item",
+            "description": "When true, verify that itinerary_item_id resolves within this journal's trip.",
+            "default": false
           }
         },
         "type": "object",
@@ -8599,6 +8704,102 @@
         ],
         "title": "ReminderNote",
         "description": "One reminder with where it comes from."
+      },
+      "ReplanSnapshotRequest": {
+        "properties": {
+          "attractions": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotAttractionChoice"
+            },
+            "type": "array",
+            "title": "Attractions"
+          },
+          "preserve_locked": {
+            "type": "boolean",
+            "const": true,
+            "title": "Preserve Locked",
+            "default": true
+          },
+          "day_start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Day Start Time",
+            "description": "Optional. Earliest local start time the generator plans each day.",
+            "default": "09:00:00",
+            "examples": [
+              "09:00:00"
+            ]
+          },
+          "day_end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Day End Time",
+            "description": "Optional. Latest local end time the generator plans each day; it must be later than day_start_time.",
+            "default": "18:00:00",
+            "examples": [
+              "18:00:00"
+            ]
+          },
+          "travel_mode": {
+            "type": "string",
+            "enum": [
+              "driving",
+              "walking",
+              "cycling",
+              "transit"
+            ],
+            "title": "Travel Mode",
+            "description": "Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times \"unavailable\".",
+            "default": "driving",
+            "examples": [
+              "driving"
+            ]
+          },
+          "overflow": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "unschedule"
+            ],
+            "title": "Overflow",
+            "description": "Optional. \"keep\" (default) schedules every chosen attraction and reports conflicts when the days are too full. \"unschedule\" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.",
+            "default": "keep",
+            "examples": [
+              "keep"
+            ]
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "expected_trip_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expected Trip Updated At",
+            "description": "The current trip updated_at timestamp confirmed by the user."
+          },
+          "release_item_ids": {
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0.0
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Release Item Ids",
+            "description": "Exact set of incompatible locked item_ids the user agreed to release."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attractions",
+          "expected_version",
+          "expected_trip_updated_at",
+          "release_item_ids"
+        ],
+        "title": "ReplanSnapshotRequest",
+        "description": "Explicitly release incompatible locked visits and plan the updated trip."
       },
       "ShareRead": {
         "properties": {
