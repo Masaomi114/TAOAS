@@ -49,3 +49,16 @@ def test_empty_caption_is_unavailable(client, trip, provider):
         json={"place": "George Town", "details": "food, friends"},
     )
     assert response.status_code == 503
+
+
+def test_regeneration_uses_original_details_without_previous_results(client, trip, provider):
+    """Repeated requests can return fresh wording for the same trip details."""
+    path = f"/api/journal/trip/{trip['id']}/caption"
+    data = {"place": "Penang Hill", "details": "morning walk"}
+    provider.complete.side_effect = ["First caption", "Another caption"]
+    assert client.post(path, json=data).json() == {"caption": "First caption"}
+    assert client.post(path, json=data).json() == {"caption": "Another caption"}
+    first, second = provider.complete.call_args_list
+    assert first == second
+    assert second.args[0][-1].content == "Location: Penang Hill\nDetails: morning walk"
+    assert second.kwargs["temperature"] == 0.8

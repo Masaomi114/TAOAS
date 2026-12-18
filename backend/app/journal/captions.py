@@ -27,7 +27,7 @@ def generate_caption(place: str, details: str) -> str:
     ]
     try:
         provider = registry.get_language_provider()
-        caption = provider.complete(messages, max_tokens=250).strip()
+        caption = provider.complete(messages, temperature=0.8, max_tokens=250).strip()
     except ExternalServiceError:
         raise CaptionUnavailable("DeepSeek is unavailable. Try again shortly.") from None
     if not caption:

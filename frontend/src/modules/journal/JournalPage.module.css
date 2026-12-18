@@ -212,3 +212,29 @@
 .albumRow span { min-width: 0; }
 .albumRow span span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .albumItem { flex-direction: column; }
+
+.history {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.history summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.history[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.version {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline) solid var(--md-sys-color-outline-variant);
+}
+
+.version .actions {
+  justify-content: space-between;
+}
