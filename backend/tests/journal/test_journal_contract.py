@@ -477,4 +477,3 @@ def test_verified_itinerary_item_links_and_historical_or_missing_statuses(
     assert "SECRET-NOTE-J10" not in public_html
     assert "itinerary_item" not in public_html
     assert "missing" not in public_html
-

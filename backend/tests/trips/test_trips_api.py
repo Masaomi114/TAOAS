@@ -406,4 +406,3 @@ def test_unchanged_patch_keeps_timestamp_and_itinerary_fresh(
     repeated_clear = client.patch(f"/api/trips/{trip_id}", json={"request_text": None})
     assert repeated_clear.status_code == 200
     assert repeated_clear.json()["updated_at"] == cleared_updated_at
-

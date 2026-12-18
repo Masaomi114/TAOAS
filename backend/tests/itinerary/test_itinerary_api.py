@@ -909,5 +909,3 @@ def test_date_shift_replan_keeps_compatible_locks_and_rejects_releasing_valid_lo
     assert by_attr[kept_attr].locked is True
     assert by_attr[shifted_attr].item_id == shifted_out_id
     assert by_attr[shifted_attr].locked is False
-
-

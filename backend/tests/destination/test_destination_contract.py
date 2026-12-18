@@ -548,5 +548,3 @@ def test_analyze_attaches_live_weather_and_unverified_news_provenance_when_confi
     assert body.news[0].source == "thestar.com.my"
     assert body.news[0].published_at == now
     assert body.news[0].verified is False
-
-
