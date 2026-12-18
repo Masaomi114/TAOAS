@@ -790,3 +790,22 @@ the page shows where each value comes from ("Saved here", "From .env",
 in `ADMIN_EMAILS` (by default `jitianjiao`, `linhuajian` and `lingenping`
 `@student.usm.my`, and `test@taoas.local`);
 everyone else sees that they have no access.
+
+## Optional Travel Moments demo
+
+In a **demo database only**, use the same backend environment and DATABASE_URL as
+the app. For Oracle, migrate the demo schema to the current head first. In the
+backend directory run:
+
+```bash
+python -m scripts.seed_moments
+```
+
+Open `/moments` and select **All**. Guests can browse 20 sample stories in
+Malaysia (10 English, 10 Chinese). Sign in to like or comment. This offline
+command adds eight fictional authors with random passwords, their sample trips,
+photos and simulated interactions. It is never run at startup. If sample posts
+are already present, the import does nothing. Existing posts receive no demo
+likes or comments. A failed import rolls back the sample data.
+
+See [photo credits and licenses](scripts/moments_data/CREDITS.md).
