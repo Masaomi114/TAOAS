@@ -307,3 +307,174 @@ def test_new_posts_require_place_but_legacy_posts_remain_readable(client, trip, 
     entry = response.json()["entries"][0]
     assert entry["text"] == "Old post"
     assert entry["place_name"] is None
+
+
+# ----- J10 (AT13): Verified itinerary item ownership and link status -----
+
+
+def test_verified_itinerary_item_links_and_historical_or_missing_statuses(
+    client: TestClient,
+    make_trip,
+    test_engine,
+) -> None:
+    """J10 / AT13: strict mode accepts own trip items, rejects foreign/fake IDs without harming photos, and tracks status."""
+    from app.core.auth import get_current_user
+    from app.main import app
+    from app.users.models import User
+    from app.users.schemas import UserRead
+
+    own_trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-09")
+    second_own_trip = make_trip(destination="Ipoh", start_date="2027-01-08", end_date="2027-01-09")
+
+    own_itinerary = client.post(
+        "/api/itinerary/generate",
+        json={
+            "trip_id": own_trip["id"],
+            "expected_version": 0,
+            "attractions": [{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+        },
+    ).json()
+    own_items = [item for day in own_itinerary["days"] for item in day["items"]]
+    valid_item_id, removable_item_id = own_items[0]["item_id"], own_items[1]["item_id"]
+
+    second_itinerary = client.post(
+        "/api/itinerary/generate",
+        json={"trip_id": second_own_trip["id"], "expected_version": 0, "attractions": []},
+    ).json()
+    second_trip_item_id = second_itinerary["days"][0]["items"][0]["item_id"]
+
+    with Session(test_engine) as session:
+        other = User(name="Second Owner", email="second-j10@example.com")
+        session.add(other)
+        session.commit()
+        session.refresh(other)
+        other_read = UserRead.model_validate(other)
+    app.dependency_overrides[get_current_user] = lambda: other_read
+    other_trip = client.post(
+        "/api/trips",
+        json={
+            "origin": "Kuala Lumpur",
+            "destination": "Penang",
+            "start_date": "2027-01-08",
+            "end_date": "2027-01-09",
+            "budget": 1000,
+        },
+    ).json()
+    other_itinerary = client.post(
+        "/api/itinerary/generate",
+        json={
+            "trip_id": other_trip["id"],
+            "expected_version": 0,
+            "attractions": [{"attraction_id": "penang-hill"}],
+        },
+    ).json()
+    other_user_item_id = other_itinerary["days"][0]["items"][0]["item_id"]
+    app.dependency_overrides.clear()
+
+    journal = create_journal(client, own_trip)
+    entries_url = f"/api/journal/{journal.journal_id}/entries"
+
+    # Empty / standalone post without itinerary_item_id resolves as unlinked.
+    standalone = client.post(
+        entries_url,
+        json={"place_name": "Chulia Street", "text": "Late supper", "verify_itinerary_item": True},
+    )
+    assert standalone.status_code == 201, standalone.text
+    assert standalone.json()["itinerary_item_status"] == "unlinked"
+
+    # Valid stop in the same trip resolves as current.
+    linked = client.post(
+        entries_url,
+        json={
+            "place_name": "Chew Jetty",
+            "text": "Morning boards over the water",
+            "itinerary_item_id": removable_item_id,
+            "verify_itinerary_item": True,
+        },
+    )
+    assert linked.status_code == 201, linked.text
+    linked_entry = linked.json()
+    assert linked_entry["itinerary_item_id"] == removable_item_id
+    assert linked_entry["itinerary_item_status"] == "current"
+
+    # Strict writes reject 999999, non-positive IDs, another own trip's item, and another user's real item_id.
+    for bad_id in (999999, 0, -5, second_trip_item_id, other_user_item_id):
+        rejected_create = client.post(
+            entries_url,
+            json={
+                "place_name": "Fake link",
+                "text": "Should not save",
+                "itinerary_item_id": bad_id,
+                "verify_itinerary_item": True,
+            },
+        )
+        assert rejected_create.status_code == 422, (bad_id, rejected_create.text)
+
+        rejected_patch = client.patch(
+            f"/api/journal/entries/{linked_entry['entry_id']}",
+            json={
+                "text": "Corrupted text that must roll back",
+                "itinerary_item_id": bad_id,
+                "verify_itinerary_item": True,
+            },
+        )
+        assert rejected_patch.status_code == 422, (bad_id, rejected_patch.text)
+
+    # Original text and link remain intact after rejected PATCH attempts.
+    reloaded = client.get(f"/api/journal/trip/{own_trip['id']}").json()
+    saved_linked = next(e for e in reloaded["entries"] if e["entry_id"] == linked_entry["entry_id"])
+    assert saved_linked["text"] == "Morning boards over the water"
+    assert saved_linked["itinerary_item_id"] == removable_item_id
+    assert saved_linked["itinerary_item_status"] == "current"
+
+    # Removing the stop from M3 turns the saved journal link into historical without losing the post.
+    removed = client.delete(
+        f"/api/itinerary/{own_trip['id']}/items/{removable_item_id}?expected_version=1"
+    )
+    assert removed.status_code == 200
+    after_remove = client.get(f"/api/journal/trip/{own_trip['id']}").json()
+    historical_entry = next(
+        e for e in after_remove["entries"] if e["entry_id"] == linked_entry["entry_id"]
+    )
+    assert historical_entry["itinerary_item_status"] == "historical"
+
+    # Rebinding to valid_item_id or unlinking with explicit null both work under strict verification.
+    rebound = client.patch(
+        f"/api/journal/entries/{linked_entry['entry_id']}",
+        json={"itinerary_item_id": valid_item_id, "verify_itinerary_item": True},
+    )
+    assert rebound.status_code == 200
+    assert rebound.json()["itinerary_item_status"] == "current"
+
+    unlinked = client.patch(
+        f"/api/journal/entries/{linked_entry['entry_id']}",
+        json={"itinerary_item_id": None, "verify_itinerary_item": True},
+    )
+    assert unlinked.status_code == 200
+    assert unlinked.json()["itinerary_item_id"] is None
+    assert unlinked.json()["itinerary_item_status"] == "unlinked"
+
+    # Legacy unverified or non-positive DB rows read safely as missing (never 500 and never public).
+    with Session(test_engine) as session:
+        session.add(
+            JournalEntry(
+                journal_id=journal.journal_id,
+                place_name="Legacy row",
+                text="Old invalid ref",
+                notes="SECRET-NOTE-J10",
+                itinerary_item_id=-1,
+                position=3,
+            )
+        )
+        session.commit()
+    with_legacy = client.get(f"/api/journal/trip/{own_trip['id']}")
+    assert with_legacy.status_code == 200
+    legacy_read = next(e for e in with_legacy.json()["entries"] if e["place_name"] == "Legacy row")
+    assert legacy_read["itinerary_item_status"] == "missing"
+
+    share_link = client.post(f"/api/journal/entries/{legacy_read['entry_id']}/share-link").json()
+    public_html = client.get(share_link["url"]).text
+    assert "SECRET-NOTE-J10" not in public_html
+    assert "itinerary_item" not in public_html
+    assert "missing" not in public_html
+

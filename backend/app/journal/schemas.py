@@ -13,6 +13,8 @@ from sqlmodel import SQLModel
 
 from app.core.contract_types import PositiveId, UtcDatetime
 
+ItemLinkStatus = Literal["current", "historical", "missing", "unlinked"]
+
 # Example object reused in the OpenAPI documentation below.
 ENTRY_EXAMPLE = {
     "entry_id": 1,
@@ -89,6 +91,10 @@ class EntryCreate(BaseModel):
         description="Paths of uploaded photos; may be empty.",
         examples=[["photos/trip-1/penang-hill-sunrise.jpg"]],
     )
+    verify_itinerary_item: bool = Field(
+        default=False,
+        description="When true, verify that itinerary_item_id resolves within this journal's trip.",
+    )
 
 
 class EntryUpdate(BaseModel):
@@ -128,11 +134,15 @@ class EntryUpdate(BaseModel):
         description="New position in the journal (1 = first); cannot be null.",
         examples=[1],
     )
+    verify_itinerary_item: bool = Field(
+        default=False,
+        description="When true, verify that itinerary_item_id resolves within this journal's trip.",
+    )
 
     @model_validator(mode="after")
     def check_not_null(self) -> Self:
         """Reject null for fields that must always have a value."""
-        for field_name in ("text", "photo_paths", "is_shared", "order"):
+        for field_name in ("text", "photo_paths", "is_shared", "order", "verify_itinerary_item"):
             if field_name in self.model_fields_set and getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} cannot be null")
         return self
@@ -173,6 +183,10 @@ class EntryRead(BaseModel):
     place_name: str | None = Field(default=None, max_length=200, description="Optional name of the place visited.")
     itinerary_item_id: int | None = Field(
         description="Related itinerary item; null when not linked.", examples=[2, None]
+    )
+    itinerary_item_status: ItemLinkStatus | None = Field(
+        default=None,
+        description="Resolution status of itinerary_item_id within the owner's trip.",
     )
     photo_paths: list[str] = Field(
         description="Paths of uploaded photos; may be empty.",
@@ -228,7 +242,6 @@ JournalStorageKey = Annotated[
 JournalShareId = Annotated[str, Field(pattern=r"^shr_[a-f0-9]{32}$")]
 PublicPhotoId = Annotated[str, Field(pattern=r"^pub_[a-f0-9]{32}$")]
 JournalImageType = Literal["image/jpeg", "image/png", "image/webp"]
-ItemLinkStatus = Literal["current", "historical", "missing", "unlinked"]
 JournalShareUrl = Annotated[
     str,
     Field(pattern=r"^/api/journal/shares/[A-Za-z0-9_-]{43}$"),
