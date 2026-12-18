@@ -92,7 +92,7 @@ class EntryCreate(BaseModel):
         examples=[["photos/trip-1/penang-hill-sunrise.jpg"]],
     )
     verify_itinerary_item: bool = Field(
-        default=False,
+        default_factory=bool,
         description="When true, verify that itinerary_item_id resolves within this journal's trip.",
     )
 
@@ -134,9 +134,9 @@ class EntryUpdate(BaseModel):
         description="New position in the journal (1 = first); cannot be null.",
         examples=[1],
     )
-    verify_itinerary_item: bool = Field(
-        default=False,
-        description="When true, verify that itinerary_item_id resolves within this journal's trip.",
+    verify_itinerary_item: bool | None = Field(
+        default=None,
+        description="When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null.",
     )
 
     @model_validator(mode="after")

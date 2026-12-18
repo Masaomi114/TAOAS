@@ -2490,9 +2490,8 @@ export interface components {
             /**
              * Verify Itinerary Item
              * @description When true, verify that itinerary_item_id resolves within this journal's trip.
-             * @default false
              */
-            verify_itinerary_item: boolean;
+            verify_itinerary_item?: boolean;
         };
         /**
          * EntryRead
@@ -2636,10 +2635,9 @@ export interface components {
             order?: number | null;
             /**
              * Verify Itinerary Item
-             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
-             * @default false
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null.
              */
-            verify_itinerary_item: boolean;
+            verify_itinerary_item?: boolean | null;
         };
         /**
          * EstimateRequest

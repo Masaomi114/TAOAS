@@ -7073,8 +7073,7 @@
           "verify_itinerary_item": {
             "type": "boolean",
             "title": "Verify Itinerary Item",
-            "description": "When true, verify that itinerary_item_id resolves within this journal's trip.",
-            "default": false
+            "description": "When true, verify that itinerary_item_id resolves within this journal's trip."
           }
         },
         "type": "object",
@@ -7372,10 +7371,16 @@
             ]
           },
           "verify_itinerary_item": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Verify Itinerary Item",
-            "description": "When true, verify that itinerary_item_id resolves within this journal's trip.",
-            "default": false
+            "description": "When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null."
           }
         },
         "type": "object",
