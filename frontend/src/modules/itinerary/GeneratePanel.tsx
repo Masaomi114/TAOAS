@@ -1,10 +1,18 @@
 // Owner: itinerary teammate.
 
 import { useState } from 'react'
-import { CalendarPlus } from 'lucide-react'
-import type { GenerateItineraryRequest, Itinerary } from '../../api/client'
+import { CalendarPlus, LockOpen, TriangleAlert } from 'lucide-react'
+import type {
+  Attraction,
+  GenerateItineraryRequest,
+  Itinerary,
+  ItineraryItem,
+  ReplanItineraryRequest,
+  TripRead,
+} from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { Button, Card, ErrorState, LoadingState, SegmentedControl, type SegmentedOption } from '../../components'
+import { formatDateRange, formatTime, formatWeekdayDate, pluralize } from '../../lib/format'
 import {
   DEFAULT_DAY_END,
   DEFAULT_DAY_START,
@@ -12,6 +20,7 @@ import {
   DEFAULT_TRAVEL_MODE,
   generateItinerary,
   loadAllAttractions,
+  replanItinerary,
   type OverflowMode,
   type TravelMode,
 } from './itineraryApi'
@@ -37,8 +46,96 @@ const PRIORITY_BY_LABEL: Record<Itinerary['days'][number]['items'][number]['prio
   low: '3',
 }
 
+export type LockConflictReason = 'different_destination' | 'outside_trip_dates' | 'overlap'
+
+export interface LockedVisitConflict {
+  item: ItineraryItem
+  day: string
+  reason: LockConflictReason
+}
+
+export interface LockedVisitPartition {
+  incompatible: LockedVisitConflict[]
+  kept: { item: ItineraryItem; day: string }[]
+}
+
+/**
+ * Partition locked visits of the current itinerary against the loaded destination catalog
+ * and the latest trip date range (mirrors backend `_incompatible_locked_item_ids`).
+ */
+function partitionLockedVisits(
+  current: Itinerary | undefined,
+  attractions: Attraction[],
+  trip?: TripRead,
+): LockedVisitPartition {
+  if (!current) {
+    return { incompatible: [], kept: [] }
+  }
+
+  const catalogIds = new Set(attractions.map((attraction) => attraction.attraction_id))
+  const hasDateBounds = Boolean(trip?.start_date && trip?.end_date)
+  const incompatible: LockedVisitConflict[] = []
+  const candidates: { item: ItineraryItem; day: string }[] = []
+
+  for (const day of current.days) {
+    for (const item of day.items) {
+      if (!item.locked) continue
+      if (!catalogIds.has(item.attraction.attraction_id)) {
+        incompatible.push({ item, day: day.date, reason: 'different_destination' })
+      } else if (hasDateBounds && trip && (day.date < trip.start_date || day.date > trip.end_date)) {
+        incompatible.push({ item, day: day.date, reason: 'outside_trip_dates' })
+      } else {
+        candidates.push({ item, day: day.date })
+      }
+    }
+  }
+
+  const overlappingIds = new Set<number>()
+  for (let index = 0; index < candidates.length; index += 1) {
+    const first = candidates[index]
+    for (let nextIndex = index + 1; nextIndex < candidates.length; nextIndex += 1) {
+      const second = candidates[nextIndex]
+      if (
+        first.day === second.day &&
+        first.item.start_time < second.item.end_time &&
+        second.item.start_time < first.item.end_time
+      ) {
+        overlappingIds.add(first.item.item_id)
+        overlappingIds.add(second.item.item_id)
+      }
+    }
+  }
+
+  const kept: { item: ItineraryItem; day: string }[] = []
+  for (const entry of candidates) {
+    if (overlappingIds.has(entry.item.item_id)) {
+      incompatible.push({ ...entry, reason: 'overlap' })
+    } else {
+      kept.push(entry)
+    }
+  }
+
+  return { incompatible, kept }
+}
+
+function describeConflictReason(reason: LockConflictReason, trip?: TripRead): string {
+  if (reason === 'different_destination') {
+    return trip?.destination
+      ? `Not in the ${trip.destination} attraction catalog`
+      : 'Not in this destination catalog'
+  }
+  if (reason === 'outside_trip_dates') {
+    return trip?.start_date && trip?.end_date
+      ? `Outside updated trip dates (${formatDateRange(trip.start_date, trip.end_date)})`
+      : 'Outside updated trip dates'
+  }
+  return 'Overlaps another locked visit on the same day'
+}
+
 interface GeneratePanelProps {
   tripId: number
+  /** Current trip details so cross-city and date-shifted lock conflicts can be reviewed before replanning. */
+  trip?: TripRead
   /** The itinerary shown now; undefined when none was generated yet. */
   current: Itinerary | undefined
   /** Called with the newly saved version. */
@@ -65,9 +162,10 @@ function initialSelection(current: Itinerary | undefined): Record<string, Priori
   return selection
 }
 
-/** Choose attractions, priorities, the daily time window and travel mode, then generate. */
-export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel }: GeneratePanelProps) {
-  const { data: attractions, error, isLoading, reload } = useApi(`itinerary-attractions-${tripId}`, () =>
+/** Choose attractions, priorities, the daily time window and travel mode, then generate or explicitly replan. */
+export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, onCancel }: GeneratePanelProps) {
+  const catalogScope = trip?.destination ? `${tripId}:${trip.destination}` : `${tripId}`
+  const { data: attractions, error, isLoading, reload } = useApi(`itinerary-attractions-${catalogScope}`, () =>
     loadAllAttractions(tripId),
   )
   const [selection, setSelection] = useState(() => initialSelection(current))
@@ -87,13 +185,25 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
     return <ErrorState title="Could not load attractions" message={error?.message ?? ''} onRetry={reload} />
   }
 
-  const lockedIds = new Set(
-    (current?.days ?? []).flatMap((day) => day.items.filter((item) => item.locked)).map((item) => item.attraction.attraction_id),
+  const catalogIds = new Set(attractions.map((attraction) => attraction.attraction_id))
+  const { incompatible, kept } = partitionLockedVisits(current, attractions, trip)
+  const keptLockedIds = new Set(kept.map((entry) => entry.item.attraction.attraction_id))
+  const releasedCatalogIds = new Set(
+    incompatible
+      .filter((entry) => catalogIds.has(entry.item.attraction.attraction_id))
+      .map((entry) => entry.item.attraction.attraction_id),
   )
-  const chosenCount = Object.keys(selection).length
+
+  // Drop stale selections from a previous destination catalog and exclude visits that stay locked.
+  const effectiveEntries = Object.entries(selection).filter(
+    ([attractionId]) => catalogIds.has(attractionId) && !keptLockedIds.has(attractionId),
+  )
+  const effectiveSelection = Object.fromEntries(effectiveEntries) as Record<string, PriorityChoice>
+  const chosenCount = effectiveEntries.length
   const windowIsValid = dayEnd > dayStart
-  // Nothing to plan: no catalog attractions and no locked visits to keep.
-  const hasNothingToPlan = attractions.length === 0 && lockedIds.size === 0
+  const requiresLockRelease = Boolean(current && incompatible.length > 0)
+  // Nothing to plan: no catalog attractions and no compatible locked visits to keep.
+  const hasNothingToPlan = attractions.length === 0 && keptLockedIds.size === 0
 
   function toggle(attractionId: string) {
     setSelection((previous) => {
@@ -110,22 +220,39 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
   async function submit() {
     setIsSaving(true)
     setSaveError(null)
-    const request: GenerateItineraryRequest = {
-      trip_id: tripId,
-      expected_version: current?.version ?? 0,
-      preserve_locked: true,
-      day_start_time: dayStart,
-      day_end_time: dayEnd,
-      travel_mode: travelMode,
-      overflow,
-      attractions: Object.entries(selection).map(([attractionId, priority]) =>
-        priority === 'auto'
-          ? { attraction_id: attractionId }
-          : { attraction_id: attractionId, user_priority: Number(priority) },
-      ),
-    }
+    const chosenAttractions = effectiveEntries.map(([attractionId, priority]) =>
+      priority === 'auto'
+        ? { attraction_id: attractionId }
+        : { attraction_id: attractionId, user_priority: Number(priority) },
+    )
+
     try {
-      onGenerated(await generateItinerary(request))
+      if (requiresLockRelease && current) {
+        const replanRequest: ReplanItineraryRequest = {
+          expected_version: current.version,
+          expected_trip_updated_at: trip?.updated_at ?? current.input_snapshot.updated_at,
+          release_item_ids: incompatible.map((entry) => entry.item.item_id),
+          preserve_locked: true,
+          day_start_time: dayStart,
+          day_end_time: dayEnd,
+          travel_mode: travelMode,
+          overflow,
+          attractions: chosenAttractions,
+        }
+        onGenerated(await replanItinerary(tripId, replanRequest))
+      } else {
+        const request: GenerateItineraryRequest = {
+          trip_id: tripId,
+          expected_version: current?.version ?? 0,
+          preserve_locked: true,
+          day_start_time: dayStart,
+          day_end_time: dayEnd,
+          travel_mode: travelMode,
+          overflow,
+          attractions: chosenAttractions,
+        }
+        onGenerated(await generateItinerary(request))
+      }
     } catch (failure) {
       setSaveError(saveErrorMessage(failure))
       onFailed?.()
@@ -134,21 +261,53 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
     }
   }
 
+  const cardTitle = requiresLockRelease ? 'Review conflicting locks & replan' : 'Plan the days'
+
   return (
-    <Card title="Plan the days">
+    <Card title={cardTitle}>
       <div className={styles.panel}>
+        {requiresLockRelease && current && (
+          <div className={styles.conflictBox} role="region" aria-label="Conflicting locked visits">
+            <div className={styles.conflictBoxHeader}>
+              <TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                {pluralize(incompatible.length, 'locked visit')} cannot stay locked in the updated trip
+              </span>
+            </div>
+            <ul className={styles.conflictReleaseList}>
+              {incompatible.map((entry) => (
+                <li key={entry.item.item_id} className={styles.conflictReleaseItem}>
+                  <span className={styles.conflictReleaseName}>{entry.item.attraction.name}</span>
+                  <span className={styles.conflictReleaseMeta}>
+                    Was {formatWeekdayDate(entry.day)} · {formatTime(entry.item.start_time)}–
+                    {formatTime(entry.item.end_time)} — {describeConflictReason(entry.reason, trip)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.conflictBoxNote}>
+              {kept.length > 0
+                ? `${pluralize(kept.length, 'compatible locked visit')} (${kept.map((entry) => entry.item.attraction.name).join(', ')}) will stay locked. `
+                : 'No other locked visits remain in range. '}
+              Confirm below to release only the conflicting locks above, or cancel to keep Version {current.version}{' '}
+              unchanged.
+            </p>
+          </div>
+        )}
+
         {attractions.length === 0 ? (
           <p className={styles.hint}>No attractions are listed for this destination yet.</p>
         ) : (
           <>
             <p className={styles.hint}>
               Choose the places you want to visit. Choose none to let TAOAS pick places that match the trip's
-              interests. Locked visits are always kept.
+              interests. Compatible locked visits are always kept.
             </p>
             <ul className={styles.attractionList} aria-label="Attractions">
               {attractions.map((attraction) => {
-                const isLocked = lockedIds.has(attraction.attraction_id)
-                const isChosen = attraction.attraction_id in selection
+                const isLocked = keptLockedIds.has(attraction.attraction_id)
+                const wasReleasedFromOldDates = releasedCatalogIds.has(attraction.attraction_id)
+                const isChosen = attraction.attraction_id in effectiveSelection
                 return (
                   <li key={attraction.attraction_id} className={styles.attraction}>
                     <label className={styles.attractionName}>
@@ -163,6 +322,7 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
                         <span className={styles.attractionMeta}>
                           {ATTRACTION_TYPE_LABELS[attraction.type]} · about {attraction.visit_duration_min} min
                           {isLocked ? ' · locked' : ''}
+                          {wasReleasedFromOldDates ? ' · check to include on new dates' : ''}
                         </span>
                       </span>
                     </label>
@@ -170,7 +330,7 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
                       <SegmentedControl
                         ariaLabel={`Priority of ${attraction.name}`}
                         options={PRIORITY_OPTIONS}
-                        value={selection[attraction.attraction_id]}
+                        value={effectiveSelection[attraction.attraction_id]}
                         onChange={(priority) =>
                           setSelection((previous) => ({ ...previous, [attraction.attraction_id]: priority }))
                         }
@@ -217,16 +377,20 @@ export function GeneratePanel({ tripId, current, onGenerated, onFailed, onCancel
 
         <div className={styles.row}>
           <Button
-            variant="primary"
-            icon={CalendarPlus}
+            variant="filled"
+            icon={requiresLockRelease ? LockOpen : CalendarPlus}
             loading={isSaving}
             disabled={!windowIsValid || hasNothingToPlan}
-            onClick={submit}
+            onClick={() => void submit()}
           >
-            {chosenCount === 0 ? 'Let TAOAS choose and generate' : `Generate with ${chosenCount} chosen`}
+            {requiresLockRelease
+              ? `Release ${pluralize(incompatible.length, 'conflicting lock')} and replan`
+              : chosenCount === 0
+                ? 'Let TAOAS choose and generate'
+                : `Generate with ${chosenCount} chosen`}
           </Button>
           {onCancel && (
-            <Button variant="plain" disabled={isSaving} onClick={onCancel}>
+            <Button variant="text" disabled={isSaving} onClick={onCancel}>
               Cancel
             </Button>
           )}
