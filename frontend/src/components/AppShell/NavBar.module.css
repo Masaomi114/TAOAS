@@ -8,7 +8,7 @@
 
 .inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   max-width: var(--md-sys-layout-max-width);
@@ -155,4 +155,11 @@
   .navLabel {
     display: none;
   }
+}
+
+@media (max-width: 420px) {
+  .brandIcon, .title { display: none; }
+  .inner { grid-template-columns: 1fr auto; gap: var(--space-1); }
+  .destinations { gap: 0; }
+  .navPill { padding-inline: var(--space-2); }
 }

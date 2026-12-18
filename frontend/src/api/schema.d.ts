@@ -949,6 +949,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal/moments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Moments
+         * @description List posts shared with signed-in travelers, newest first.
+         */
+        get: operations["list_moments_api_journal_moments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moment Photo
+         * @description Serve a member photo only while the post is visible.
+         */
+        get: operations["moment_photo_api_journal_moments__entry_id__photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Like Moment
+         * @description Set the signed-in member's like on a visible post.
+         */
+        patch: operations["like_moment_api_journal_moments__entry_id__like_patch"];
+        trace?: never;
+    };
     "/api/users/login": {
         parameters: {
             query?: never;
@@ -2431,6 +2491,11 @@ export interface components {
          */
         EntryCreate: {
             /**
+             * In Moments
+             * @default false
+             */
+            in_moments: boolean;
+            /**
              * Text
              * @description Main entry text.
              * @example Watched the sunrise from Penang Hill.
@@ -2473,6 +2538,11 @@ export interface components {
          * @description One journal entry.
          */
         EntryRead: {
+            /**
+             * In Moments
+             * @default false
+             */
+            in_moments: boolean;
             /**
              * Entry Id
              * @description ID of the entry.
@@ -2555,6 +2625,11 @@ export interface components {
          * @description Changes to an entry; omitted fields stay unchanged.
          */
         EntryUpdate: {
+            /**
+             * In Moments
+             * @default false
+             */
+            in_moments: boolean;
             /**
              * Text
              * @description New entry text; cannot be null.
@@ -3128,6 +3203,18 @@ export interface components {
              */
             tested_at: string;
         };
+        /** LikeRead */
+        LikeRead: {
+            /** Liked */
+            liked: boolean;
+            /** Like Count */
+            like_count: number;
+        };
+        /** LikeRequest */
+        LikeRequest: {
+            /** Liked */
+            liked: boolean;
+        };
         /**
          * Location
          * @description Map position of the accommodation.
@@ -3164,6 +3251,38 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MomentPage */
+        MomentPage: {
+            /** Items */
+            items: components["schemas"]["MomentRead"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * MomentRead
+         * @description Only fields visible to other signed-in travelers.
+         */
+        MomentRead: {
+            /** Liked */
+            liked: boolean;
+            /** Like Count */
+            like_count: number;
+            /** Entry Id */
+            entry_id: number;
+            /** Author Name */
+            author_name: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Text */
+            text: string;
+            /** Photo Paths */
+            photo_paths: string[];
         };
         /**
          * NewsItem
@@ -5779,6 +5898,110 @@ export interface operations {
                 };
                 content: {
                     "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_moments_api_journal_moments_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MomentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moment_photo_api_journal_moments__entry_id__photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                photo_id: string;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_moment_api_journal_moments__entry_id__like_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LikeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeRead"];
                 };
             };
             /** @description Validation Error */

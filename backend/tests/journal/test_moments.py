@@ -1,0 +1,58 @@
+"""Verify audience boundaries through real authenticated requests."""
+
+from fastapi.testclient import TestClient
+
+from app.users.builtin_accounts import BUILTIN_ACCOUNTS, INITIAL_PASSWORD
+from tests.journal.test_journal_photos import image_source
+
+FEED = "/api/journal/moments"
+
+
+def login(client: TestClient, index: int) -> None:
+    response = client.post("/api/users/login", json={
+        "email": BUILTIN_ACCOUNTS[index].email, "password": INITIAL_PASSWORD,
+    })
+    assert response.status_code == 200
+
+
+def test_member_feed_and_withdrawal(client: TestClient, trip: dict) -> None:
+    book = client.post("/api/journal", json={"trip_id": trip["id"], "title": "Test"}).json()
+    entries = f"/api/journal/{book['journal_id']}/entries"
+    data = {"text": "Sunset", "place_name": "Penang", "notes": "Private note", "photos": [image_source("red")]}
+    post = client.post(entries, json=data).json()
+    entry = f"/api/journal/entries/{post['entry_id']}"
+    like = f"{FEED}/{post['entry_id']}/like"
+    assert not post["in_moments"]
+    link = client.post(entry + "/share-link").json()["url"]
+    assert client.get(FEED).json()["items"] == []
+    assert client.patch(like, json={"liked": True}).status_code == 404
+    assert client.patch(entry, json={"in_moments": True}).json()["in_moments"]
+    second = client.post(entries, json={**data, "text": "Later", "in_moments": True}).json()
+    login(client, 1)
+    items = client.get(FEED).json()["items"]
+    assert [item["text"] for item in items] == ["Later", "Sunset"]
+    assert items[1]["author_name"] == BUILTIN_ACCOUNTS[0].name
+    assert not {"notes", "email", "journal_id", "trip_id", "user_id"} & items[1].keys()
+    photo = items[1]["photo_paths"][0]
+    assert client.get(photo).status_code == 200
+    assert client.get(post["photo_paths"][0]).status_code == 404
+    assert client.get(photo.replace(f"/{post['entry_id']}/", f"/{second['entry_id']}/")).status_code == 404
+    assert client.patch(entry, json={"in_moments": False}).status_code == 404
+    for liked in (True, True, False, True):
+        assert client.patch(like, json={"liked": liked}).json() == {"liked": liked, "like_count": int(liked)}
+    assert client.get(FEED).json()["items"][1]["liked"]
+    client.cookies.clear()
+    assert client.get(FEED).status_code == 401
+    assert client.get(photo).status_code == 401
+    assert client.patch(like, json={"liked": True}).status_code == 401
+    login(client, 0)
+    assert not client.get(FEED).json()["items"][1]["liked"]
+    assert client.patch(entry, json={"text": "Edited"}).json()["in_moments"]
+    assert not client.patch(entry, json={"in_moments": False}).json()["in_moments"]
+    assert client.get(photo).status_code == 404
+    assert client.get(link).status_code == 200
+    assert client.patch(entry, json={"in_moments": True}).status_code == 200
+    assert client.get(FEED).json()["items"][0]["like_count"] == 0
+    assert client.delete(entry).status_code == 204
+    assert client.get(photo).status_code == 404
+    assert client.patch(like, json={"liked": True}).status_code == 404

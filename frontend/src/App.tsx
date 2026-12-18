@@ -6,6 +6,7 @@ import { AssistantLayout } from './modules/destination/AssistantLayout'
 import { DestinationChatPage } from './modules/destination/DestinationChatPage'
 import { TripDestinationPage } from './modules/destination/TripDestinationPage'
 import { ItineraryPage } from './modules/itinerary/ItineraryPage'
+import { MomentsPage } from './modules/journal/MomentsPage'
 import { JournalPage } from './modules/journal/JournalPage'
 import { DataSourcesPage } from './pages/DataSourcesPage'
 import { DesignGalleryPage } from './pages/DesignGalleryPage'
@@ -47,6 +48,7 @@ export function App() {
             <Route path="destination" element={<DestinationChatPage />} />
             <Route path="trips/new" element={<TripCreatePage />} />
           </Route>
+          <Route path="moments" element={<MomentsPage />} />
           <Route path="trips" element={<TripsListPage />} />
           <Route path="trips/:tripId" element={<TripDetailPage />}>
             <Route index element={<Navigate to="destination" replace />} />

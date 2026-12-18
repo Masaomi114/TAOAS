@@ -1,12 +1,12 @@
 """HTTP endpoints for the journal module."""
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from fastapi.responses import HTMLResponse
 from sqlmodel import Session, select
 
 from app.core.auth import get_current_user
 from app.core.db import get_session
-from app.journal import captions, service, shares
+from app.journal import captions, moments, service, shares
 from app.journal.models import JournalPostShare, JournalSharedPhoto
 from app.journal.photos import InvalidPost, photo_archive
 from app.journal.schemas import (
@@ -17,6 +17,9 @@ from app.journal.schemas import (
     EntryUpdate,
     JournalCreate,
     JournalRead,
+    LikeRead,
+    LikeRequest,
+    MomentPage,
     PingResponse,
     PostShareLink,
     ShareRead,
@@ -286,3 +289,40 @@ def public_post_photo(
     if photo is None:
         raise share_not_found()
     return Response(photo.contents, media_type=photo.mime_type, headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/moments", response_model=MomentPage)
+def list_moments(
+    response: Response, page: int = Query(1, ge=1, le=1000000),
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> MomentPage:
+    """List posts shared with signed-in travelers, newest first."""
+    response.headers["Cache-Control"] = "private, no-store"
+    return moments.feed(session, user.id, page)
+
+
+@router.get("/moments/{entry_id}/photos/{photo_id}", response_class=Response,
+            responses={200: {"content": {"image/webp": {}}}})
+def moment_photo(
+    entry_id: int, photo_id: str = Path(pattern=r"^[0-9a-f]{32}$"),
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> Response:
+    """Serve a member photo only while the post is visible."""
+    photo = moments.photo(session, entry_id, photo_id)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    return Response(photo.contents, media_type=photo.mime_type, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.patch("/moments/{entry_id}/like", response_model=LikeRead)
+def like_moment(
+    entry_id: int, data: LikeRequest,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> LikeRead:
+    """Set the signed-in member's like on a visible post."""
+    result = moments.set_like(session, entry_id, user.id, data.liked)
+    if result is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    return result

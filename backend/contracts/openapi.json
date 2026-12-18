@@ -3332,6 +3332,202 @@
         }
       }
     },
+    "/api/journal/moments": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "List Moments",
+        "description": "List posts shared with signed-in travelers, newest first.",
+        "operationId": "list_moments_api_journal_moments_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/moments/{entry_id}/photos/{photo_id}": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Moment Photo",
+        "description": "Serve a member photo only while the post is visible.",
+        "operationId": "moment_photo_api_journal_moments__entry_id__photos__photo_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/moments/{entry_id}/like": {
+      "patch": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Like Moment",
+        "description": "Set the signed-in member's like on a visible post.",
+        "operationId": "like_moment_api_journal_moments__entry_id__like_patch",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LikeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/login": {
       "post": {
         "tags": [
@@ -6920,6 +7116,11 @@
       },
       "EntryCreate": {
         "properties": {
+          "in_moments": {
+            "type": "boolean",
+            "title": "In Moments",
+            "default": false
+          },
           "text": {
             "type": "string",
             "title": "Text",
@@ -7006,6 +7207,11 @@
       },
       "EntryRead": {
         "properties": {
+          "in_moments": {
+            "type": "boolean",
+            "title": "In Moments",
+            "default": false
+          },
           "entry_id": {
             "type": "integer",
             "title": "Entry Id",
@@ -7147,6 +7353,11 @@
       },
       "EntryUpdate": {
         "properties": {
+          "in_moments": {
+            "type": "boolean",
+            "title": "In Moments",
+            "default": false
+          },
           "text": {
             "anyOf": [
               {
@@ -8356,6 +8567,37 @@
         "title": "LastTestResult",
         "description": "The latest \"Test connection\" result for a service."
       },
+      "LikeRead": {
+        "properties": {
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "liked",
+          "like_count"
+        ],
+        "title": "LikeRead"
+      },
+      "LikeRequest": {
+        "properties": {
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "liked"
+        ],
+        "title": "LikeRequest"
+      },
       "Location": {
         "properties": {
           "name": {
@@ -8421,6 +8663,87 @@
         ],
         "title": "LoginRequest",
         "description": "Email and password sent by the sign-in page."
+      },
+      "MomentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MomentRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "MomentPage"
+      },
+      "MomentRead": {
+        "properties": {
+          "liked": {
+            "type": "boolean",
+            "title": "Liked"
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          },
+          "entry_id": {
+            "type": "integer",
+            "title": "Entry Id"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "photo_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photo Paths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "liked",
+          "like_count",
+          "entry_id",
+          "author_name",
+          "published_at",
+          "place_name",
+          "text",
+          "photo_paths"
+        ],
+        "title": "MomentRead",
+        "description": "Only fields visible to other signed-in travelers."
       },
       "NewsItem": {
         "properties": {

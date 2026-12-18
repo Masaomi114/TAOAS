@@ -107,3 +107,18 @@ and its photo copies. During local preview, the URL is reachable only from
 the computer hosting TAOAS.
 
 Deleting a post also removes its photos and revokes its share link.
+
+## Travel Moments
+
+Entry create and edit accept an optional boolean `in_moments`. New posts default to private.
+Omitting the field on edit preserves visibility. Only the owner can publish or
+withdraw a post. Withdrawal clears its likes. Snapshot share links and the
+legacy `is_shared` flag are independent of feed membership.
+
+- GET /api/journal/moments?page=1 returns 12 posts per page, newest publication
+  first, with a has_more flag. Only signed-in members see the display name at
+  publication, time, place, text, managed photos, like count and their own like.
+- GET /api/journal/moments/{entry_id}/photos/{photo_id} checks membership and
+  current publication on every request. Notes and private photo URLs stay private.
+- PATCH /api/journal/moments/{entry_id}/like takes a boolean `liked` and returns
+  the viewer's state and aggregate count. Repeating the same request is safe.

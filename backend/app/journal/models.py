@@ -75,3 +75,22 @@ class JournalSharedPhoto(SQLModel, table=True):
     position: int = Field(primary_key=True)
     mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
     contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))
+
+
+class JournalMoment(SQLModel, table=True):
+    """Presence of this row opts a post into the signed-in feed."""
+
+    __tablename__ = "journal_moment"
+
+    entry_id: int = Field(foreign_key="journal_entry.id", primary_key=True, ondelete="CASCADE")
+    author_name: str = Field(sa_column=Column(OracleText(), nullable=False))
+    published_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))
+
+
+class JournalLike(SQLModel, table=True):
+    """One reaction per account, removed when a moment is withdrawn."""
+
+    __tablename__ = "journal_like"
+
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", primary_key=True, ondelete="CASCADE")
+    user_id: int = Field(foreign_key="user_account.id", primary_key=True, ondelete="CASCADE")

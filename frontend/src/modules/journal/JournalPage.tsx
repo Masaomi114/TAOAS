@@ -1,8 +1,8 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { BookOpen, Lock, Share2, Sparkles } from 'lucide-react'
+import { BookOpen, Lock, Share2, Sparkles, UsersRound } from 'lucide-react'
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost, type EntryRead, type Itinerary, type JournalRead, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
+import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
 import { PhotoPicker, PostPhotos } from './JournalPhotos'
@@ -44,6 +44,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [text, setText] = useState('')
   const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
+  const [inMoments, setInMoments] = useState(false)
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [photosChanged, setPhotosChanged] = useState(false)
@@ -63,6 +64,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     setText(entry?.text ?? '')
     setTextBeforeGeneration(null)
     setNotes(entry?.notes ?? '')
+    setInMoments(entry?.in_moments ?? false)
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
     setPhotosChanged(false)
@@ -125,6 +127,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
+      in_moments: inMoments,
       ...(photosChanged ? { photos } : {}),
     }
     try {
@@ -162,9 +165,10 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
 
   return (
     <section className={styles.page} aria-labelledby="journal-heading">
-      <div className={styles.heading}>
+      <div className={styles.actions}>
         <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
         <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
+        <ButtonLink to="/moments" variant="tonal" icon={UsersRound}>Travel Moments</ButtonLink>
       </div>
 
       <Card>
@@ -228,6 +232,21 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               disabled={saving}
             />
           </div>
+          <fieldset className={styles.audience} disabled={busy}>
+            <legend>Who can see this post?</legend>
+            <div className={styles.actions}>
+              <label><input type="radio" name="audience" checked={!inMoments}
+                onChange={() => setInMoments(false)} /> Only me</label>
+              <label><input type="radio" name="audience" checked={inMoments}
+                onChange={() => setInMoments(true)} /> Travel Moments</label>
+            </div>
+            <p className="text-footnote text-secondary">
+              {inMoments
+                ? 'All signed-in travelers can see your name, place, post and photos. Notes stay private.'
+                : 'Hidden from Travel Moments. Removing a published moment also removes its likes.'}
+              {' '}Existing share links stay active until revoked.
+            </p>
+          </fieldset>
           <PhotoPicker
             key={pickerVersion}
             photos={photos}
@@ -264,7 +283,10 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <time className="text-footnote text-secondary" dateTime={entry.created_at}>
                     {formatDateTime(entry.created_at)}
                   </time>
-                  {(shareStatuses[entry.entry_id] ?? entry.share_link_active) ? <Badge tone="accent" icon={Share2}>Share link active</Badge> : <Badge icon={Lock}>Private</Badge>}
+                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>Travel Moments</Badge>}
+                  {(shareStatuses[entry.entry_id] ?? entry.share_link_active)
+                    ? <Badge tone="accent" icon={Share2}>Share link active</Badge>
+                    : !entry.in_moments && <Badge icon={Lock}>Private</Badge>}
                 </div>
               </header>
               {entry.text && <p className={styles.content}>{entry.text}</p>}

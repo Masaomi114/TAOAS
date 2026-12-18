@@ -161,3 +161,23 @@
   opacity: 0.45;
   cursor: default;
 }
+
+.audience {
+  min-width: 0;
+  border: var(--hairline) solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  padding: var(--space-3);
+}
+
+.audience label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--md-sys-touch-target);
+  margin-inline-end: var(--space-3);
+  cursor: pointer;
+}
+
+.audience input {
+  accent-color: var(--md-sys-color-primary);
+}

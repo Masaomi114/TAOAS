@@ -112,7 +112,8 @@ def test_currency_migration_preserves_unknown_legacy_data(client: TestClient, tr
     assert client.post(base + '/expenses', json={
         'kind': 'expense', 'category': 'travel', 'amount': 80, 'description': 'Train'}).status_code == 201
     config = Config(str(Path(__file__).resolve().parents[2] / 'alembic.ini'))
-    command.stamp(config, '0009_budget_currency')
+    # The fixture creates the current schema from metadata before this downgrade.
+    command.stamp(config, 'head')
     command.downgrade(config, '0008_budget_estimates')
     command.upgrade(config, 'head')
     assert client.get(base + '/plan').json()['currency_status'] == 'unavailable'

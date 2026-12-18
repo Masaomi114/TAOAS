@@ -62,6 +62,8 @@ class JournalCreate(BaseModel):
 class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
+    in_moments: bool = False
+
     text: str = Field(
         description="Main entry text.",
         examples=["Watched the sunrise from Penang Hill."],
@@ -93,6 +95,8 @@ class EntryCreate(BaseModel):
 
 class EntryUpdate(BaseModel):
     """Changes to an entry; omitted fields stay unchanged."""
+
+    in_moments: bool = False
 
     text: str | None = Field(
         default=None,
@@ -160,6 +164,8 @@ class ShareRequest(BaseModel):
 
 class EntryRead(BaseModel):
     """One journal entry."""
+
+    in_moments: bool = False
 
     entry_id: int = Field(description="ID of the entry.", examples=[1])
     journal_id: int = Field(description="ID of the journal it belongs to.", examples=[1])
@@ -482,3 +488,28 @@ class PublicShareRead(JournalContractModel):
         if len(share_paths) > 1:
             raise ValueError("public photo URLs must belong to one share")
         return self
+
+
+class LikeRequest(BaseModel):
+    liked: bool
+
+
+class LikeRead(BaseModel):
+    liked: bool
+    like_count: int
+
+
+class MomentRead(LikeRead):
+    """Only fields visible to other signed-in travelers."""
+
+    entry_id: int
+    author_name: str
+    published_at: datetime
+    place_name: str | None
+    text: str
+    photo_paths: list[str]
+
+
+class MomentPage(BaseModel):
+    items: list[MomentRead]
+    has_more: bool
