@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.journal.moments import set_visibility
-from app.journal.models import JournalMoment, JournalBook, JournalEntry, JournalPhoto, JournalPostShare, utc_now
+from app.journal.models import JournalPublicMoment, JournalMoment, JournalBook, JournalEntry, JournalPhoto, JournalPostShare, utc_now
 from app.journal.photos import InvalidPost, PHOTO_PATH, replace_photos
 from app.journal.schemas import (
     EntryCreate, EntryRead, EntryUpdate, JournalCreate, JournalRead, PingResponse, ShareRead,
@@ -25,10 +25,11 @@ def get_ping() -> PingResponse:
     return PingResponse()
 
 
-def _entry_read(entry: JournalEntry, *, in_moments: bool = False, share_link_active: bool = False) -> EntryRead:
+def _entry_read(entry: JournalEntry, *, public_moment: bool = False, in_moments: bool = False, share_link_active: bool = False) -> EntryRead:
     return EntryRead(
         entry_id=entry.id,
         in_moments=in_moments,
+        public_moment=public_moment,
         journal_id=entry.journal_id,
         text=entry.text,
         notes=entry.notes,
@@ -89,6 +90,9 @@ def get_journal_for_trip(session: Session, user_id: int, trip: TripRead) -> Jour
         .join(JournalEntry, JournalEntry.id == JournalMoment.entry_id)
         .where(JournalEntry.journal_id == book.id)
     ))
+    public = set(session.exec(
+        select(JournalPublicMoment.entry_id).where(JournalPublicMoment.entry_id.in_(published))
+    ))
     active_shares = set(session.exec(
         select(JournalPostShare.entry_id)
         .join(JournalEntry, JournalEntry.id == JournalPostShare.entry_id)
@@ -97,7 +101,8 @@ def get_journal_for_trip(session: Session, user_id: int, trip: TripRead) -> Jour
     return JournalRead(
         journal_id=book.id, trip_id=trip.id, title=book.title,
         entries=[
-            _entry_read(entry, in_moments=entry.id in published, share_link_active=entry.id in active_shares)
+            _entry_read(entry, in_moments=entry.id in published, public_moment=entry.id in public,
+                        share_link_active=entry.id in active_shares)
             for entry in _entries(session, book.id)
         ],
         created_at=book.created_at,
@@ -109,7 +114,7 @@ def add_entry(session: Session, user_id: int, journal_id: int, data: EntryCreate
     if _owned_book(session, user_id, journal_id) is None:
         return None
     _lock_book(session, journal_id)
-    entry = JournalEntry(journal_id=journal_id, position=len(_entries(session, journal_id)) + 1, **data.model_dump(exclude={"photos", "in_moments"}))
+    entry = JournalEntry(journal_id=journal_id, position=len(_entries(session, journal_id)) + 1, **data.model_dump(exclude={"photos", "in_moments", "public_moment"}))
     if not entry.text.strip() and not data.photos:
         raise InvalidPost("Write something or add a photo.")
     session.add(entry)
@@ -119,11 +124,11 @@ def add_entry(session: Session, user_id: int, journal_id: int, data: EntryCreate
     elif any(PHOTO_PATH.fullmatch(path) for path in entry.photo_paths):
         raise InvalidPost("Use the photos field to attach managed photos.")
     session.flush()
-    if data.in_moments:
-        set_visibility(session, entry.id, user_id, True)
+    if data.in_moments or data.public_moment:
+        set_visibility(session, entry.id, user_id, data.in_moments, data.public_moment)
     session.commit()
     session.refresh(entry)
-    return _entry_read(entry, in_moments=data.in_moments)
+    return _entry_read(entry, in_moments=data.in_moments, public_moment=data.public_moment)
 
 
 def owned_entry(
@@ -167,8 +172,10 @@ def update_entry(session: Session, user_id: int, entry_id: int, data: EntryUpdat
         for position, item in enumerate(entries, start=1):
             item.position = position
     visibility = changes.pop("in_moments", None)
-    if visibility is not None:
-        set_visibility(session, entry_id, user_id, visibility)
+    public = changes.pop("public_moment", None)
+    if visibility is not None or public is not None:
+        visible = visibility if visibility is not None else session.get(JournalMoment, entry_id) is not None
+        set_visibility(session, entry_id, user_id, visible, public)
     entry.sqlmodel_update(changes)
     entry.updated_at = utc_now()
     session.commit()
@@ -177,7 +184,8 @@ def update_entry(session: Session, user_id: int, entry_id: int, data: EntryUpdat
         select(JournalPostShare.entry_id).where(JournalPostShare.entry_id == entry_id)
     ).first()
     published = session.get(JournalMoment, entry_id) is not None
-    return _entry_read(entry, in_moments=published, share_link_active=share is not None)
+    public = session.get(JournalPublicMoment, entry_id) is not None
+    return _entry_read(entry, in_moments=published, public_moment=public, share_link_active=share is not None)
 
 
 def delete_entry(session: Session, user_id: int, entry_id: int) -> bool:

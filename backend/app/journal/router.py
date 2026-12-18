@@ -4,13 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, st
 from fastapi.responses import HTMLResponse
 from sqlmodel import Session, select
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, optional_user
 from app.core.db import get_session
 from app.journal import captions, moments, service, shares
-from app.journal.models import JournalPostShare, JournalSharedPhoto
+from app.journal.models import JournalComment, JournalMoment, JournalPostShare, JournalSharedPhoto
 from app.journal.photos import InvalidPost, photo_archive
 from app.journal.schemas import (
     CaptionRead,
+    CommentCreate,
+    CommentRead,
     CaptionRequest,
     EntryCreate,
     EntryRead,
@@ -294,21 +296,21 @@ def public_post_photo(
 @router.get("/moments", response_model=MomentPage)
 def list_moments(
     response: Response, page: int = Query(1, ge=1, le=1000000),
-    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+    session: Session = Depends(get_session), user: UserRead | None = Depends(optional_user),
 ) -> MomentPage:
-    """List posts shared with signed-in travelers, newest first."""
+    """List posts available to this viewer, newest first."""
     response.headers["Cache-Control"] = "private, no-store"
-    return moments.feed(session, user.id, page)
+    return moments.feed(session, user.id if user else None, page)
 
 
 @router.get("/moments/{entry_id}/photos/{photo_id}", response_class=Response,
             responses={200: {"content": {"image/webp": {}}}})
 def moment_photo(
     entry_id: int, photo_id: str = Path(pattern=r"^[0-9a-f]{32}$"),
-    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+    session: Session = Depends(get_session), user: UserRead | None = Depends(optional_user),
 ) -> Response:
     """Serve a member photo only while the post is visible."""
-    photo = moments.photo(session, entry_id, photo_id)
+    photo = moments.photo(session, entry_id, photo_id, guest=user is None)
     if photo is None:
         raise HTTPException(status_code=404, detail="Photo not found")
     return Response(photo.contents, media_type=photo.mime_type, headers={
@@ -325,4 +327,35 @@ def like_moment(
     result = moments.set_like(session, entry_id, user.id, data.liked)
     if result is None:
         raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    return result
+
+
+@router.get("/moments/{entry_id}/comments", response_model=list[CommentRead])
+def list_comments(
+    entry_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> list[CommentRead]:
+    """Only members may read the conversation."""
+    if session.get(JournalMoment, entry_id) is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = session.exec(select(JournalComment).where(
+        JournalComment.entry_id == entry_id,
+    ).order_by(JournalComment.id.desc()))
+    return [CommentRead.model_validate(row, from_attributes=True) for row in rows]
+
+
+@router.post("/moments/{entry_id}/comments", status_code=201, response_model=CommentRead)
+def add_comment(
+    entry_id: int, data: CommentCreate,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> CommentRead:
+    """The server supplies the display name and account ID."""
+    if not moments.lock_moment(session, entry_id):
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    comment = JournalComment(entry_id=entry_id, user_id=user.id, author_name=user.name, text=data.text)
+    session.add(comment)
+    session.flush()
+    result = CommentRead.model_validate(comment, from_attributes=True)
+    session.commit()
     return result

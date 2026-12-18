@@ -3338,7 +3338,7 @@
           "journal"
         ],
         "summary": "List Moments",
-        "description": "List posts shared with signed-in travelers, newest first.",
+        "description": "List posts available to this viewer, newest first.",
         "operationId": "list_moments_api_journal_moments_get",
         "parameters": [
           {
@@ -3511,6 +3511,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LikeRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/moments/{entry_id}/comments": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "List Comments",
+        "description": "Only members may read the conversation.",
+        "operationId": "list_comments_api_journal_moments__entry_id__comments_get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommentRead"
+                  },
+                  "title": "Response List Comments Api Journal Moments  Entry Id  Comments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Add Comment",
+        "description": "The server supplies the display name and account ID.",
+        "operationId": "add_comment_api_journal_moments__entry_id__comments_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRead"
                 }
               }
             }
@@ -5789,6 +5919,51 @@
         "title": "CaptionRequest",
         "description": "Material required to generate a caption."
       },
+      "CommentCreate": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "CommentCreate"
+      },
+      "CommentRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "author_name",
+          "text",
+          "created_at"
+        ],
+        "title": "CommentRead"
+      },
       "Conflict": {
         "properties": {
           "type": {
@@ -7121,6 +7296,11 @@
             "title": "In Moments",
             "default": false
           },
+          "public_moment": {
+            "type": "boolean",
+            "title": "Public Moment",
+            "default": false
+          },
           "text": {
             "type": "string",
             "title": "Text",
@@ -7210,6 +7390,11 @@
           "in_moments": {
             "type": "boolean",
             "title": "In Moments",
+            "default": false
+          },
+          "public_moment": {
+            "type": "boolean",
+            "title": "Public Moment",
             "default": false
           },
           "entry_id": {
@@ -7356,6 +7541,11 @@
           "in_moments": {
             "type": "boolean",
             "title": "In Moments",
+            "default": false
+          },
+          "public_moment": {
+            "type": "boolean",
+            "title": "Public Moment",
             "default": false
           },
           "text": {
@@ -8695,6 +8885,47 @@
             "type": "integer",
             "title": "Like Count"
           },
+          "public_moment": {
+            "type": "boolean",
+            "title": "Public Moment"
+          },
+          "sample_topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Topic"
+          },
+          "photo_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Credit"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count"
+          },
           "entry_id": {
             "type": "integer",
             "title": "Entry Id"
@@ -8735,6 +8966,8 @@
         "required": [
           "liked",
           "like_count",
+          "public_moment",
+          "comment_count",
           "entry_id",
           "author_name",
           "published_at",
@@ -8743,7 +8976,7 @@
           "photo_paths"
         ],
         "title": "MomentRead",
-        "description": "Only fields visible to other signed-in travelers."
+        "description": "Fields visible to a viewer of this moment."
       },
       "NewsItem": {
         "properties": {

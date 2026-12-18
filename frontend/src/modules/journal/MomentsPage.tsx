@@ -1,92 +1,215 @@
-import { useState } from 'react'
-import { Heart, MapPin, NotebookPen, RefreshCw, UsersRound } from 'lucide-react'
-import { ApiError, apiGet, apiPatch, type Schemas } from '../../api/client'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Camera, ChevronLeft, ChevronRight, Heart, MapPin, MessageCircle, NotebookPen, RefreshCw, Search, X } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ApiError, apiGet, apiPatch, apiPost, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { Button, ButtonLink, EmptyState, ErrorState, LoadingState } from '../../components'
-import { formatDateTime, pluralize } from '../../lib/format'
-import { PostPhotos } from './JournalPhotos'
+import { useCurrentUser } from '../../components/RequireAuth/currentUser'
+import { useWideLayout } from '../../components/AppShell/shellLayout'
+import { formatDateTime } from '../../lib/format'
 import styles from './MomentsPage.module.css'
 
-function MomentCard({ item }: { item: Schemas['MomentRead'] }) {
-  const [reaction, setReaction] = useState<Schemas['LikeRead']>(item)
-  const [pending, setPending] = useState(false)
-  const [removed, setRemoved] = useState(false)
-  const [error, setError] = useState(false)
+type Moment = Schemas['MomentRead']
+type Comment = Schemas['CommentRead']
+const topics = ['All', 'City walks', 'Islands', 'Nature', 'Food']
 
-  async function toggleLike() {
-    if (pending) return
-    setPending(true)
-    setError(false)
+
+function Author({ name }: { name: string }) {
+  return <span className={styles.author}>
+    <span aria-hidden="true" className={styles.avatar}>{name.slice(0, 1).toUpperCase()}</span>
+    <span>{name}</span>
+  </span>
+}
+
+function Conversation({ id, onChange }: { id: number; onChange: (count: number) => void }) {
+  const path = `/api/journal/moments/${id}/comments` as const
+  const { data, error, reload } = useApi(path, () => apiGet<Comment[]>(path))
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy || !draft.trim() || !data) return
+    setBusy(true)
+    setNotice('')
+    try {
+      await apiPost<Comment, Schemas['CommentCreate']>(path, { text: draft.trim() })
+      setDraft('')
+      onChange(data.length + 1)
+      reload()
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'Could not post your comment.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (error) return <ErrorState title="Comments unavailable" message={error.message} onRetry={reload} />
+  return (
+    <section className={styles.thread} aria-label="Comments">
+      <h3>Comments{data ? ' · ' + data.length : ''}</h3>
+      <form onSubmit={submit} className={styles.inline}>
+        <input aria-label="Comment" placeholder="Write a comment…" maxLength={500} disabled={busy}
+          value={draft} onChange={event => setDraft(event.target.value)} />
+        <Button variant="filled" type="submit" disabled={!draft.trim() || !data || busy}>Post</Button>
+      </form>
+      {notice && <p role="alert">{notice}</p>}
+      {data?.length === 0 && <p>Start the conversation.</p>}
+      {data?.map(comment => <div key={comment.id} className={styles.comment}>
+        <strong>{comment.author_name}</strong> <time>{formatDateTime(comment.created_at)}</time>
+        <p>{comment.text}</p>
+      </div>)}
+    </section>
+  )
+}
+
+function MomentCard({ item, open, show, close }: {
+  item: Moment; open: boolean; show: () => void; close: () => void
+}) {
+  const user = useCurrentUser()
+  const navigate = useNavigate()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [index, setIndex] = useState(0)
+  const [reaction, setReaction] = useState<Schemas['LikeRead']>(item)
+  const [count, setCount] = useState(item.comment_count)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [removed, setRemoved] = useState(false)
+  const photos = item.photo_paths
+  const [title, ...body] = item.text.split('\n')
+  const [params] = useSearchParams()
+  const login = '/login?next=' + encodeURIComponent(`/moments?page=${params.get('page') || 1}&post=${item.entry_id}`)
+
+  useEffect(() => {
+    const node = dialog.current
+    if (open && node) node.showModal()
+    return () => node?.close()
+  }, [open])
+
+  async function toggle() {
+    if (!user) return navigate(login)
+    if (busy) return
+    setBusy(true)
+    setNotice('')
     try {
       setReaction(await apiPatch<Schemas['LikeRead'], Schemas['LikeRequest']>(
         `/api/journal/moments/${item.entry_id}/like`, { liked: !reaction.liked },
       ))
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 404) setRemoved(true)
-      else setError(true)
+      if (cause instanceof ApiError && cause.status === 401) navigate(login)
+      else if (cause instanceof ApiError && cause.status === 404) {
+        setRemoved(true)
+        if (open) close()
+      } else setNotice('Could not update your like. Try again.')
     } finally {
-      setPending(false)
+      setBusy(false)
     }
   }
 
   if (removed) return <p role="status">This post is no longer available.</p>
-  const initials = item.author_name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
+  const heart = <button className={styles.icon} type="button" onClick={toggle} disabled={busy}
+    aria-label={reaction.liked ? 'Unlike' : 'Like'} aria-pressed={reaction.liked}>
+    <Heart size={18} fill={reaction.liked ? 'currentColor' : 'none'} />{reaction.like_count}
+  </button>
   return (
     <article className={styles.card} aria-label={`Post by ${item.author_name}`}>
-      <header className={styles.author}>
-        <span className={styles.avatar} aria-hidden="true">{initials}</span>
-        <div>
-          <h2 className={styles.name}>{item.author_name}</h2>
-          <time dateTime={item.published_at}>{formatDateTime(item.published_at)}</time>
-        </div>
-      </header>
-      {item.place_name && <p className={styles.place}><MapPin size={16} aria-hidden="true" />{item.place_name}</p>}
-      {item.text && <p className={styles.body}>{item.text}</p>}
-      <PostPhotos photos={item.photo_paths} />
-      <footer className={styles.actions}>
-        <button type="button" className={styles.like} aria-pressed={reaction.liked}
-          disabled={pending} onClick={toggleLike}>
-          <Heart size={19} aria-hidden="true" fill={reaction.liked ? 'currentColor' : 'none'} />
-          {reaction.liked ? 'Unlike' : 'Like'}
+      <button className={styles.open} onClick={show} type="button">
+        <span className={styles.cover}>
+          {photos.length > 0 ? <img src={photos[0]} loading="lazy" alt="Travel photo 1" />
+            : <span className={styles.quote}>{title}</span>}
+          {item.place_name && <span className={styles.place}><MapPin size={14} />{item.place_name}</span>}
+          {photos.length > 1 && <span className={styles.album}><Camera size={14} />{photos.length}</span>}
+        </span>
+        <span className={styles.title}>{photos.length ? title || item.place_name : item.place_name}</span>
+      </button>
+      <footer className={styles.footer}>
+        <Author name={item.author_name} />
+        {heart}
+        <button className={styles.icon} type="button" aria-label="View comments" onClick={show}>
+          <MessageCircle size={18} />{count}
         </button>
-        <span aria-live="polite">{pluralize(reaction.like_count, 'like')}</span>
-        {error && <span role="alert">Could not update your like. Try again.</span>}
       </footer>
+      {!open && notice && <p role="alert">{notice}</p>}
+      {open && (
+        <dialog ref={dialog} className={styles.dialog} aria-label="Travel story"
+          onCancel={event => { event.preventDefault(); close() }}
+          onClick={event => { if (event.target === event.currentTarget) close() }}>
+          <div className={styles.detail}>
+            <button className={styles.close} onClick={close} aria-label="Close"><X /></button>
+            {photos.length > 0 && <div className={styles.photo}>
+              <img src={photos[index]} alt={item.place_name ?? 'Travel photo'} />
+              {photos.length > 1 && <div className={styles.pager}>
+                <button onClick={() => setIndex((index + photos.length - 1) % photos.length)} aria-label="Previous photo"><ChevronLeft /></button>
+                <span>{index + 1} / {photos.length}</span>
+                <button onClick={() => setIndex((index + 1) % photos.length)} aria-label="Next photo"><ChevronRight /></button>
+              </div>}
+            </div>}
+            <div className={styles.copy}>
+              <Author name={item.author_name} />
+              <time>{formatDateTime(item.published_at)} · {item.sample_topic ? 'Sample story' : item.public_moment ? 'Public' : 'Members only'}</time>
+              <h2>{title || item.place_name}</h2>
+              <p className={styles.body}>{body.join('\n')}</p>
+              {item.place_name && <span className={styles.inline}><MapPin size={16} />{item.place_name}</span>}
+              {item.source_url && <a className={styles.credit} href={item.source_url} target="_blank" rel="noreferrer">Photo · {item.photo_credit}</a>}
+              <div className={styles.inline}>{heart}<span>{count} comments</span></div>
+              {notice && <p role="alert">{notice}</p>}
+              {user ? <Conversation id={item.entry_id} onChange={setCount} />
+                : <Link className={styles.prompt} to={login}>Sign in to like and join the conversation →</Link>}
+            </div>
+          </div>
+        </dialog>
+      )}
     </article>
   )
 }
 
 export function MomentsPage() {
-  const [page, setPage] = useState(1)
+  useWideLayout()
+  const user = useCurrentUser()
+  const [params, setParams] = useSearchParams()
+  const [topic, setTopic] = useState('All')
+  const [query, setQuery] = useState('')
+  const page = Math.max(1, Number(params.get('page')) || 1)
   const path = `/api/journal/moments?page=${page}` as const
   const { data, error, isLoading, reload } = useApi(path, () => apiGet<Schemas['MomentPage']>(path))
-
+  const visible = data?.items.filter(item =>
+    (topic === 'All' || (topic === 'Community' ? !item.sample_topic : item.sample_topic === topic)) &&
+    [item.place_name, item.text, item.author_name].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const selected = Number(params.get('post'))
+  const base = new URLSearchParams({ page: String(page) })
   return (
-    <section className={styles.feed} aria-labelledby="moments-title">
+    <section className={styles.feed} aria-labelledby="explore-heading">
       <header className={styles.heading}>
-        <div>
-          <h1 id="moments-title">Travel Moments</h1>
-          <p>Latest journal posts shared with signed-in travelers.</p>
-        </div>
-        <ButtonLink to="/trips" variant="tonal" icon={NotebookPen}>My trips</ButtonLink>
+        <h1 id="explore-heading">Explore</h1>
+        <label className={styles.search}>
+          <Search size={19} />
+          <input type="search" aria-label="Search stories" placeholder="Search places, stories or travelers"
+            value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <ButtonLink variant="filled" icon={NotebookPen} to={user ? '/trips' : '/login?next=%2Ftrips'}>My trips</ButtonLink>
       </header>
-      <div className={styles.heading}>
-        <span className={styles.tip}>To share a moment, open a trip’s Journal and choose Travel Moments.</span>
-        <Button variant="text" icon={RefreshCw} disabled={isLoading} onClick={reload}>Refresh</Button>
-      </div>
+      <nav className={styles.filters} aria-label="Browse moments">
+        {[...topics, 'Community'].map(name => (
+          <button key={name} aria-pressed={topic === name} onClick={() => setTopic(name)}>{name}</button>
+        ))}
+        <button onClick={reload} aria-label="Refresh" title="Refresh"><RefreshCw size={17} /></button>
+      </nav>
+      {topic !== 'Community' && <p className={styles.intro}>Malaysia collection · Sample stories and community posts</p>}
       {isLoading && <LoadingState label="Loading moments" rows={3} />}
       {error && <ErrorState title="Could not load moments" message={error.message} onRetry={reload} />}
-      {data && !data.items.length && (
-        <EmptyState icon={UsersRound} title="No moments here yet" message="Posts marked Only me stay in your journal." />
-      )}
-      {data?.items.map(item => <MomentCard key={item.entry_id} item={item} />)}
-      {(page > 1 || data?.has_more) && (
-        <nav className={styles.heading} aria-label="Feed pages">
-          <Button disabled={isLoading || page === 1} onClick={() => setPage(page - 1)}>Newer</Button>
-          <span>Page {page}</span>
-          <Button disabled={isLoading || !data?.has_more} onClick={() => setPage(page + 1)}>Older</Button>
-        </nav>
-      )}
+      {visible?.length === 0 && <EmptyState icon={Camera} title="No moments here yet"
+        message="Try a different search or publish a post from your trip journal." />}
+      {selected > 0 && visible && !visible.some(item => item.entry_id === selected) &&
+        <p role="status">This moment is unavailable.</p>}
+      <div className={styles.grid}>
+        {visible?.map(item => <MomentCard key={item.entry_id} item={item} open={selected === item.entry_id}
+          show={() => setParams({ page: String(page), post: String(item.entry_id) })}
+          close={() => setParams(base, { replace: true })} />)}
+      </div>
+      {(page > 1 || data?.has_more) && <nav className={styles.inline} aria-label="Feed pages">
+        <Button disabled={isLoading || page === 1} onClick={() => setParams({page: String(page - 1)})}>Newer</Button>
+        <span>Page {page}</span>
+        <Button disabled={isLoading || !data?.has_more} onClick={() => setParams({page: String(page + 1)})}>Older</Button>
+      </nav>}
     </section>
   )
 }

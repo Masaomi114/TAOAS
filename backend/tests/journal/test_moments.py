@@ -42,8 +42,8 @@ def test_member_feed_and_withdrawal(client: TestClient, trip: dict) -> None:
         assert client.patch(like, json={"liked": liked}).json() == {"liked": liked, "like_count": int(liked)}
     assert client.get(FEED).json()["items"][1]["liked"]
     client.cookies.clear()
-    assert client.get(FEED).status_code == 401
-    assert client.get(photo).status_code == 401
+    assert client.get(FEED).json() == {"items": [], "has_more": False}
+    assert client.get(photo).status_code == 404
     assert client.patch(like, json={"liked": True}).status_code == 401
     login(client, 0)
     assert not client.get(FEED).json()["items"][1]["liked"]
@@ -56,3 +56,42 @@ def test_member_feed_and_withdrawal(client: TestClient, trip: dict) -> None:
     assert client.delete(entry).status_code == 204
     assert client.get(photo).status_code == 404
     assert client.patch(like, json={"liked": True}).status_code == 404
+
+
+def test_guest_publication_and_member_comments(client: TestClient, trip: dict) -> None:
+    book = client.post("/api/journal", json={"trip_id": trip["id"], "title": "Guest"}).json()
+    entries = f"/api/journal/{book['journal_id']}/entries"
+    post = client.post(entries, json={
+        "place_name": "Penang", "text": "Tea", "notes": "secret", "in_moments": True,
+        "photos": [image_source("blue")], "public_moment": True,
+    }).json()
+    entry = f"/api/journal/entries/{post['entry_id']}"
+    comments = f"{FEED}/{post['entry_id']}/comments"
+    client.cookies.clear()
+    items = client.get(FEED).json()["items"]
+    assert len(items) == 1 and items[0]["public_moment"] and "notes" not in items[0]
+    photo = items[0]["photo_paths"][0]
+    assert client.get(photo).status_code == 200
+    assert client.get(comments).status_code == 401
+    assert client.post(comments, json={"text": "Hello"}).status_code == 401
+    assert client.patch(f"{FEED}/{post['entry_id']}/like", json={"liked": True}).status_code == 401
+    login(client, 1)
+    for invalid in [{"text": "  "}, {"text": "a"*501}, {"text": "ok", "author_name": "fake"}]:
+        assert client.post(comments, json=invalid).status_code == 422
+    result = client.post(comments, json={"text": "  Nice view!  "})
+    assert result.status_code == 201
+    assert result.json()["author_name"] == BUILTIN_ACCOUNTS[1].name
+    login(client, 0)
+    assert client.get(comments).json()[0]["text"] == "Nice view!"
+    assert client.get(FEED).json()["items"][0]["comment_count"] == 1
+    assert client.patch(entry, json={"public_moment": False}).status_code == 200
+    client.cookies.clear()
+    assert not client.get(FEED).json()["items"]
+    assert client.get(photo).status_code == 404
+    login(client, 0)
+    assert client.get(photo).status_code == 200
+    assert client.patch(entry, json={"in_moments": False}).status_code == 200
+    assert client.get(comments).status_code == 404
+    assert client.post(comments, json={"text": "late"}).status_code == 404
+    assert client.patch(entry, json={"in_moments": True}).status_code == 200
+    assert client.get(comments).json() == []

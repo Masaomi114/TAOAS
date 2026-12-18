@@ -110,15 +110,13 @@ Deleting a post also removes its photos and revokes its share link.
 
 ## Travel Moments
 
-Entry create and edit accept an optional boolean `in_moments`. New posts default to private.
-Omitting the field on edit preserves visibility. Only the owner can publish or
-withdraw a post. Withdrawal clears its likes. Snapshot share links and the
-legacy `is_shared` flag are independent of feed membership.
+Posts default to private. With in_moments enabled, only signed-in members can
+read the post unless the owner also sets public_moment. Existing member posts
+stay members-only. Omit both flags when editing to preserve the audience.
+Withdrawal removes likes and comments. Snapshot links remain independent.
 
-- GET /api/journal/moments?page=1 returns 12 posts per page, newest publication
-  first, with a has_more flag. Only signed-in members see the display name at
-  publication, time, place, text, managed photos, like count and their own like.
-- GET /api/journal/moments/{entry_id}/photos/{photo_id} checks membership and
-  current publication on every request. Notes and private photo URLs stay private.
-- PATCH /api/journal/moments/{entry_id}/like takes a boolean `liked` and returns
-  the viewer's state and aggregate count. Repeating the same request is safe.
+- GET /api/journal/moments?page=1 returns 24 visible posts per page, newest first.
+- GET /api/journal/moments/{entry_id}/photos/{photo_id} checks visibility each time.
+- PATCH /api/journal/moments/{entry_id}/like requires login and a boolean liked.
+- GET and POST /api/journal/moments/{entry_id}/comments require login.
+  Comments use trimmed plain text of 1 to 500 characters. Guests see counts only.

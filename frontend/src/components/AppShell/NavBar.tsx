@@ -1,5 +1,6 @@
 import { Compass, Luggage, UsersRound, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
+import { useCurrentUser } from '../RequireAuth/currentUser'
 import { AccountMenu } from './AccountMenu'
 import { useNavTitle } from './navTitleContext'
 import styles from './NavBar.module.css'
@@ -27,6 +28,7 @@ const DESTINATIONS: Destination[] = [
  * Rendered by AppShell.
  */
 export function NavBar() {
+  const user = useCurrentUser()
   const { title, isVisible } = useNavTitle()
   return (
     <header className={styles.navBar}>
@@ -57,7 +59,7 @@ export function NavBar() {
           {title}
         </div>
         <div className={styles.trailing}>
-          <AccountMenu />
+          {user ? <AccountMenu /> : <Link className={styles.signIn} to="/login?next=%2Fmoments">Sign in</Link>}
         </div>
       </nav>
     </header>

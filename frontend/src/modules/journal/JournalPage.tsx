@@ -44,7 +44,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [text, setText] = useState('')
   const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
-  const [inMoments, setInMoments] = useState(false)
+  const [audience, setAudience] = useState<'private' | 'members' | 'public'>('private')
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [photosChanged, setPhotosChanged] = useState(false)
@@ -64,7 +64,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     setText(entry?.text ?? '')
     setTextBeforeGeneration(null)
     setNotes(entry?.notes ?? '')
-    setInMoments(entry?.in_moments ?? false)
+    setAudience(entry?.public_moment ? 'public' : entry?.in_moments ? 'members' : 'private')
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
     setPhotosChanged(false)
@@ -127,7 +127,8 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
-      in_moments: inMoments,
+      in_moments: audience !== 'private',
+      public_moment: audience === 'public',
       ...(photosChanged ? { photos } : {}),
     }
     try {
@@ -235,15 +236,17 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
           <fieldset className={styles.audience} disabled={busy}>
             <legend>Who can see this post?</legend>
             <div className={styles.actions}>
-              <label><input type="radio" name="audience" checked={!inMoments}
-                onChange={() => setInMoments(false)} /> Only me</label>
-              <label><input type="radio" name="audience" checked={inMoments}
-                onChange={() => setInMoments(true)} /> Travel Moments</label>
+              <label><input type="radio" name="audience" checked={audience === 'private'}
+                onChange={() => setAudience('private')} /> Only me</label>
+              <label><input type="radio" name="audience" checked={audience === 'members'}
+                onChange={() => setAudience('members')} /> Members only</label>
+              <label><input type="radio" name="audience" checked={audience === 'public'}
+                onChange={() => setAudience('public')} /> Public</label>
             </div>
             <p className="text-footnote text-secondary">
-              {inMoments
-                ? 'All signed-in travelers can see your name, place, post and photos. Notes stay private.'
-                : 'Hidden from Travel Moments. Removing a published moment also removes its likes.'}
+              {audience === 'public' && 'Anyone, including guests, can see your name, place, post and photos in Travel Moments. Notes stay private.'}
+              {audience === 'members' && 'Only signed-in travelers can see this in Travel Moments. Notes stay private.'}
+              {audience === 'private' && 'Hidden from Travel Moments. Withdrawing a post clears its likes and comments.'}
               {' '}Existing share links stay active until revoked.
             </p>
           </fieldset>
@@ -283,7 +286,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <time className="text-footnote text-secondary" dateTime={entry.created_at}>
                     {formatDateTime(entry.created_at)}
                   </time>
-                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>Travel Moments</Badge>}
+                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>{entry.public_moment ? 'Public' : 'Members only'}</Badge>}
                   {(shareStatuses[entry.entry_id] ?? entry.share_link_active)
                     ? <Badge tone="accent" icon={Share2}>Share link active</Badge>
                     : !entry.in_moments && <Badge icon={Lock}>Private</Badge>}

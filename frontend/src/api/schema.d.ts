@@ -958,7 +958,7 @@ export interface paths {
         };
         /**
          * List Moments
-         * @description List posts shared with signed-in travelers, newest first.
+         * @description List posts available to this viewer, newest first.
          */
         get: operations["list_moments_api_journal_moments_get"];
         put?: never;
@@ -1007,6 +1007,30 @@ export interface paths {
          * @description Set the signed-in member's like on a visible post.
          */
         patch: operations["like_moment_api_journal_moments__entry_id__like_patch"];
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comments
+         * @description Only members may read the conversation.
+         */
+        get: operations["list_comments_api_journal_moments__entry_id__comments_get"];
+        put?: never;
+        /**
+         * Add Comment
+         * @description The server supplies the display name and account ID.
+         */
+        post: operations["add_comment_api_journal_moments__entry_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/users/login": {
@@ -1998,6 +2022,25 @@ export interface components {
             /** Details */
             details: string;
         };
+        /** CommentCreate */
+        CommentCreate: {
+            /** Text */
+            text: string;
+        };
+        /** CommentRead */
+        CommentRead: {
+            /** Id */
+            id: number;
+            /** Author Name */
+            author_name: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * Conflict
          * @description A problem in the schedule that the user should fix.
@@ -2496,6 +2539,11 @@ export interface components {
              */
             in_moments: boolean;
             /**
+             * Public Moment
+             * @default false
+             */
+            public_moment: boolean;
+            /**
              * Text
              * @description Main entry text.
              * @example Watched the sunrise from Penang Hill.
@@ -2543,6 +2591,11 @@ export interface components {
              * @default false
              */
             in_moments: boolean;
+            /**
+             * Public Moment
+             * @default false
+             */
+            public_moment: boolean;
             /**
              * Entry Id
              * @description ID of the entry.
@@ -2630,6 +2683,11 @@ export interface components {
              * @default false
              */
             in_moments: boolean;
+            /**
+             * Public Moment
+             * @default false
+             */
+            public_moment: boolean;
             /**
              * Text
              * @description New entry text; cannot be null.
@@ -3261,13 +3319,23 @@ export interface components {
         };
         /**
          * MomentRead
-         * @description Only fields visible to other signed-in travelers.
+         * @description Fields visible to a viewer of this moment.
          */
         MomentRead: {
             /** Liked */
             liked: boolean;
             /** Like Count */
             like_count: number;
+            /** Public Moment */
+            public_moment: boolean;
+            /** Sample Topic */
+            sample_topic?: string | null;
+            /** Photo Credit */
+            photo_credit?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Comment Count */
+            comment_count: number;
             /** Entry Id */
             entry_id: number;
             /** Author Name */
@@ -6002,6 +6070,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LikeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_comments_api_journal_moments__entry_id__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_journal_moments__entry_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"];
                 };
             };
             /** @description Validation Error */

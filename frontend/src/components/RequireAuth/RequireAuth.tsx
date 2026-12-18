@@ -13,11 +13,12 @@ import { CurrentUserContext } from './currentUser'
  * back here after signing in. Signed in → the pages render, and they can read
  * the account with useCurrentUser().
  */
-export function RequireAuth() {
+export function RequireAuth({ allowGuests = false }: { allowGuests?: boolean }) {
   const location = useLocation()
   const { data: user, error, reload } = useApi('current-user', () => apiGet<UserRead>('/api/users/me'))
 
   if (error?.kind === 'unauthorized') {
+    if (allowGuests) return <Outlet />
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }

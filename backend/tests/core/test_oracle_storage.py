@@ -74,8 +74,10 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.upgrade(config, "head", sql=True)
     sql = config.output_buffer.getvalue()
-    # The existing nine sequences plus the three budget tables.
-    assert sql.count("CREATE SEQUENCE") == 12
+    # Twelve earlier sequences plus the journal comment ID.
+    assert sql.count("CREATE SEQUENCE") == 13
+    assert "CREATE SEQUENCE journal_comment_seq" in sql
+    assert "CREATE TABLE journal_public_moment" in sql
     assert "CREATE SEQUENCE journal_book_seq" in sql
     assert "CREATE SEQUENCE journal_entry_seq" in sql
     for name in ("budget_estimate", "budget_plan", "budget_expense"):
@@ -105,7 +107,7 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     tables = (
         "budget_expense", "budget_plan", "budget_estimate",
         "itin_version_item", "itin_version", "itin_activity", "itin_itinerary",
-        "journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account",
+        "journal_comment", "journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account",
     )
     for table in tables:
         assert f"DROP TABLE {table} PURGE" in sql

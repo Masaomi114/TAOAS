@@ -163,3 +163,14 @@
   .destinations { gap: 0; }
   .navPill { padding-inline: var(--space-2); }
 }
+
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  padding-inline: var(--space-4);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  white-space: nowrap;
+}

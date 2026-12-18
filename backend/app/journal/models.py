@@ -94,3 +94,27 @@ class JournalLike(SQLModel, table=True):
 
     entry_id: int = Field(foreign_key="journal_moment.entry_id", primary_key=True, ondelete="CASCADE")
     user_id: int = Field(foreign_key="user_account.id", primary_key=True, ondelete="CASCADE")
+
+
+class JournalPublicMoment(SQLModel, table=True):
+    """Only explicitly public posts have a row. Seed metadata is local to the demo."""
+
+    __tablename__ = "journal_public_moment"
+
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", primary_key=True, ondelete="CASCADE")
+    sample_topic: str | None = Field(default=None, sa_column=Column(OracleText()))
+    photo_credit: str | None = Field(default=None, sa_column=Column(OracleText()))
+    source_url: str | None = Field(default=None, sa_column=Column(OracleText()))
+
+
+class JournalComment(SQLModel, table=True):
+    """Responses disappear when the post is withdrawn."""
+
+    __tablename__ = "journal_comment"
+
+    id: int | None = Field(default=None, sa_column=primary_key("journal_comment_seq"))
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", index=True, ondelete="CASCADE")
+    user_id: int = Field(foreign_key="user_account.id", ondelete="CASCADE")
+    author_name: str = Field(sa_column=Column(OracleText(), nullable=False))
+    text: str = Field(sa_column=Column(OracleText(), nullable=False))
+    created_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))

@@ -34,6 +34,11 @@ export function App() {
     <Routes>
       <Route path="login" element={<LoginPage />} />
       <Route path="register" element={<RegisterPage />} />
+      <Route element={<RequireAuth allowGuests />}>
+        <Route element={<AppShell />}>
+          <Route path="moments" element={<MomentsPage />} />
+        </Route>
+      </Route>
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to={HOME_PATH} replace />} />
@@ -48,7 +53,6 @@ export function App() {
             <Route path="destination" element={<DestinationChatPage />} />
             <Route path="trips/new" element={<TripCreatePage />} />
           </Route>
-          <Route path="moments" element={<MomentsPage />} />
           <Route path="trips" element={<TripsListPage />} />
           <Route path="trips/:tripId" element={<TripDetailPage />}>
             <Route index element={<Navigate to="destination" replace />} />

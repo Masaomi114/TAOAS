@@ -63,6 +63,7 @@ class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
     in_moments: bool = False
+    public_moment: bool = False
 
     text: str = Field(
         description="Main entry text.",
@@ -97,6 +98,7 @@ class EntryUpdate(BaseModel):
     """Changes to an entry; omitted fields stay unchanged."""
 
     in_moments: bool = False
+    public_moment: bool = False
 
     text: str | None = Field(
         default=None,
@@ -166,6 +168,7 @@ class EntryRead(BaseModel):
     """One journal entry."""
 
     in_moments: bool = False
+    public_moment: bool = False
 
     entry_id: int = Field(description="ID of the entry.", examples=[1])
     journal_id: int = Field(description="ID of the journal it belongs to.", examples=[1])
@@ -500,7 +503,13 @@ class LikeRead(BaseModel):
 
 
 class MomentRead(LikeRead):
-    """Only fields visible to other signed-in travelers."""
+    """Fields visible to a viewer of this moment."""
+
+    public_moment: bool
+    sample_topic: str | None = None
+    photo_credit: str | None = None
+    source_url: str | None = None
+    comment_count: int
 
     entry_id: int
     author_name: str
@@ -513,3 +522,15 @@ class MomentRead(LikeRead):
 class MomentPage(BaseModel):
     items: list[MomentRead]
     has_more: bool
+
+
+class CommentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=500)
+
+
+class CommentRead(BaseModel):
+    id: int
+    author_name: str
+    text: str
+    created_at: datetime
