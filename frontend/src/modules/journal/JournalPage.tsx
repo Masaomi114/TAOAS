@@ -46,7 +46,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [text, setText] = useState('')
   const [original, setOriginal] = useState<string | null>(null)
   const [captions, setCaptions] = useState<string[]>([])
-  const [undoText, setUndoText] = useState<string | null>(null)
+  const [undoStack, setUndoStack] = useState<string[]>([])
   const [notes, setNotes] = useState('')
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -67,7 +67,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     setText(entry?.text ?? '')
     setOriginal(null)
     setCaptions([])
-    setUndoText(null)
+    setUndoStack([])
     setNotes(entry?.notes ?? '')
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
@@ -110,7 +110,7 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const canGenerate = !busy && place.trim() !== '' && !!details && details.length <= 2000 && !limitReached
 
   function applyCaption(next: string) {
-    setUndoText(text)
+    if (next !== text) setUndoStack((previous) => [...previous, text])
     setText(next)
     setSaveError('')
   }
@@ -223,15 +223,15 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
             <span role="status" className="text-footnote text-secondary">
               {captions.length}/{CAPTION_LIMIT} generated
             </span>
-            {undoText !== null && (
+            {undoStack.length > 0 && (
               <Button
                 size="small"
                 variant="plain"
                 disabled={busy}
                 aria-label="Undo caption generation"
                 onClick={() => {
-                  setText(undoText)
-                  setUndoText(null)
+                  setText(undoStack[undoStack.length - 1])
+                  setUndoStack((previous) => previous.slice(0, -1))
                   setSaveError('')
                 }}
               >
