@@ -346,3 +346,207 @@ def test_factor_catalog(client: TestClient) -> None:
         assert factor.supported is False
 
     assert abs(sum(f.default_weight for f in result.factors) - 1.0) < 1e-8
+
+
+# ----- K10 (AT03 & AT04): No stub pollution, distinct weights, honest alternatives -----
+
+
+def test_analyze_and_summary_do_not_expose_stub_weather_or_news_without_providers(
+    client: TestClient, make_trip
+) -> None:
+    """K10 / AT03 & AT04: without live weather/news providers, no 31C or stub news is returned."""
+    ipoh_trip = make_trip(
+        destination="Ipoh",
+        start_date="2027-01-08",
+        end_date="2027-01-10",
+        interests=["heritage", "local markets"],
+    )
+
+    # Ipoh has distinct cultural (1.0) vs natural (0.1) catalog scores so weight swaps prove effect.
+    cultural_heavy = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.7},
+                {"name": "natural_attractions", "weight": 0.3},
+            ],
+        },
+    )
+    assert cultural_heavy.status_code == 200
+    cultural_body = assert_matches_schema(cultural_heavy.json(), AnalyzeResponse)
+    assert cultural_body.weather_summary is None
+    assert cultural_body.weather_summary_status == "unavailable"
+    assert cultural_body.news == []
+    assert cultural_body.total_score == pytest.approx(0.73)
+
+    natural_heavy = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.3},
+                {"name": "natural_attractions", "weight": 0.7},
+            ],
+        },
+    )
+    assert natural_heavy.status_code == 200
+    natural_body = assert_matches_schema(natural_heavy.json(), AnalyzeResponse)
+    assert natural_body.total_score == pytest.approx(0.37)
+    assert natural_body.total_score != cultural_body.total_score
+
+    # Missing non-catalog factors re-scale available weights; all-missing returns null score.
+    with_missing = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "natural_attractions", "weight": 0.4},
+                {"name": "weather", "weight": 0.4},
+                {"name": "safety_news", "weight": 0.2},
+            ],
+        },
+    )
+    assert with_missing.status_code == 200
+    missing_body = assert_matches_schema(with_missing.json(), AnalyzeResponse)
+    by_name = {f.name: f for f in missing_body.factors}
+    assert by_name["weather"].status == "unavailable"
+    assert by_name["weather"].normalized_score is None
+    assert by_name["weather"].source is None
+    assert by_name["safety_news"].status == "unavailable"
+    assert missing_body.total_score == by_name["natural_attractions"].normalized_score
+
+    all_missing = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "weather", "weight": 0.6},
+                {"name": "safety_news", "weight": 0.4},
+            ],
+        },
+    )
+    assert all_missing.status_code == 200
+    assert all_missing.json()["total_score"] is None
+
+    summary = client.get(f"/api/destination/{ipoh_trip['id']}/summary")
+    assert summary.status_code == 200
+    summary_body = assert_matches_schema(summary.json(), DestinationSummary)
+    assert summary_body.weather_summary is None
+    assert summary_body.weather_summary_status == "unavailable"
+
+
+def test_alternatives_use_real_catalog_scores_with_identical_weights(
+    client: TestClient, make_trip
+) -> None:
+    """K10 / AT04: Penang (1.0) has no fake higher alternative; lower-scoring places get strictly higher ones."""
+    penang_trip = make_trip(destination="Penang", interests=["culture", "nature"], request_text=None)
+    penang_alt = assert_matches_schema(
+        client.post("/api/destination/alternatives", json={"trip_id": penang_trip["id"]}).json(),
+        AlternativesResponse,
+    )
+    assert penang_alt.original_score == 1.0
+    assert penang_alt.better_alternatives == []
+    assert penang_alt.message == NO_BETTER_ALTERNATIVE_MESSAGE
+
+    cameron_trip = make_trip(
+        destination="Cameron Highlands",
+        interests=["culture", "nature"],
+        request_text=None,
+    )
+    cameron_alt = assert_matches_schema(
+        client.post("/api/destination/alternatives", json={"trip_id": cameron_trip["id"]}).json(),
+        AlternativesResponse,
+    )
+    assert cameron_alt.original_score == pytest.approx(0.3)
+    assert len(cameron_alt.better_alternatives) >= 2
+    scores = [item.total_score for item in cameron_alt.better_alternatives]
+    assert scores == sorted(scores, reverse=True)
+    assert all(score > cameron_alt.original_score for score in scores)
+    assert "Cameron Highlands" not in {item.destination for item in cameron_alt.better_alternatives}
+
+
+def test_analyze_attaches_live_weather_and_unverified_news_provenance_when_configured(
+    client: TestClient, make_trip, monkeypatch
+) -> None:
+    """K10 / AT04: configured integrations supply real source/timestamps and mark GDELT news unverified."""
+    from datetime import date, datetime, timezone
+    from types import SimpleNamespace
+    from app.integrations.geocoding import GeocodingResult
+    from app.integrations.news import NewsArticle
+    from app.integrations.weather import DailyWeather
+
+    now = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(
+        service,
+        "resolve_setting",
+        lambda _session, name: SimpleNamespace(
+            provider="open-meteo" if name in {"weather", "geocoding"} else "gdelt"
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_geocoding_provider",
+        lambda _session: SimpleNamespace(
+            geocode=lambda _q: GeocodingResult(
+                name="Penang",
+                country="Malaysia",
+                lat=5.4141,
+                lng=100.3288,
+                source="Open-Meteo",
+                retrieved_at=now,
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_weather_provider",
+        lambda _session: SimpleNamespace(
+            get_forecast=lambda _lat, _lng, _s, _e: [
+                DailyWeather(
+                    date=date(2026, 12, 20),
+                    condition="Light rain",
+                    temp_min_c=24.0,
+                    temp_max_c=30.0,
+                    precipitation_mm=6.0,
+                    warnings=[],
+                    weather_status="available",
+                    source="Open-Meteo",
+                    retrieved_at=now,
+                )
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_news_provider",
+        lambda _session: SimpleNamespace(
+            search=lambda _loc, _f, _t: [
+                NewsArticle(
+                    title="Traffic advisory near George Town ferry terminal",
+                    url="https://example.org/ferry",
+                    source="thestar.com.my",
+                    published_at=now,
+                )
+            ]
+        ),
+    )
+
+    trip_row = make_trip(destination="Penang", start_date="2026-12-20", end_date="2026-12-20")
+    response = client.post(
+        "/api/destination/analyze",
+        json={"trip_id": trip_row["id"], "factors": [{"name": "cultural_sites", "weight": 1.0}]},
+    )
+    assert response.status_code == 200
+    body = assert_matches_schema(response.json(), AnalyzeResponse)
+    assert body.weather_summary_status == "available"
+    assert body.weather_summary is not None
+    assert body.weather_summary.source == "Open-Meteo"
+    assert body.weather_summary.temperature_c == 27.0
+    assert body.weather_summary.retrieved_at == now
+    assert len(body.news) == 1
+    assert body.news[0].source == "thestar.com.my"
+    assert body.news[0].published_at == now
+    assert body.news[0].verified is False
+
+

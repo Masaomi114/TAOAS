@@ -258,13 +258,17 @@ WEIGHT_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Example scores per factor name. None means "no data source yet".
-# natural_attractions and cultural_sites are not here: they are scored from the
-# itinerary module's attraction catalog (see CATALOG_FACTOR_TYPES).
-EXAMPLE_SCORES: dict[str, float | None] = {
-    "weather": 0.65,
-    "safety_news": None,
-}
+# Candidate Malaysian destinations compared by POST /api/destination/alternatives.
+ALTERNATIVE_CANDIDATE_DESTINATIONS: tuple[str, ...] = (
+    "Penang",
+    "Kuala Lumpur",
+    "Melaka",
+    "Ipoh",
+    "Langkawi",
+    "Cameron Highlands",
+    "Kuching",
+    "Kota Kinabalu",
+)
 
 # Factors scored from the attraction catalog, and the attraction types each counts.
 CATALOG_FACTOR_TYPES: dict[str, frozenset[str]] = {
@@ -527,73 +531,114 @@ def _score_factor(factor: FactorWeight, destination: str) -> FactorResult:
     """Return the score for one factor.
 
     natural_attractions and cultural_sites come from the attraction catalog;
-    the other factors still use example scores.
-    # STUB: replace the example scores with real implementations
+    non-catalog factors without a calibrated numeric scoring rule return
+    unavailable with a null score (AGENTS.md rule 5).
     """
     if factor.name in CATALOG_FACTOR_TYPES:
         return _score_catalog_factor(factor, destination)
-    score = EXAMPLE_SCORES.get(factor.name)
-    if score is None:
-        return FactorResult(
-            name=factor.name,
-            weight=factor.weight,
-            normalized_score=None,
-            status="unavailable",
-            source=None,
-            retrieved_at=None,
-            explanation=f"No data source is connected for '{factor.name}' yet.",
-        )
     return FactorResult(
         name=factor.name,
         weight=factor.weight,
-        normalized_score=score,
-        status="available",
-        source=STUB_SOURCE,
-        retrieved_at=utc_now(),
-        explanation=f"Example score for {factor.name} in {destination}.",
+        normalized_score=None,
+        status="unavailable",
+        source=None,
+        retrieved_at=None,
+        explanation=f"No calibrated data source is connected for '{factor.name}' yet.",
     )
 
 
-def _get_weather_summary(trip: TripRead) -> WeatherSummary | None:
-    """Return example weather for the trip's destination.
-
-    Returns None when no forecast can be retrieved.
-    # STUB: replace with real implementation
-    """
-    return WeatherSummary(
-        condition="Partly cloudy",
-        temperature_c=31.0,
-        warnings=["Thunderstorms possible in the afternoon"],
-        source=STUB_SOURCE,
-        retrieved_at=utc_now(),
-    )
-
-
-def _get_news(trip: TripRead) -> list[NewsItem]:
-    """Return example news for the trip's destination.
-
-    # STUB: replace with real implementation
-    """
-    return [
-        NewsItem(
-            title=f"Visitor numbers rise in {trip.destination} ahead of school holidays",
-            source=STUB_SOURCE,
-            published_at=datetime(2026, 10, 27, 10, 30, tzinfo=timezone.utc),
-            relevance=0.7,
-            verified=False,
+def _get_weather_summary(session: Session, trip: TripRead) -> WeatherSummary | None:
+    """Return verified live forecast weather for the trip when configured, else None."""
+    weather_setting = resolve_setting(session, "weather")
+    geocoding_setting = resolve_setting(session, "geocoding")
+    if weather_setting.provider != "open-meteo" or geocoding_setting.provider != "open-meteo":
+        return None
+    try:
+        geocoder = get_geocoding_provider(session)
+        place = _geocode_trip_destination(geocoder, trip.destination)
+        if place is None:
+            return None
+        forecasts = get_weather_provider(session).get_forecast(
+            place.lat, place.lng, trip.start_date, trip.end_date
         )
-    ]
+    except ExternalServiceError:
+        return None
+
+    if not forecasts or any(day.weather_status != "available" for day in forecasts):
+        return None
+    if any(
+        day.condition is None or day.temp_min_c is None or day.temp_max_c is None
+        for day in forecasts
+    ):
+        return None
+
+    avg_temp = round(
+        sum(((day.temp_min_c or 0.0) + (day.temp_max_c or 0.0)) / 2 for day in forecasts)
+        / len(forecasts),
+        1,
+    )
+    conditions = list(dict.fromkeys(day.condition for day in forecasts if day.condition))
+    warnings = list(
+        dict.fromkeys(warning for day in forecasts for warning in day.warnings if warning)
+    )
+    return WeatherSummary(
+        condition=", ".join(conditions[:2]) if conditions else "Forecast available",
+        temperature_c=avg_temp,
+        warnings=warnings,
+        source=forecasts[0].source,
+        retrieved_at=max(day.retrieved_at for day in forecasts),
+    )
+
+
+def _get_news(session: Session, trip: TripRead) -> list[NewsItem]:
+    """Return recent news or official advisories when a live news provider is configured."""
+    news_setting = resolve_setting(session, "news")
+    if news_setting.provider not in {"gdelt", "us-travel-advisories"}:
+        return []
+    now = utc_now()
+    from_date = now.date() - timedelta(days=30)
+    provider_location = trip.destination
+    try:
+        if news_setting.provider == "us-travel-advisories":
+            try:
+                place = _geocode_trip_destination(
+                    get_geocoding_provider(session), trip.destination
+                )
+            except ExternalServiceError:
+                place = None
+            if place and place.country:
+                provider_location = f"{trip.destination}, {place.country}"
+        articles = get_news_provider(session).search(provider_location, from_date, now.date())
+    except ExternalServiceError:
+        return []
+
+    is_official_advisory = news_setting.provider == "us-travel-advisories"
+    items: list[NewsItem] = []
+    for article in articles[:10]:
+        published_at = article.published_at or (now if is_official_advisory else None)
+        if published_at is None:
+            continue
+        items.append(
+            NewsItem(
+                title=article.title,
+                source=article.source,
+                published_at=published_at,
+                relevance=1.0 if article.advisory_level is not None else 0.7,
+                verified=is_official_advisory,
+            )
+        )
+    return items
 
 
 def analyze(session: Session, trip: TripRead, data: AnalyzeRequest) -> AnalyzeResponse:
     """Score the trip's destination with the user's factor weights.
 
     natural_attractions and cultural_sites are scored from the attraction
-    catalog. # STUB: the other factor scores, weather and news are examples;
-    the total score uses the real calculate_total_score() rule.
+    catalog; missing external factors remain unavailable and are re-scaled by
+    calculate_total_score().
     """
     factors = [_score_factor(factor, trip.destination) for factor in data.factors]
-    weather = _get_weather_summary(trip)
+    weather = _get_weather_summary(session, trip)
     return AnalyzeResponse(
         trip_id=trip.id,
         destination=trip.destination,
@@ -601,7 +646,7 @@ def analyze(session: Session, trip: TripRead, data: AnalyzeRequest) -> AnalyzeRe
         factors=factors,
         weather_summary=weather,
         weather_summary_status=status_of(weather),
-        news=_get_news(trip),
+        news=_get_news(session, trip),
         analyzed_at=utc_now(),
     )
 
@@ -629,42 +674,75 @@ def build_alternatives_response(
     )
 
 
-def find_alternatives(session: Session, trip: TripRead) -> AlternativesResponse:
-    """Suggest destinations that score higher than the trip's destination.
+def _normalize_destination_key(destination: str) -> str:
+    """Normalize 'Penang, Malaysia ' to 'penang' for candidate deduplication."""
+    return " ".join(destination.split(",")[0].lower().split())
 
-    # STUB: replace with real implementation
-    The original score and candidates are examples; filtering and sorting
-    use the real build_alternatives_response() rule.
-    """
-    candidates = [
-        AlternativeDestination(
-            destination="Ipoh",
-            total_score=0.71,
-            reasons=["Many heritage sites", "Lower accommodation prices"],
-        ),
-        AlternativeDestination(
-            destination="Langkawi",
-            total_score=0.81,
-            reasons=["More nature attractions", "Less rain expected"],
-        ),
-        AlternativeDestination(
-            destination="Melaka",
-            total_score=0.55,
-            reasons=["Rich cultural history"],
-        ),
+
+def _catalog_weights_for_trip(trip: TripRead) -> list[FactorWeight]:
+    """Derive comparable cultural/natural weights from the trip's saved preferences."""
+    combined = " ".join([*trip.interests, trip.request_text or ""]).casefold()
+    cultural_hits = sum(
+        1
+        for word in (*WEIGHT_KEYWORDS["cultural_sites"], "heritage", "market")
+        if word in combined
+    )
+    natural_hits = sum(1 for word in WEIGHT_KEYWORDS["natural_attractions"] if word in combined)
+    total_hits = cultural_hits + natural_hits
+    if total_hits == 0 or cultural_hits == natural_hits:
+        cultural_weight, natural_weight = 0.5, 0.5
+    else:
+        cultural_weight = round(cultural_hits / total_hits, 2)
+        natural_weight = round(1.0 - cultural_weight, 2)
+    return [
+        FactorWeight(name="cultural_sites", weight=cultural_weight),
+        FactorWeight(name="natural_attractions", weight=natural_weight),
     ]
-    candidates = [c for c in candidates if c.destination != trip.destination]
-    return build_alternatives_response(0.68, candidates)
+
+
+def find_alternatives(session: Session, trip: TripRead) -> AlternativesResponse:
+    """Suggest Malaysian catalog destinations that score strictly higher using identical weights."""
+    weights = _catalog_weights_for_trip(trip)
+    original_factors = [_score_factor(weight, trip.destination) for weight in weights]
+    original_score = calculate_total_score(original_factors)
+    if original_score is None:
+        return build_alternatives_response(None, [])
+
+    original_by_name = {factor.name: factor.normalized_score for factor in original_factors}
+    current_key = _normalize_destination_key(trip.destination)
+    candidates: list[AlternativeDestination] = []
+    for candidate_name in ALTERNATIVE_CANDIDATE_DESTINATIONS:
+        if _normalize_destination_key(candidate_name) == current_key:
+            continue
+        candidate_factors = [_score_factor(weight, candidate_name) for weight in weights]
+        candidate_score = calculate_total_score(candidate_factors)
+        if candidate_score is None:
+            continue
+        reasons: list[str] = []
+        for factor in candidate_factors:
+            base = original_by_name.get(factor.name)
+            if factor.normalized_score is not None and (base is None or factor.normalized_score > base):
+                label = "cultural and heritage sites" if factor.name == "cultural_sites" else "nature attractions"
+                reasons.append(f"More {label} in the verified catalog ({factor.normalized_score:.2f} vs {(base or 0.0):.2f})")
+        if not reasons:
+            reasons.append(f"Higher weighted catalog score ({candidate_score:.2f} vs {original_score:.2f})")
+        candidates.append(
+            AlternativeDestination(
+                destination=candidate_name,
+                total_score=candidate_score,
+                reasons=reasons,
+            )
+        )
+    return build_alternatives_response(original_score, candidates)
 
 
 def get_destination_summary(session: Session, trip: TripRead) -> DestinationSummary:
-    """Return the destination, interests, and weather for one trip.
+    """Return the destination, interests, and verified weather (when configured) for one trip.
 
     Other modules may call this function with a trip they already looked up
     through app.trips.service.get_trip_for_user().
-    # STUB: replace with real implementation (the weather part)
     """
-    weather = _get_weather_summary(trip)
+    weather = _get_weather_summary(session, trip)
     return DestinationSummary(
         trip_id=trip.id,
         destination=trip.destination,
