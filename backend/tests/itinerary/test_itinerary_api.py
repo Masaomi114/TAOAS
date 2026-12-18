@@ -679,3 +679,40 @@ def test_penang_reminders_are_marked_as_m3_guidance(client: TestClient, trip: di
     snapshot = check_snapshot(generate(client, trip["id"], attractions=[{"attraction_id": "khoo-kongsi"}]).json(), trip)
     notes = all_items(snapshot)[0].reminder_notes
     assert notes and all(note.source.startswith("M3 ") for note in notes)
+
+
+# ----- I10 (AT09): Cross-city lock guard -----
+
+
+def test_cross_destination_locked_item_is_rejected_on_generate(
+    client: TestClient, make_trip: Callable[..., dict[str, Any]]
+) -> None:
+    """I10 / AT09: Penang lock must never leak into Ipoh on ordinary generate."""
+    trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-10")
+    v1 = generate(
+        client,
+        trip["id"],
+        attractions=[{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+    ).json()
+    locked_id = v1["days"][0]["items"][0]["item_id"]
+    v2 = client.patch(
+        f"/api/itinerary/{trip['id']}/items/{locked_id}",
+        json={"locked": True, "expected_version": 1},
+    ).json()
+    assert v2["version"] == 2
+
+    client.patch(f"/api/trips/{trip['id']}", json={"destination": "Ipoh"})
+    assert client.get(f"/api/itinerary/{trip['id']}").json()["is_stale"] is True
+
+    # Ordinary generate with empty attractions must return 409 and NOT create an Ipoh v3 with khoo-kongsi.
+    blocked = generate(client, trip["id"], expected_version=2, attractions=[])
+    assert blocked.status_code == 409
+    assert blocked.json() == {"detail": "Locked itinerary items cannot fit the trip"}
+    current = client.get(f"/api/itinerary/{trip['id']}").json()
+    assert current["version"] == 2
+    assert current["is_stale"] is True
+    assert client.get(f"/api/itinerary/{trip['id']}/versions/2").json() == {
+        **v2,
+        "is_stale": True,
+    }
+

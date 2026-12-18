@@ -722,20 +722,42 @@ def _save_version(
 # ---------- POST /generate ----------
 
 
-def _check_locked_items_fit(locked: list[PlannedItem], dates: list[date]) -> None:
-    """Locked items must stay inside the trip dates and must not overlap each other."""
+def _incompatible_locked_item_ids(
+    locked: list[PlannedItem], destination: str, dates: list[date]
+) -> set[int]:
+    """Return logical item_ids of locked visits that cannot remain in this destination/date range."""
+    incompatible: set[int] = set()
+    valid_locked: list[PlannedItem] = []
     for item in locked:
-        if item.day not in dates:
-            raise LockedItemsConflictError("Locked itinerary items cannot fit the trip")
-    for index, first in enumerate(locked):
-        for second in locked[index + 1 :]:
+        in_catalog = catalog.find_attraction(destination, item.attraction.attraction_id) is not None
+        in_dates = item.day in dates
+        if not in_catalog or not in_dates:
+            if item.item_id is not None:
+                incompatible.add(item.item_id)
+        else:
+            valid_locked.append(item)
+
+    for index, first in enumerate(valid_locked):
+        for second in valid_locked[index + 1 :]:
             same_day = first.day == second.day
             if same_day and first.start < second.end and second.start < first.end:
-                raise LockedItemsConflictError("Locked itinerary items cannot fit the trip")
+                if first.item_id is not None:
+                    incompatible.add(first.item_id)
+                if second.item_id is not None:
+                    incompatible.add(second.item_id)
+    return incompatible
+
+
+def _check_locked_items_fit(
+    locked: list[PlannedItem], destination: str, dates: list[date]
+) -> None:
+    """Locked items must belong to the current destination catalog, fit trip dates, and not overlap."""
+    if _incompatible_locked_item_ids(locked, destination, dates):
+        raise LockedItemsConflictError("Locked itinerary items cannot fit the trip")
 
 
 def _choices_from_request(
-    request: GenerateSnapshotRequest,
+    request: ItineraryGenerationInput,
     trip: TripInputSnapshot,
     locked: list[PlannedItem],
     reusable_ids: dict[str, int],
@@ -836,11 +858,15 @@ def generate_itinerary(
     current_items = _planned_from_rows(saved[1]) if saved is not None else []
 
     locked = [item for item in current_items if item.locked]
-    _check_locked_items_fit(locked, dates)
+    _check_locked_items_fit(locked, trip.destination, dates)
     reusable_ids = {
-        item.attraction.attraction_id: item.item_id for item in current_items if not item.locked
+        item.attraction.attraction_id: item.item_id
+        for item in current_items
+        if not item.locked
+        and item.item_id is not None
+        and catalog.find_attraction(trip.destination, item.attraction.attraction_id) is not None
     }
-    choices = _choices_from_request(request, trip_snapshot, locked, reusable_ids)
+    choices = _choices_from_request(generation_input, trip_snapshot, locked, reusable_ids)
 
     window = DayWindow(
         start=to_seconds(generation_input.day_start_time),
