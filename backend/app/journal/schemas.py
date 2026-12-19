@@ -134,15 +134,15 @@ class EntryUpdate(BaseModel):
         description="New position in the journal (1 = first); cannot be null.",
         examples=[1],
     )
-    verify_itinerary_item: bool | None = Field(
-        default=None,
-        description="When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null.",
+    verify_itinerary_item: bool = Field(
+        default_factory=bool,
+        description="When true, verify that itinerary_item_id resolves within this journal's trip.",
     )
 
     @model_validator(mode="after")
     def check_not_null(self) -> Self:
         """Reject null for fields that must always have a value."""
-        for field_name in ("text", "photo_paths", "is_shared", "order", "verify_itinerary_item"):
+        for field_name in ("text", "photo_paths", "is_shared", "order"):
             if field_name in self.model_fields_set and getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} cannot be null")
         return self

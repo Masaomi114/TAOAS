@@ -312,6 +312,35 @@ def test_end_to_end_single_trip_across_all_four_modules_and_two_normal_accounts(
         reopened_post_one = next(e for e in reopened_journal["entries"] if e["entry_id"] == entry_id)
         assert reopened_post_one["itinerary_item_status"] == "historical"
 
+        # Secondary trip without any saved M2 budget snapshot still completes M3 scheduling and M4 journal writes.
+        second_trip_id = second_a_trip["id"]
+        missing_budget = client_a.get(f"/api/budget/v1/{second_trip_id}")
+        assert missing_budget.status_code == 404
+        assert missing_budget.json() == {"detail": "Budget estimate not found"}
+        melaka_itinerary = client_a.post(
+            "/api/itinerary/generate",
+            json={"trip_id": second_trip_id, "expected_version": 0, "attractions": []},
+        )
+        assert melaka_itinerary.status_code == 200, melaka_itinerary.text
+        melaka_items = [item for day in melaka_itinerary.json()["days"] for item in day["items"]]
+        assert melaka_items
+        melaka_journal = client_a.post(
+            "/api/journal",
+            json={"trip_id": second_trip_id, "title": "Melaka No-Budget Journal"},
+        )
+        assert melaka_journal.status_code == 201, melaka_journal.text
+        melaka_post = client_a.post(
+            f"/api/journal/{melaka_journal.json()['journal_id']}/entries",
+            json={
+                "place_name": melaka_items[0]["attraction"]["name"],
+                "text": "Planned and logged without saving an M2 budget estimate.",
+                "itinerary_item_id": melaka_items[0]["item_id"],
+                "verify_itinerary_item": True,
+            },
+        )
+        assert melaka_post.status_code == 201, melaka_post.text
+        assert melaka_post.json()["itinerary_item_status"] == "current"
+
         # AT15: Account B cannot read or mutate any of Account A's resources; anonymous gets 401.
         for method, path, payload in (
             ("GET", f"/api/trips/{trip_id}", None),

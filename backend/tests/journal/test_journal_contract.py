@@ -148,7 +148,10 @@ def test_update_entry_keeps_fields_not_sent(
     assert updated.photo_paths == entry.photo_paths
 
 
-@pytest.mark.parametrize("field_name", ["text", "is_shared", "order", "photo_paths"])
+@pytest.mark.parametrize(
+    "field_name",
+    ["text", "is_shared", "order", "photo_paths", "verify_itinerary_item"],
+)
 def test_update_entry_rejects_null(
     client: TestClient, trip: dict[str, Any], field_name: str
 ) -> None:
@@ -477,3 +480,127 @@ def test_verified_itinerary_item_links_and_historical_or_missing_statuses(
     assert "SECRET-NOTE-J10" not in public_html
     assert "itinerary_item" not in public_html
     assert "missing" not in public_html
+
+
+def test_verify_itinerary_item_modes_and_deduplicated_resolution(
+    client: TestClient,
+    make_trip,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A12: test omitted/true/false/null verify_itinerary_item, deduplicated resolution, and non-rebinding."""
+    import app.journal.service as journal_service
+
+    trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-09")
+    generated = client.post(
+        "/api/itinerary/generate",
+        json={
+            "trip_id": trip["id"],
+            "expected_version": 0,
+            "attractions": [{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+        },
+    ).json()
+    items = [item for day in generated["days"] for item in day["items"]]
+    first_item_id, second_item_id = items[0]["item_id"], items[1]["item_id"]
+
+    journal = create_journal(client, trip)
+    entries_url = f"/api/journal/{journal.journal_id}/entries"
+
+    # Explicit null is rejected (422) on both create and update.
+    assert (
+        client.post(
+            entries_url,
+            json={"place_name": "Khoo Kongsi", "text": "Null verify", "verify_itinerary_item": None},
+        ).status_code
+        == 422
+    )
+
+    # Omitted and explicit false both preserve legacy unverified links without failing.
+    omitted_create = client.post(
+        entries_url,
+        json={"place_name": "Legacy stop", "text": "Omitted verify", "itinerary_item_id": 999999},
+    )
+    assert omitted_create.status_code == 201
+    assert omitted_create.json()["itinerary_item_status"] == "missing"
+
+    false_create = client.post(
+        entries_url,
+        json={
+            "place_name": "Legacy stop 2",
+            "text": "Explicit false verify",
+            "itinerary_item_id": 999998,
+            "verify_itinerary_item": False,
+        },
+    )
+    assert false_create.status_code == 201
+    assert false_create.json()["itinerary_item_status"] == "missing"
+
+    # Multiple entries sharing the same item_id only invoke resolve_item_reference once per unique ID on read.
+    e1 = client.post(
+        entries_url,
+        json={
+            "place_name": "Khoo Kongsi",
+            "text": "Morning courtyards",
+            "itinerary_item_id": first_item_id,
+            "verify_itinerary_item": True,
+        },
+    ).json()
+    e2 = client.post(
+        entries_url,
+        json={
+            "place_name": "Khoo Kongsi",
+            "text": "Afternoon carvings",
+            "itinerary_item_id": first_item_id,
+            "verify_itinerary_item": True,
+        },
+    ).json()
+    assert e1["itinerary_item_status"] == "current"
+    assert e2["itinerary_item_status"] == "current"
+
+    called_ids: list[int | None] = []
+    real_resolve = journal_service.resolve_item_reference
+
+    def spy_resolve(session, trip_arg, item_id):
+        called_ids.append(item_id)
+        return real_resolve(session, trip_arg, item_id)
+
+    monkeypatch.setattr(journal_service, "resolve_item_reference", spy_resolve)
+    read_resp = client.get(f"/api/journal/trip/{trip['id']}")
+    assert read_resp.status_code == 200
+    assert called_ids.count(first_item_id) == 1
+
+    # Removing first_item_id marks e1/e2 historical; text-only or explicit-false PATCH does not auto-rebind or reject.
+    assert (
+        client.delete(f"/api/itinerary/{trip['id']}/items/{first_item_id}?expected_version=1").status_code
+        == 200
+    )
+    patched_omitted = client.patch(
+        f"/api/journal/entries/{e1['entry_id']}",
+        json={"text": "Edited historical text"},
+    )
+    assert patched_omitted.status_code == 200
+    assert patched_omitted.json()["itinerary_item_id"] == first_item_id
+    assert patched_omitted.json()["itinerary_item_status"] == "historical"
+
+    patched_false = client.patch(
+        f"/api/journal/entries/{e2['entry_id']}",
+        json={"text": "Edited with false verify", "verify_itinerary_item": False},
+    )
+    assert patched_false.status_code == 200
+    assert patched_false.json()["itinerary_item_id"] == first_item_id
+    assert patched_false.json()["itinerary_item_status"] == "historical"
+
+    # Re-linking with verify_itinerary_item=True validates against the trip and rejects invalid IDs.
+    assert (
+        client.patch(
+            f"/api/journal/entries/{e1['entry_id']}",
+            json={"itinerary_item_id": 999997, "verify_itinerary_item": True},
+        ).status_code
+        == 422
+    )
+    patched_true = client.patch(
+        f"/api/journal/entries/{e1['entry_id']}",
+        json={"itinerary_item_id": second_item_id, "verify_itinerary_item": True},
+    )
+    assert patched_true.status_code == 200
+    assert patched_true.json()["itinerary_item_id"] == second_item_id
+    assert patched_true.json()["itinerary_item_status"] == "current"

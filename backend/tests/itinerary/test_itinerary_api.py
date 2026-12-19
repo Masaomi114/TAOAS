@@ -909,3 +909,99 @@ def test_date_shift_replan_keeps_compatible_locks_and_rejects_releasing_valid_lo
     assert by_attr[kept_attr].locked is True
     assert by_attr[shifted_attr].item_id == shifted_out_id
     assert by_attr[shifted_attr].locked is False
+
+
+def test_overlapping_locks_missing_release_invalid_attraction_and_foreign_item_on_replan(
+    client: TestClient, make_trip: Callable[..., dict[str, Any]]
+) -> None:
+    """A11: overlapping locks, partial release, invalid attraction_id, and another trip's item_id never save bad versions."""
+    trip = make_trip(destination="Penang", start_date="2027-01-08", end_date="2027-01-09")
+    other_own_trip = make_trip(destination="Ipoh", start_date="2027-01-08", end_date="2027-01-09")
+    other_v1 = generate(client, other_own_trip["id"], attractions=[]).json()
+    foreign_item_id = other_v1["days"][0]["items"][0]["item_id"]
+
+    v1 = generate(
+        client,
+        trip["id"],
+        attractions=[{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+    ).json()
+    items = [item for day in v1["days"] for item in day["items"]]
+    first_id, second_id = items[0]["item_id"], items[1]["item_id"]
+
+    # Manually move and lock both visits onto overlapping slots on the same day.
+    assert (
+        client.patch(
+            f"/api/itinerary/{trip['id']}/items/{first_id}",
+            json={"day": "2027-01-08", "start_time": "10:00:00", "locked": True, "expected_version": 1},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/api/itinerary/{trip['id']}/items/{second_id}",
+            json={"day": "2027-01-08", "start_time": "10:15:00", "locked": True, "expected_version": 2},
+        ).status_code
+        == 200
+    )
+    latest_trip = client.get(f"/api/trips/{trip['id']}").json()
+
+    # Ordinary generate rejects overlapping locked items without advancing version 3.
+    assert generate(client, trip["id"], expected_version=3, attractions=[]).status_code == 409
+    assert client.get(f"/api/itinerary/{trip['id']}").json()["version"] == 3
+
+    replan_url = f"/api/itinerary/{trip['id']}/replan"
+    # Missing one of the two overlapping locked items -> 409
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 3,
+                "expected_trip_updated_at": latest_trip["updated_at"],
+                "release_item_ids": [first_id],
+                "attractions": [],
+            },
+        ).status_code
+        == 409
+    )
+    # Submitting another trip's item_id -> 409
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 3,
+                "expected_trip_updated_at": latest_trip["updated_at"],
+                "release_item_ids": [first_id, second_id, foreign_item_id],
+                "attractions": [],
+            },
+        ).status_code
+        == 409
+    )
+    # Submitting an invalid attraction_id -> 422
+    assert (
+        client.post(
+            replan_url,
+            json={
+                "expected_version": 3,
+                "expected_trip_updated_at": latest_trip["updated_at"],
+                "release_item_ids": [first_id, second_id],
+                "attractions": [{"attraction_id": "not-a-real-attraction"}],
+            },
+        ).status_code
+        == 422
+    )
+    assert client.get(f"/api/itinerary/{trip['id']}").json()["version"] == 3
+
+    # Releasing the exact conflicting pair recovers to version 4 without conflicts.
+    recovered = client.post(
+        replan_url,
+        json={
+            "expected_version": 3,
+            "expected_trip_updated_at": latest_trip["updated_at"],
+            "release_item_ids": [first_id, second_id],
+            "attractions": [{"attraction_id": "khoo-kongsi"}, {"attraction_id": "chew-jetty"}],
+        },
+    )
+    assert recovered.status_code == 200, recovered.text
+    v4 = check_snapshot(recovered.json(), latest_trip)
+    assert v4.version == 4
+    assert v4.conflicts == []

@@ -2635,9 +2635,9 @@ export interface components {
             order?: number | null;
             /**
              * Verify Itinerary Item
-             * @description When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null.
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
              */
-            verify_itinerary_item?: boolean | null;
+            verify_itinerary_item?: boolean;
         };
         /**
          * EstimateRequest

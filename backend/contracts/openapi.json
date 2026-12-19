@@ -7371,16 +7371,9 @@
             ]
           },
           "verify_itinerary_item": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "boolean",
             "title": "Verify Itinerary Item",
-            "description": "When true, verify that itinerary_item_id resolves within this journal's trip; cannot be null."
+            "description": "When true, verify that itinerary_item_id resolves within this journal's trip."
           }
         },
         "type": "object",

@@ -57,7 +57,7 @@ fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_
 `JournalRead`: `journal_id`, `trip_id`, `title`, `entries` (list of
 `EntryRead`, sorted by `order`) and `created_at`.
 
-`EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`, `itinerary_item_status` (`"current"`, `"historical"`, `"missing"`, `"unlinked"` or `null`, resolved only on owner reads and never included in public shares),
+`EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`, `itinerary_item_status` (`"current"`, `"historical"`, `"missing"`, `"unlinked"` or `null`, resolved only on owner reads via `app.itinerary.service.resolve_item_reference` deduplicated per distinct `item_id`, without reading itinerary tables directly, auto-rebinding historical links, or exposing link status in public shares),
 `photo_paths`, `is_shared` (false for a new entry), `share_link_active` (boolean,
 true when the post has an active public share link), `order` (1 = first), and
 `created_at` and `updated_at` (ISO 8601 datetimes).
