@@ -125,6 +125,7 @@ export function LoginPage() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
         </div>
+        <Link to="/moments" className={styles.textButton}>Browse Travel Moments as a guest</Link>
       </form>
     </AuthLayout>
   )

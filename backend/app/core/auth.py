@@ -16,13 +16,17 @@ from app.users.security import SESSION_COOKIE_NAME, read_session_token
 from app.users.service import get_user
 
 
-def get_current_user(
+def optional_user(
     session: Session = Depends(get_session),
     session_token: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
-) -> UserRead:
-    """Return the signed-in user, or reject the request with 401."""
+) -> UserRead | None:
+    """Return the account when a valid session is present."""
     user_id = read_session_token(session_token)
-    user = get_user(session, user_id) if user_id is not None else None
+    return get_user(session, user_id) if user_id is not None else None
+
+
+def get_current_user(user: UserRead | None = Depends(optional_user)) -> UserRead:
+    """Return the signed-in user, or reject the request with 401."""
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

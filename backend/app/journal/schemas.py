@@ -64,6 +64,9 @@ class JournalCreate(BaseModel):
 class EntryCreate(BaseModel):
     """Add an entry to a journal."""
 
+    in_moments: bool = False
+    public_moment: bool = False
+
     text: str = Field(
         description="Main entry text.",
         examples=["Watched the sunrise from Penang Hill."],
@@ -99,6 +102,9 @@ class EntryCreate(BaseModel):
 
 class EntryUpdate(BaseModel):
     """Changes to an entry; omitted fields stay unchanged."""
+
+    in_moments: bool = Field(default_factory=bool)
+    public_moment: bool = Field(default_factory=bool)
 
     text: str | None = Field(
         default=None,
@@ -170,6 +176,9 @@ class ShareRequest(BaseModel):
 
 class EntryRead(BaseModel):
     """One journal entry."""
+
+    in_moments: bool = False
+    public_moment: bool = False
 
     entry_id: int = Field(description="ID of the entry.", examples=[1])
     journal_id: int = Field(description="ID of the journal it belongs to.", examples=[1])
@@ -495,3 +504,59 @@ class PublicShareRead(JournalContractModel):
         if len(share_paths) > 1:
             raise ValueError("public photo URLs must belong to one share")
         return self
+
+
+class LikeRequest(BaseModel):
+    liked: bool
+
+
+class LikeRead(BaseModel):
+    liked: bool
+    like_count: int
+
+
+class MomentRead(LikeRead):
+    """Fields visible to a viewer of this moment."""
+
+    public_moment: bool
+    sample_topic: str | None = None
+    photo_credit: str | None = None
+    source_url: str | None = None
+    comment_count: int
+
+    entry_id: int
+    author_name: str
+    published_at: datetime
+    place_name: str | None
+    text: str
+    photo_paths: list[str]
+
+
+class MomentPage(BaseModel):
+    items: list[MomentRead]
+    has_more: bool
+
+
+class CommentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=500)
+
+
+class CommentRead(BaseModel):
+    id: int
+    author_name: str
+    text: str
+    created_at: datetime
+
+
+class AlbumSelection(BaseModel):
+    """Version that the owner saw in the journal preview."""
+
+    entry_id: PositiveId
+    updated_at: datetime
+
+
+class AlbumRequest(BaseModel):
+    """A trip link always includes at least one post."""
+
+    posts: list[AlbumSelection] = Field(min_length=1)

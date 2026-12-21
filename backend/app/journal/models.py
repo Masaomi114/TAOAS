@@ -75,3 +75,80 @@ class JournalSharedPhoto(SQLModel, table=True):
     position: int = Field(primary_key=True)
     mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
     contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))
+
+
+class JournalMoment(SQLModel, table=True):
+    """Presence of this row opts a post into the signed-in feed."""
+
+    __tablename__ = "journal_moment"
+
+    entry_id: int = Field(foreign_key="journal_entry.id", primary_key=True, ondelete="CASCADE")
+    author_name: str = Field(sa_column=Column(OracleText(), nullable=False))
+    published_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))
+
+
+class JournalLike(SQLModel, table=True):
+    """One reaction per account, removed when a moment is withdrawn."""
+
+    __tablename__ = "journal_like"
+
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", primary_key=True, ondelete="CASCADE")
+    user_id: int = Field(foreign_key="user_account.id", primary_key=True, ondelete="CASCADE")
+
+
+class JournalPublicMoment(SQLModel, table=True):
+    """Only explicitly public posts have a row. Seed metadata is local to the demo."""
+
+    __tablename__ = "journal_public_moment"
+
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", primary_key=True, ondelete="CASCADE")
+    sample_topic: str | None = Field(default=None, sa_column=Column(OracleText()))
+    photo_credit: str | None = Field(default=None, sa_column=Column(OracleText()))
+    source_url: str | None = Field(default=None, sa_column=Column(OracleText()))
+
+
+class JournalComment(SQLModel, table=True):
+    """Responses disappear when the post is withdrawn."""
+
+    __tablename__ = "journal_comment"
+
+    id: int | None = Field(default=None, sa_column=primary_key("journal_comment_seq"))
+    entry_id: int = Field(foreign_key="journal_moment.entry_id", index=True, ondelete="CASCADE")
+    user_id: int = Field(foreign_key="user_account.id", ondelete="CASCADE")
+    author_name: str = Field(sa_column=Column(OracleText(), nullable=False))
+    text: str = Field(sa_column=Column(OracleText(), nullable=False))
+    created_at: datetime = Field(default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False))
+
+
+class JournalAlbum(SQLModel, table=True):
+    """One independently revocable album per journal."""
+
+    __tablename__ = "journal_album"
+
+    code: str = Field(sa_column=Column(indexed_text(43), primary_key=True))
+    journal_id: int = Field(foreign_key="journal_book.id", unique=True, ondelete="CASCADE")
+    title: str = Field(sa_column=Column(OracleText(), nullable=False))
+
+
+class JournalAlbumPost(SQLModel, table=True):
+    """Only the public fields of the selected post survive in the snapshot."""
+
+    __tablename__ = "journal_album_post"
+
+    entry_id: int = Field(foreign_key="journal_entry.id", primary_key=True, ondelete="CASCADE")
+    code: str = Field(sa_column=Column(indexed_text(43), ForeignKey("journal_album.code", ondelete="CASCADE"), nullable=False, index=True))
+    position: int
+    day: str = Field(sa_column=Column(indexed_text(10), nullable=False))
+    place: str | None = Field(default=None, sa_column=Column(OracleText()))
+    text: str = Field(sa_column=Column(OracleText(), nullable=False))
+
+
+class JournalAlbumPhoto(SQLModel, table=True):
+    """Independent copies prevent old links from exposing edited photos."""
+
+    __tablename__ = "journal_album_photo"
+
+    entry_id: int = Field(foreign_key="journal_album_post.entry_id", primary_key=True, ondelete="CASCADE")
+    position: int = Field(primary_key=True)
+    mime_type: str = Field(sa_column=Column(indexed_text(32), nullable=False))
+    contents: bytes = Field(sa_column=Column(LargeBinary(), nullable=False))

@@ -6,6 +6,7 @@ import { AssistantLayout } from './modules/destination/AssistantLayout'
 import { DestinationChatPage } from './modules/destination/DestinationChatPage'
 import { TripDestinationPage } from './modules/destination/TripDestinationPage'
 import { ItineraryPage } from './modules/itinerary/ItineraryPage'
+import { MomentsPage } from './modules/journal/MomentsPage'
 import { JournalPage } from './modules/journal/JournalPage'
 import { DataSourcesPage } from './pages/DataSourcesPage'
 import { DesignGalleryPage } from './pages/DesignGalleryPage'
@@ -33,6 +34,11 @@ export function App() {
     <Routes>
       <Route path="login" element={<LoginPage />} />
       <Route path="register" element={<RegisterPage />} />
+      <Route element={<RequireAuth allowGuests />}>
+        <Route element={<AppShell />}>
+          <Route path="moments" element={<MomentsPage />} />
+        </Route>
+      </Route>
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to={HOME_PATH} replace />} />

@@ -1,22 +1,28 @@
 """HTTP endpoints for the journal module."""
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from fastapi.responses import HTMLResponse
 from sqlmodel import Session, select
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, optional_user
 from app.core.db import get_session
-from app.journal import captions, service, shares
-from app.journal.models import JournalPostShare, JournalSharedPhoto
+from app.journal import albums, captions, moments, service, shares
+from app.journal.models import JournalAlbumPhoto, JournalAlbumPost, JournalComment, JournalMoment, JournalPostShare, JournalSharedPhoto
 from app.journal.photos import InvalidPost, photo_archive
 from app.journal.schemas import (
+    AlbumRequest,
     CaptionRead,
+    CommentCreate,
+    CommentRead,
     CaptionRequest,
     EntryCreate,
     EntryRead,
     EntryUpdate,
     JournalCreate,
     JournalRead,
+    LikeRead,
+    LikeRequest,
+    MomentPage,
     PingResponse,
     PostShareLink,
     ShareRead,
@@ -283,6 +289,147 @@ def public_post_photo(
     session: Session = Depends(get_session),
 ) -> Response:
     photo = session.get(JournalSharedPhoto, (code, position))
+    if photo is None:
+        raise share_not_found()
+    return Response(photo.contents, media_type=photo.mime_type, headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/moments", response_model=MomentPage)
+def list_moments(
+    response: Response, page: int = Query(1, ge=1, le=1000000),
+    session: Session = Depends(get_session), user: UserRead | None = Depends(optional_user),
+) -> MomentPage:
+    """List posts available to this viewer, newest first."""
+    response.headers["Cache-Control"] = "private, no-store"
+    return moments.feed(session, user.id if user else None, page)
+
+
+@router.get("/moments/{entry_id}/photos/{photo_id}", response_class=Response,
+            responses={200: {"content": {"image/webp": {}}}})
+def moment_photo(
+    entry_id: int, photo_id: str = Path(pattern=r"^[0-9a-f]{32}$"),
+    session: Session = Depends(get_session), user: UserRead | None = Depends(optional_user),
+) -> Response:
+    """Serve a member photo only while the post is visible."""
+    photo = moments.photo(session, entry_id, photo_id, guest=user is None)
+    if photo is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    return Response(photo.contents, media_type=photo.mime_type, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.patch("/moments/{entry_id}/like", response_model=LikeRead)
+def like_moment(
+    entry_id: int, data: LikeRequest,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> LikeRead:
+    """Set the signed-in member's like on a visible post."""
+    result = moments.set_like(session, entry_id, user.id, data.liked)
+    if result is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    return result
+
+
+@router.get("/moments/{entry_id}/comments", response_model=list[CommentRead])
+def list_comments(
+    entry_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> list[CommentRead]:
+    """Only members may read the conversation."""
+    if session.get(JournalMoment, entry_id) is None:
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = session.exec(select(JournalComment).where(
+        JournalComment.entry_id == entry_id,
+    ).order_by(JournalComment.id.desc()))
+    return [CommentRead.model_validate(row, from_attributes=True) for row in rows]
+
+
+@router.post("/moments/{entry_id}/comments", status_code=201, response_model=CommentRead)
+def add_comment(
+    entry_id: int, data: CommentCreate,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> CommentRead:
+    """The server supplies the display name and account ID."""
+    if not moments.lock_moment(session, entry_id):
+        raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND)
+    comment = JournalComment(entry_id=entry_id, user_id=user.id, author_name=user.name, text=data.text)
+    session.add(comment)
+    session.flush()
+    result = CommentRead.model_validate(comment, from_attributes=True)
+    session.commit()
+    return result
+
+
+@router.get("/{journal_id}/album-link")
+def get_album_link(
+    journal_id: int, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    """Look up the owner's active album."""
+    result = albums.owner_album(session, user.id, journal_id)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    _, album = result
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/albums/{album.code}" if album else None)
+
+
+@router.post("/{journal_id}/album-link")
+def create_album_link(
+    journal_id: int, data: AlbumRequest, response: Response,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> PostShareLink:
+    """Publish only the versions previewed by this owner."""
+    result = albums.owner_album(session, user.id, journal_id, lock=True)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    book, album = result
+    if album:
+        raise HTTPException(409, "A trip link already exists. Reload to manage it.")
+    try:
+        code = albums.create_album(session, book, data)
+    except albums.AlbumChanged as exc:
+        session.rollback()
+        raise HTTPException(409, "Posts changed. Reload and preview the trip again.") from exc
+    response.headers["Cache-Control"] = "private, no-store"
+    return PostShareLink(url=f"/api/journal/albums/{code}")
+
+
+@router.delete("/{journal_id}/album-link", status_code=204)
+def revoke_album_link(
+    journal_id: int,
+    session: Session = Depends(get_session), user: UserRead = Depends(get_current_user),
+) -> None:
+    """Remove this album without changing any individual link."""
+    result = albums.owner_album(session, user.id, journal_id, lock=True)
+    if result is None:
+        raise HTTPException(404, JOURNAL_NOT_FOUND)
+    _, album = result
+    if album:
+        session.delete(album)
+        session.commit()
+
+
+@router.get("/albums/{code}", response_class=HTMLResponse)
+def public_album(code: str, session: Session = Depends(get_session)) -> HTMLResponse:
+    page = albums.render_album(session, code)
+    if page is None:
+        raise share_not_found()
+    return HTMLResponse(page, headers=PUBLIC_SHARE_HEADERS)
+
+
+@router.get("/albums/{code}/photos/{post}/{position}", response_class=Response)
+def public_album_photo(
+    code: str, post: int, position: int, session: Session = Depends(get_session),
+) -> Response:
+    photo = session.exec(
+        select(JournalAlbumPhoto).join(JournalAlbumPost).where(
+            JournalAlbumPost.code == code, JournalAlbumPost.position == post,
+            JournalAlbumPhoto.position == position,
+        )
+    ).one_or_none()
     if photo is None:
         raise share_not_found()
     return Response(photo.contents, media_type=photo.mime_type, headers=PUBLIC_SHARE_HEADERS)

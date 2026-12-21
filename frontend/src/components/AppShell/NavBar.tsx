@@ -1,5 +1,6 @@
-import { Compass, Luggage, type LucideIcon } from 'lucide-react'
+import { Compass, Luggage, UsersRound, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
+import { useCurrentUser } from '../RequireAuth/currentUser'
 import { AccountMenu } from './AccountMenu'
 import { useNavTitle } from './navTitleContext'
 import styles from './NavBar.module.css'
@@ -11,21 +12,23 @@ interface Destination {
 }
 
 /**
- * The two top-level places. "My trips" stays selected inside a trip
+ * The top-level places. "My trips" stays selected inside a trip
  * (/trips/7/budget), so NavLink is used without `end`.
  */
 const DESTINATIONS: Destination[] = [
   { to: '/destination', label: 'Travel assistant', icon: Compass },
   { to: '/trips', label: 'My trips', icon: Luggage },
+  { to: '/moments', label: 'Travel Moments', icon: UsersRound },
 ]
 
 /**
  * The MD3 top app bar on every page: the TAOAS brand (goes to the travel
- * assistant), the two top-level destinations, the page title once the large
+ * assistant), the top-level destinations, the page title once the large
  * title scrolls away, and the account menu with the theme switcher.
  * Rendered by AppShell.
  */
 export function NavBar() {
+  const user = useCurrentUser()
   const { title, isVisible } = useNavTitle()
   return (
     <header className={styles.navBar}>
@@ -56,7 +59,7 @@ export function NavBar() {
           {title}
         </div>
         <div className={styles.trailing}>
-          <AccountMenu />
+          {user ? <AccountMenu /> : <Link className={styles.signIn} to="/login?next=%2Fmoments">Sign in</Link>}
         </div>
       </nav>
     </header>

@@ -1,13 +1,16 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { BookOpen, Lock, Share2, Sparkles } from 'lucide-react'
+import { BookOpen, Lock, Share2, Sparkles, UsersRound } from 'lucide-react'
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost, type EntryRead, type Itinerary, type JournalRead, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, TextArea, TextField } from '../../components'
 import { formatDateTime, pluralize } from '../../lib/format'
 import { useCurrentTrip } from '../../pages/tripContext'
 import { PhotoPicker, PostPhotos } from './JournalPhotos'
+import { TripShare } from './TripShare'
 import { JournalShareActions } from './JournalShareActions'
 import styles from './JournalPage.module.css'
+
+const CAPTION_LIMIT = 5
 
 type EntryCreate = Schemas['EntryCreate']
 type EntryUpdate = Schemas['EntryUpdate']
@@ -42,8 +45,11 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const [editingId, setEditingId] = useState<number | null>(null)
   const [shareStatuses, setShareStatuses] = useState<Record<number, boolean>>({})
   const [text, setText] = useState('')
-  const [textBeforeGeneration, setTextBeforeGeneration] = useState<string | null>(null)
+  const [original, setOriginal] = useState<string | null>(null)
+  const [captions, setCaptions] = useState<string[]>([])
+  const [undoStack, setUndoStack] = useState<string[]>([])
   const [notes, setNotes] = useState('')
+  const [audience, setAudience] = useState<'private' | 'public'>('private')
   const [place, setPlace] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [photosChanged, setPhotosChanged] = useState(false)
@@ -61,8 +67,11 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   function edit(entry?: EntryRead) {
     setEditingId(entry?.entry_id ?? null)
     setText(entry?.text ?? '')
-    setTextBeforeGeneration(null)
+    setOriginal(null)
+    setCaptions([])
+    setUndoStack([])
     setNotes(entry?.notes ?? '')
+    setAudience(entry?.public_moment ? 'public' : 'private')
     setPlace(entry?.place_name ?? '')
     setPhotos(entry?.photo_paths.filter(isSavedPhoto) ?? [])
     setPhotosChanged(false)
@@ -99,16 +108,28 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     }
   }
 
+  const details = (original ?? text).trim()
+  const limitReached = captions.length >= CAPTION_LIMIT
+  const canGenerate = !busy && place.trim() !== '' && !!details && details.length <= 2000 && !limitReached
+
+  function applyCaption(next: string) {
+    if (next !== text) setUndoStack((previous) => [...previous, text])
+    setText(next)
+    setSaveError('')
+  }
+
   async function generateCaption() {
+    if (!canGenerate) return
     setGenerating(true)
     setSaveError('')
     try {
       const draft = await apiPost<Schemas['CaptionRead'], Schemas['CaptionRequest']>(
         `/api/journal/trip/${tripId}/caption`,
-        { place: place.trim(), details: text.trim() },
+        { place: place.trim(), details },
       )
-      setTextBeforeGeneration(text)
-      setText(draft.caption)
+      setOriginal(original ?? text)
+      setCaptions([...captions, draft.caption])
+      applyCaption(draft.caption)
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not generate a caption.')
     } finally {
@@ -119,12 +140,17 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSave || busy) return
+    const previous = journal?.entries.find(entry => entry.entry_id === editingId)
+    if (previous?.in_moments && audience === 'private'
+      && !window.confirm('Making this post private removes it from Travel Moments and permanently clears its likes and comments. Continue?')) return
     setSaving(true)
     setSaveError('')
     const fields = {
       text: text.trim(),
       notes: notes.trim() || null,
       place_name: place.trim(),
+      in_moments: audience === 'public',
+      public_moment: audience === 'public',
       ...(photosChanged ? { photos } : {}),
     }
     try {
@@ -162,10 +188,13 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
 
   return (
     <section className={styles.page} aria-labelledby="journal-heading">
-      <div className={styles.heading}>
-        <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
-        <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
-      </div>
+      <header className={styles.form}>
+        <div className={styles.actions}>
+          <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
+          <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
+        </div>
+        {journal && entries.length > 0 && <TripShare journal={journal} />}
+      </header>
 
       <Card>
         <form ref={formRef} className={styles.form} onSubmit={save} aria-label={editingId === null ? 'New post' : 'Edit post'}>
@@ -196,21 +225,24 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
             <Button
               icon={Sparkles}
               size="small"
-              disabled={busy || !place.trim() || !text.trim() || text.trim().length > 2000}
+              disabled={!canGenerate}
               loading={generating}
               onClick={generateCaption}
             >
-              Generate from details
+              {original === null ? 'Generate from details' : 'Regenerate'}
             </Button>
-            {textBeforeGeneration !== null && (
+            <span role="status" className="text-footnote text-secondary">
+              {captions.length}/{CAPTION_LIMIT} generated
+            </span>
+            {undoStack.length > 0 && (
               <Button
                 size="small"
                 variant="plain"
                 disabled={busy}
                 aria-label="Undo caption generation"
                 onClick={() => {
-                  setText(textBeforeGeneration)
-                  setTextBeforeGeneration(null)
+                  setText(undoStack[undoStack.length - 1])
+                  setUndoStack((previous) => previous.slice(0, -1))
                   setSaveError('')
                 }}
               >
@@ -218,6 +250,42 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               </Button>
             )}
           </div>
+          {original !== null && (
+            <>
+              <p className="text-footnote text-secondary">
+                {limitReached
+                  ? 'Generation limit reached. Choose a version from History or edit the post yourself.'
+                  : 'Regenerate uses your original details. Only the text in Post will be published.'}
+              </p>
+              <details className={styles.history}>
+                <summary>History ({captions.length})</summary>
+                <p className="text-footnote text-secondary">Versions are available only while editing this draft.</p>
+                {[original, ...captions].map((version, index) => {
+                  const label = index === 0 ? 'Original details' : `Version ${index}`
+                  return (
+                    <div className={styles.version} key={index}>
+                      <div className={styles.actions}>
+                        <strong>{label}</strong>
+                        {text === version ? (
+                          <Badge>Current</Badge>
+                        ) : (
+                          <Button
+                            variant="text"
+                            disabled={busy}
+                            aria-label={`Use ${label}`}
+                            onClick={() => applyCaption(version)}
+                          >
+                            {index === 0 ? 'Restore' : 'Use'}
+                          </Button>
+                        )}
+                      </div>
+                      <p className={styles.content}>{version}</p>
+                    </div>
+                  )
+                })}
+              </details>
+            </>
+          )}
           <div className={styles.privateNotes}>
             <TextArea
               label="Private notes (optional)"
@@ -228,6 +296,20 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
               disabled={saving}
             />
           </div>
+          <fieldset className={styles.audience} disabled={busy}>
+            <legend>Post visibility</legend>
+            <div className={styles.actions}>
+              <label><input type="radio" name="audience" checked={audience === 'private'}
+                onChange={() => setAudience('private')} /> Private</label>
+              <label><input type="radio" name="audience" checked={audience === 'public'}
+                onChange={() => setAudience('public')} /> Public</label>
+            </div>
+            {audience === 'public' && (
+              <p className="text-footnote text-secondary">
+                Anyone, including guests, can see your name, place, post and photos in Travel Moments. Notes stay private.
+              </p>
+            )}
+          </fieldset>
           <PhotoPicker
             key={pickerVersion}
             photos={photos}
@@ -264,7 +346,10 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
                   <time className="text-footnote text-secondary" dateTime={entry.created_at}>
                     {formatDateTime(entry.created_at)}
                   </time>
-                  {(shareStatuses[entry.entry_id] ?? entry.share_link_active) ? <Badge tone="accent" icon={Share2}>Share link active</Badge> : <Badge icon={Lock}>Private</Badge>}
+                  {entry.in_moments && <Badge tone="accent" icon={UsersRound}>{entry.public_moment ? 'Public' : 'Restricted'}</Badge>}
+                  {(shareStatuses[entry.entry_id] ?? entry.share_link_active)
+                    ? <Badge tone="accent" icon={Share2}>Share link active</Badge>
+                    : !entry.in_moments && <Badge icon={Lock}>Private</Badge>}
                 </div>
               </header>
               {entry.text && <p className={styles.content}>{entry.text}</p>}

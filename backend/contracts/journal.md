@@ -107,3 +107,29 @@ and its photo copies. During local preview, the URL is reachable only from
 the computer hosting TAOAS.
 
 Deleting a post also removes its photos and revokes its share link.
+
+## Travel Moments
+
+Posts default to private. With in_moments enabled, only signed-in members can
+read the post unless the owner also sets public_moment. Existing member posts
+stay members-only. Omit both flags when editing to preserve the audience.
+Both flags are optional non-nullable booleans in EntryUpdate. An explicit null
+returns 422. Order-only and text-only patches keep likes and comments.
+Withdrawal permanently removes likes and comments. Snapshot links remain independent.
+
+- GET /api/journal/moments?page=1 returns 24 visible posts per page, newest first.
+- GET /api/journal/moments/{entry_id}/photos/{photo_id} checks visibility each time.
+- PATCH /api/journal/moments/{entry_id}/like requires login and a boolean liked.
+- GET and POST /api/journal/moments/{entry_id}/comments require login.
+  Comments use trimmed plain text of 1 to 500 characters. Guests see counts only.
+
+## Trip album links
+
+Owners GET, POST or DELETE `/api/journal/{journal_id}/album-link`. POST takes a nonempty
+`posts` list of entry_id and updated_at pairs from the preview. Missing, duplicate, stale
+or foreign entries and an existing link return 409. Revoke before changing the selection.
+Guests can read `/api/journal/albums/{code}` and its `/photos/{post}/{position}` paths.
+The snapshot contains the journal title, Malaysia posting dates, places, captions and
+managed photo copies. Edits do not change it. Deleting a post removes it from the album.
+Deleting the final included post or revoking the link invalidates the whole album.
+Single-post links and Moments visibility are independent.
