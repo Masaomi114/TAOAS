@@ -285,6 +285,10 @@
   gap: var(--space-3);
 }
 
+.composer textarea {
+  min-height: 52px;
+}
+
 .composer > :first-child {
   flex: 1;
   min-width: 0;
@@ -616,7 +620,7 @@
   }
 }
 
-@media (max-height: 700px) {
+@media (max-height: 580px) {
   .workspace {
     height: auto;
     min-height: 440px;
