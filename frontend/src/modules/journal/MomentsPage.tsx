@@ -181,7 +181,10 @@ export function MomentsPage() {
   return (
     <section className={styles.feed} aria-labelledby="explore-heading">
       <header className={styles.heading}>
-        <h1 id="explore-heading">Explore</h1>
+        <div className={styles.headingBlock}>
+          <h1 id="explore-heading">Travel Moments</h1>
+          <p className={styles.subtitle}>Public stories shared by travellers across Malaysia.</p>
+        </div>
         <label className={styles.search}>
           <Search size={19} />
           <input type="search" aria-label="Search stories" placeholder="Filter stories on this page…"
@@ -208,9 +211,9 @@ export function MomentsPage() {
           close={() => setParams(base, { replace: true })} />)}
       </div>
       {(page > 1 || data?.has_more) && <nav className={styles.inline} aria-label="Feed pages">
-        <Button disabled={isLoading || page === 1} onClick={() => setParams({page: String(page - 1)})}>Newer</Button>
-        <span>Page {page}</span>
-        <Button disabled={isLoading || !data?.has_more} onClick={() => setParams({page: String(page + 1)})}>Older</Button>
+        <Button variant="outlined" disabled={isLoading || page === 1} onClick={() => setParams({page: String(page - 1)})}>Newer</Button>
+        <span className="md-label-large">Page {page}</span>
+        <Button variant="outlined" disabled={isLoading || !data?.has_more} onClick={() => setParams({page: String(page + 1)})}>Older</Button>
       </nav>}
     </section>
   )
