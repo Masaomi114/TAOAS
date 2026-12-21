@@ -113,7 +113,9 @@ Deleting a post also removes its photos and revokes its share link.
 Posts default to private. With in_moments enabled, only signed-in members can
 read the post unless the owner also sets public_moment. Existing member posts
 stay members-only. Omit both flags when editing to preserve the audience.
-Withdrawal removes likes and comments. Snapshot links remain independent.
+Both flags are optional non-nullable booleans in EntryUpdate. An explicit null
+returns 422. Order-only and text-only patches keep likes and comments.
+Withdrawal permanently removes likes and comments. Snapshot links remain independent.
 
 - GET /api/journal/moments?page=1 returns 24 visible posts per page, newest first.
 - GET /api/journal/moments/{entry_id}/photos/{photo_id} checks visibility each time.

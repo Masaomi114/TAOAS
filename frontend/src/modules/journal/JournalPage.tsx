@@ -43,7 +43,6 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
   const placesId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [sharingTrip, setSharingTrip] = useState(false)
   const [shareStatuses, setShareStatuses] = useState<Record<number, boolean>>({})
   const [text, setText] = useState('')
   const [original, setOriginal] = useState<string | null>(null)
@@ -142,8 +141,8 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
     event.preventDefault()
     if (!canSave || busy) return
     const previous = journal?.entries.find(entry => entry.entry_id === editingId)
-    if (previous?.in_moments && !previous.public_moment && audience === 'private'
-      && !window.confirm('Making this older post private removes it from Travel Moments and clears its likes and comments. Continue?')) return
+    if (previous?.in_moments && audience === 'private'
+      && !window.confirm('Making this post private removes it from Travel Moments and permanently clears its likes and comments. Continue?')) return
     setSaving(true)
     setSaveError('')
     const fields = {
@@ -189,16 +188,13 @@ function TripJournal({ tripId, destination }: { tripId: number; destination: str
 
   return (
     <section className={styles.page} aria-labelledby="journal-heading">
-      <div className={styles.actions}>
-        <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
-        <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
-        {entries.length > 0 && <Button icon={Share2} variant="primary" aria-expanded={sharingTrip}
-          onClick={() => setSharingTrip(!sharingTrip)}>
-          {sharingTrip ? 'Close trip sharing' : 'Share Entire Trip'}
-        </Button>}
-      </div>
-
-      {sharingTrip && journal && entries.length > 0 && <TripShare journal={journal} />}
+      <header className={styles.form}>
+        <div className={styles.actions}>
+          <h2 id="journal-heading" className="text-title2">{journal?.title ?? 'Travel journal'}</h2>
+          <p className="text-footnote text-secondary">{pluralize(entries.length, 'post')}</p>
+        </div>
+        {journal && entries.length > 0 && <TripShare journal={journal} />}
+      </header>
 
       <Card>
         <form ref={formRef} className={styles.form} onSubmit={save} aria-label={editingId === null ? 'New post' : 'Edit post'}>

@@ -20,6 +20,7 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
     if (path === '/api/journal/trip/7' && request.method === 'GET') {
       return hasJournal ? reply(book) : reply({ detail: 'Journal not found' }, 404)
     }
+    if (path === '/api/journal/8/album-link') return reply({ url: '/api/journal/albums/active' })
     if (path === '/api/journal/entries/1' && request.method === 'DELETE') {
       entries.splice(0, 1)
       return new Response(null, { status: 204 })
@@ -89,6 +90,8 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   await screen.findByText('Morning walk', { selector: 'p' })
   expect(entries[0].in_moments).toBe(true)
   expect(entries[0].public_moment).toBe(true)
+  expect(await screen.findByText('Trip link active')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Manage trip link' })).toHaveAttribute('aria-expanded', 'false')
   expect(screen.getByRole('radio', { name: 'Private' })).toBeChecked()
   const post = screen.getByLabelText('Post')
   await user.type(post, 'food, friends')
@@ -125,7 +128,28 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   const text = within(editForm).getByLabelText('Post')
   await user.clear(text)
   await user.type(text, 'Sunrise walk')
-  await user.click(within(editForm).getByRole('button', { name: 'Save changes' }))
+  const photo = new File(['draft'], 'beach.jpg', { type: 'image/jpeg' })
+  await user.upload(within(editForm).getByLabelText('Choose photos'), photo)
+  const draft = await within(editForm).findByAltText('Preview 1')
+  const save = within(editForm).getByRole('button', { name: 'Save changes' })
+  const withdraw = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const patches = () => fetchMock.mock.calls.filter(([, request]) => request.method === 'PATCH')
+  try {
+    await user.click(save)
+    expect(withdraw).toHaveBeenCalledWith(expect.stringContaining('permanently clears its likes and comments'))
+    expect(patches()).toHaveLength(0)
+    expect(text).toHaveValue('Sunrise walk')
+    expect(draft).toBeInTheDocument()
+    expect(within(editForm).getByRole('radio', { name: 'Private' })).toBeChecked()
+    await user.click(save)
+    expect(withdraw).toHaveBeenCalledTimes(2)
+    expect(patches()).toHaveLength(1)
+    expect(JSON.parse(String(patches()[0][1].body))).toMatchObject({
+      in_moments: false, public_moment: false, text: 'Sunrise walk', photos: [draft.getAttribute('src')],
+    })
+  } finally {
+    withdraw.mockRestore()
+  }
 
   expect(await screen.findByText('Sunrise walk', { selector: 'p' })).toBeInTheDocument()
   expect(screen.getByText('Night market', { selector: 'p' })).toBeInTheDocument()

@@ -171,8 +171,10 @@ export function MomentsPage() {
   const page = Math.max(1, Number(params.get('page')) || 1)
   const path = `/api/journal/moments?page=${page}` as const
   const { data, error, isLoading, reload } = useApi(path, () => apiGet<Schemas['MomentPage']>(path))
+  const hasSamples = data?.items.some(item => Boolean(item.sample_topic))
+  const activeTopic = hasSamples ? topic : 'All'
   const visible = data?.items.filter(item =>
-    (topic === 'All' || (topic === 'Community' ? !item.sample_topic : item.sample_topic === topic)) &&
+    (activeTopic === 'All' || (activeTopic === 'Community' ? !item.sample_topic : item.sample_topic === activeTopic)) &&
     [item.place_name, item.text, item.author_name].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const selected = Number(params.get('post'))
   const base = new URLSearchParams({ page: String(page) })
@@ -182,18 +184,18 @@ export function MomentsPage() {
         <h1 id="explore-heading">Explore</h1>
         <label className={styles.search}>
           <Search size={19} />
-          <input type="search" aria-label="Search stories" placeholder="Search places, stories or travelers"
+          <input type="search" aria-label="Search stories" placeholder="Filter stories on this page…"
             value={query} onChange={e => setQuery(e.target.value)} />
         </label>
         <ButtonLink variant="filled" icon={NotebookPen} to={user ? '/trips' : '/login?next=%2Ftrips'}>My trips</ButtonLink>
       </header>
       <nav className={styles.filters} aria-label="Browse moments">
-        {[...topics, 'Community'].map(name => (
+        {hasSamples && [...topics, 'Community'].map(name => (
           <button key={name} aria-pressed={topic === name} onClick={() => setTopic(name)}>{name}</button>
         ))}
         <button onClick={reload} aria-label="Refresh" title="Refresh"><RefreshCw size={17} /></button>
       </nav>
-      {topic !== 'Community' && <p className={styles.intro}>Malaysia collection · Sample stories and community posts</p>}
+      {hasSamples && topic !== 'Community' && <p className={styles.intro}>Malaysia collection · Sample stories and community posts</p>}
       {isLoading && <LoadingState label="Loading moments" rows={3} />}
       {error && <ErrorState title="Could not load moments" message={error.message} onRetry={reload} />}
       {visible?.length === 0 && <EmptyState icon={Camera} title="No moments here yet"

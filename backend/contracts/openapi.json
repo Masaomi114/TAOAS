@@ -7850,13 +7850,11 @@
         "properties": {
           "in_moments": {
             "type": "boolean",
-            "title": "In Moments",
-            "default": false
+            "title": "In Moments"
           },
           "public_moment": {
             "type": "boolean",
-            "title": "Public Moment",
-            "default": false
+            "title": "Public Moment"
           },
           "text": {
             "anyOf": [

@@ -95,3 +95,33 @@ def test_guest_publication_and_member_comments(client: TestClient, trip: dict) -
     assert client.post(comments, json={"text": "late"}).status_code == 404
     assert client.patch(entry, json={"in_moments": True}).status_code == 200
     assert client.get(comments).json() == []
+
+
+def test_partial_update_preserves_public_post_and_interactions(client: TestClient, trip: dict) -> None:
+    """Order and caption edits must leave the audience, itinerary link and reactions intact."""
+    book = client.post("/api/journal", json={"trip_id": trip["id"], "title": "Updates"}).json()
+    path = f"/api/journal/{book['journal_id']}/entries"
+    client.post(path, json={"place_name": "Town", "text": "First stop"}).raise_for_status()
+    post = client.post(path, json={
+        "place_name": "Beach", "text": "Sunset", "itinerary_item_id": 42,
+        "in_moments": True, "public_moment": True,
+    }).json()
+    entry_id = post["entry_id"]
+    entry = f"/api/journal/entries/{entry_id}"
+    login(client, 1)
+    assert client.patch(f"{FEED}/{entry_id}/like", json={"liked": True}).status_code == 200
+    assert client.post(f"{FEED}/{entry_id}/comments", json={"text": "Great!"}).status_code == 201
+    login(client, 0)
+    for patch in ({"order": 1}, {"text": "Updated caption"}, {"order": 2}):
+        response = client.patch(entry, json=patch)
+        assert response.status_code == 200
+        updated = response.json()
+        assert updated["in_moments"] is True
+        assert updated["public_moment"] is True
+        assert updated["itinerary_item_id"] == 42
+        assert all(updated[key] == value for key, value in patch.items())
+        item, = client.get(FEED).json()["items"]
+        assert item["entry_id"] == entry_id
+        assert item["like_count"] == item["comment_count"] == 1
+    for flag in ("in_moments", "public_moment"):
+        assert client.patch(entry, json={flag: None}).status_code == 422

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Copy, Link2 } from 'lucide-react'
+import { Copy, Link2, Share2, TriangleAlert } from 'lucide-react'
 import { apiDelete, apiGet, apiPost, type JournalRead, type Schemas } from '../../api/client'
 import { useApi } from '../../api/useApi'
-import { Button, Card, TextField } from '../../components'
+import { Badge, Button, Card, TextField } from '../../components'
 import { pluralize } from '../../lib/format'
 import styles from './JournalPage.module.css'
 
@@ -17,7 +17,9 @@ function postedDay(value: string) {
 export function TripShare({ journal }: { journal: JournalRead }) {
   const path = `/api/journal/${journal.journal_id}/album-link` as const
   const { data, error, isLoading, reload } = useApi(path, () => apiGet<Schemas['PostShareLink']>(path))
-  const [selected, setSelected] = useState(() => journal.entries.map(entry => entry.entry_id))
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState(() =>
+    journal.entries.filter(entry => entry.public_moment).map(entry => entry.entry_id))
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -26,7 +28,9 @@ export function TripShare({ journal }: { journal: JournalRead }) {
   const url = data?.url ? new URL(data.url, window.location.origin).href : ''
   const entries = [...journal.entries].sort((a, b) =>
     timestamp(a.created_at) - timestamp(b.created_at) || a.entry_id - b.entry_id)
-  const visible = preview ? entries.filter(entry => selected.includes(entry.entry_id)) : entries
+  const chosen = entries.filter(entry => selected.includes(entry.entry_id))
+  const privateCount = chosen.filter(entry => !entry.public_moment).length
+  const visible = preview ? chosen : entries
 
   async function changeLink(create: boolean) {
     setBusy(true)
@@ -62,7 +66,21 @@ export function TripShare({ journal }: { journal: JournalRead }) {
   if (isLoading) return <p role="status">Checking trip link…</p>
   if (error) return <p role="alert">{error.message} <Button onClick={reload}>Retry</Button></p>
 
-  return <Card>
+  const controls = <div className={styles.actions}>
+    {url && <Badge tone="accent" icon={Link2}>Trip link active</Badge>}
+    <Button icon={Share2} variant="primary" aria-expanded={open} disabled={busy}
+      onClick={() => {
+        setOpen(!open)
+        setConfirming(false)
+        setNotice('')
+        setPreview(false)
+      }}>
+      {open ? 'Close trip sharing' : url ? 'Manage trip link' : 'Share Entire Trip'}
+    </Button>
+  </div>
+
+  if (!open) return controls
+  return <>{controls}<Card>
     <section className={styles.form} aria-label="Trip sharing">
       <h3 className="text-headline">{url ? 'Your shared trip' : preview ? 'Trip preview' : 'Choose posts'}</h3>
       {notice && <p role="status">{notice}</p>}
@@ -82,7 +100,15 @@ export function TripShare({ journal }: { journal: JournalRead }) {
         </div>}
       </> : <>
         <p>{preview ? 'Anyone with the link can view these posts without signing in. Later edits and new posts stay out of this album.'
-          : 'All posts are selected, including private posts. Uncheck anything you want to keep out of the link.'}</p>
+          : 'Only public posts are preselected. Choose which posts to share.'}</p>
+        {privateCount > 0 && <p role="status" style={{
+          color: 'var(--md-sys-color-on-caution-container)',
+          background: 'var(--md-sys-color-caution-container)',
+          padding: 'var(--space-3)', borderRadius: 'var(--md-sys-shape-corner-medium)',
+        }}>
+          <TriangleAlert aria-hidden="true" /> <strong>{pluralize(privateCount, 'non-public post')} selected.</strong>{' '}
+          Anyone with this link can view the selected photos and captions. Notes and budgets stay private.
+        </p>}
         <p className="text-footnote text-secondary">Includes the journal title, posting dates (MYT), places, captions and photos. Private notes and budgets stay hidden. This does not publish to Moments.</p>
         <div className={styles.actions}>
           <strong>{journal.title} · {pluralize(selected.length, 'post')} selected</strong>
@@ -109,7 +135,7 @@ export function TripShare({ journal }: { journal: JournalRead }) {
                 )} />
                 {photos.length > 0 && <img src={photos[0]} alt="" loading="lazy" />}
                 <span><strong>{place}</strong> · {pluralize(photos.length, 'photo')}
-                  {!entry.in_moments && !entry.public_moment && ' · Private'}
+                  {!entry.public_moment && (entry.in_moments ? ' · Restricted' : ' · Private')}
                   <span className="text-footnote">{entry.text}</span>
                 </span>
               </label>}
@@ -124,5 +150,5 @@ export function TripShare({ journal }: { journal: JournalRead }) {
         </div>
       </>}
     </section>
-  </Card>
+  </Card></>
 }

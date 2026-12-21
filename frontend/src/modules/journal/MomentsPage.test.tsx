@@ -25,10 +25,13 @@ const item = {
   liked: false, like_count: 2, comment_count: 0, public_moment: true, sample_topic: 'Nature',
 }
 
-function setup(member = false) {
+function setup(member = false, hasMore = false) {
   const comments: unknown[] = []
   const fetchMock = vi.fn(async (path: string, request: RequestInit) => {
-    if (path === '/api/journal/moments?page=1') return Response.json({ items: [item], has_more: false })
+    if (path === '/api/journal/moments?page=1') return Response.json({ items: [item], has_more: hasMore })
+    if (path === '/api/journal/moments?page=2') {
+      return Response.json({ items: [{ ...item, entry_id: 9, sample_topic: null, text: 'Local post' }], has_more: false })
+    }
     if (path === '/api/journal/moments/4/like' && request.method === 'PATCH') {
       const { liked } = JSON.parse(String(request.body))
       return Response.json({ liked, like_count: liked ? 3 : 2 })
@@ -87,4 +90,17 @@ it('updates likes and lets a member add a trimmed comment', async () => {
   expect(await dialog.findByText('Great trip!')).toBeInTheDocument()
   await user.click(dialog.getByRole('button', { name: 'Close' }))
   expect(screen.getByRole('button', { name: 'View comments' })).toHaveTextContent('1')
+})
+
+it('shows community posts without stale sample filters on a page with no samples', async () => {
+  const user = userEvent.setup()
+  setup(false, true)
+  await user.click(await screen.findByRole('button', { name: 'Nature' }))
+  expect(screen.getByRole('searchbox', { name: 'Search stories' })).toHaveAttribute('placeholder', 'Filter stories on this page…')
+  await user.click(screen.getByRole('button', { name: 'Older' }))
+  expect(await screen.findByText('Local post')).toBeInTheDocument()
+  expect(screen.queryByText(/Sample stories/)).toBeNull()
+  for (const name of ['City walks', 'Islands', 'Nature', 'Food']) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
 })

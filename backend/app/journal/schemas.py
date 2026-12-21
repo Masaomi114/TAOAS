@@ -97,8 +97,8 @@ class EntryCreate(BaseModel):
 class EntryUpdate(BaseModel):
     """Changes to an entry; omitted fields stay unchanged."""
 
-    in_moments: bool = False
-    public_moment: bool = False
+    in_moments: bool = Field(default_factory=bool)
+    public_moment: bool = Field(default_factory=bool)
 
     text: str | None = Field(
         default=None,

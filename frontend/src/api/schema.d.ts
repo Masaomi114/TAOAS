@@ -2761,16 +2761,10 @@ export interface components {
          * @description Changes to an entry; omitted fields stay unchanged.
          */
         EntryUpdate: {
-            /**
-             * In Moments
-             * @default false
-             */
-            in_moments: boolean;
-            /**
-             * Public Moment
-             * @default false
-             */
-            public_moment: boolean;
+            /** In Moments */
+            in_moments?: boolean;
+            /** Public Moment */
+            public_moment?: boolean;
             /**
              * Text
              * @description New entry text; cannot be null.
