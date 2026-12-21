@@ -109,7 +109,10 @@ export function DestinationChatPage() {
   return <DestinationChat />
 }
 
-export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
+export function DestinationChat({ embedded = false, savedTrip }: {
+  embedded?: boolean
+  savedTrip?: { destination: string, start: string, end: string, apply: (destination: string) => Promise<void> }
+}) {
   const language = initialDisplayLanguage()
   const isChinese = language === 'zh'
   const localize = (english: string, chinese: string) => isChinese ? chinese : english
@@ -638,7 +641,11 @@ export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
               <Button variant="filled" disabled={sending} onClick={() => keepLowScoringGoal(item, goal.goal)}>{singleLanguage('Keep and optimize / 保留并优化')}</Button>
             </div>}
           </div>)}
-          <DestinationComparison key={`${activeId}-${item.id}`} analysis={item.analysis} language={language} />
+          <DestinationComparison key={`${activeId}-${item.id}`} analysis={item.analysis} language={language}
+            onApply={savedTrip && !sending && itemIndex === active.messages.length - 1 &&
+              item.analysis.trip_info?.destination === savedTrip.destination &&
+              item.analysis.trip_info.start_date === savedTrip.start &&
+              item.analysis.trip_info.end_date === savedTrip.end ? savedTrip.apply : undefined} />
         </section> : <p className={styles.messageText}>{shown.text}</p>}
         {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button variant="tonal" disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
         {(item.alternativesPrompt || item.alternatives) && <div className={styles.suggestion} aria-label={localize('Alternative plan actions','替代方案操作')}>
