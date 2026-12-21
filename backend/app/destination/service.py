@@ -922,8 +922,11 @@ def consult_destination(
             )
             for item in goal_evaluations
         ]
+        factors = _attach_factor_provenance(
+            model_output.factor_analyses, external_evidence, factor_provenance
+        )
         overall_score = (
-            calculate_consultation_average(goal_analyses, model_output.factor_analyses)
+            calculate_consultation_average(goal_analyses, factors)
             if model_output.analysis_status == "complete"
             else None
         )
@@ -934,9 +937,7 @@ def consult_destination(
             goals=model_output.goals,
             analysis_status=model_output.analysis_status,
             goal_analyses=goal_analyses,
-            factor_analyses=_attach_factor_provenance(
-                model_output.factor_analyses, external_evidence, factor_provenance
-            ),
+            factor_analyses=factors,
             overall_score=overall_score,
         )
     except UnsupportedDestinationError:
@@ -1109,7 +1110,7 @@ def _collect_consult_factor_evidence(
 
                     source_text = "; ".join(sorted(sources)) or "Open-Meteo"
                     evidence["weather"] = {
-                        "status": "available" if len(weather_days) == len(forecasts) else "unavailable",
+                        "status": "available" if weather_days and len(weather_days) == len(forecasts) else "unavailable",
                         "destination_match": place.name,
                         "coverage_days": len(weather_days),
                         "trip_days": len(forecasts),
