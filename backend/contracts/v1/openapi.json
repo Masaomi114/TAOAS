@@ -2747,6 +2747,90 @@
         }
       }
     },
+    "/api/itinerary/{trip_id}/replan": {
+      "post": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Release explicitly confirmed incompatible locked items and save a new itinerary version",
+        "operationId": "post_api_itinerary_trip_id_replan",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItinerarySnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplanSnapshotRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/itinerary/{trip_id}": {
       "get": {
         "tags": [
@@ -8652,6 +8736,102 @@
           "source"
         ],
         "title": "ReminderNote",
+        "type": "object"
+      },
+      "ReplanSnapshotRequest": {
+        "additionalProperties": false,
+        "description": "Explicitly release incompatible locked visits and plan the updated trip.",
+        "properties": {
+          "attractions": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotAttractionChoice"
+            },
+            "title": "Attractions",
+            "type": "array"
+          },
+          "preserve_locked": {
+            "const": true,
+            "default": true,
+            "title": "Preserve Locked",
+            "type": "boolean"
+          },
+          "day_start_time": {
+            "default": "09:00:00",
+            "description": "Optional. Earliest local start time the generator plans each day.",
+            "examples": [
+              "09:00:00"
+            ],
+            "format": "time",
+            "title": "Day Start Time",
+            "type": "string"
+          },
+          "day_end_time": {
+            "default": "18:00:00",
+            "description": "Optional. Latest local end time the generator plans each day; it must be later than day_start_time.",
+            "examples": [
+              "18:00:00"
+            ],
+            "format": "time",
+            "title": "Day End Time",
+            "type": "string"
+          },
+          "travel_mode": {
+            "default": "driving",
+            "description": "Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times \"unavailable\".",
+            "enum": [
+              "driving",
+              "walking",
+              "cycling",
+              "transit"
+            ],
+            "examples": [
+              "driving"
+            ],
+            "title": "Travel Mode",
+            "type": "string"
+          },
+          "overflow": {
+            "default": "keep",
+            "description": "Optional. \"keep\" (default) schedules every chosen attraction and reports conflicts when the days are too full. \"unschedule\" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.",
+            "enum": [
+              "keep",
+              "unschedule"
+            ],
+            "examples": [
+              "keep"
+            ],
+            "title": "Overflow",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 1,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "expected_trip_updated_at": {
+            "description": "The current trip updated_at timestamp confirmed by the user.",
+            "format": "date-time",
+            "title": "Expected Trip Updated At",
+            "type": "string"
+          },
+          "release_item_ids": {
+            "description": "Exact set of incompatible locked item_ids the user agreed to release.",
+            "items": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Release Item Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attractions",
+          "expected_version",
+          "expected_trip_updated_at",
+          "release_item_ids"
+        ],
+        "title": "ReplanSnapshotRequest",
         "type": "object"
       },
       "ShareSnapshotRead": {

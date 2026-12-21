@@ -608,6 +608,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/{trip_id}/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replan
+         * @description Release explicitly confirmed incompatible locked visits and generate the next version.
+         */
+        post: operations["replan_api_itinerary__trip_id__replan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/{trip_id}": {
         parameters: {
             query?: never;
@@ -2467,6 +2487,11 @@ export interface components {
              *     ]
              */
             photo_paths?: string[];
+            /**
+             * Verify Itinerary Item
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
+             */
+            verify_itinerary_item?: boolean;
         };
         /**
          * EntryRead
@@ -2510,6 +2535,11 @@ export interface components {
              * @example null
              */
             itinerary_item_id: number | null;
+            /**
+             * Itinerary Item Status
+             * @description Resolution status of itinerary_item_id within the owner's trip.
+             */
+            itinerary_item_status?: ("current" | "historical" | "missing" | "unlinked") | null;
             /**
              * Photo Paths
              * @description Paths of uploaded photos; may be empty.
@@ -2603,6 +2633,11 @@ export interface components {
              * @example 1
              */
             order?: number | null;
+            /**
+             * Verify Itinerary Item
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
+             */
+            verify_itinerary_item?: boolean;
         };
         /**
          * EstimateRequest
@@ -3265,6 +3300,65 @@ export interface components {
              * @description M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.
              */
             source: string;
+        };
+        /**
+         * ReplanSnapshotRequest
+         * @description Explicitly release incompatible locked visits and plan the updated trip.
+         */
+        ReplanSnapshotRequest: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
+            /**
+             * Preserve Locked
+             * @default true
+             * @constant
+             */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Expected Trip Updated At
+             * Format: date-time
+             * @description The current trip updated_at timestamp confirmed by the user.
+             */
+            expected_trip_updated_at: string;
+            /**
+             * Release Item Ids
+             * @description Exact set of incompatible locked item_ids the user agreed to release.
+             */
+            release_item_ids: number[];
         };
         /**
          * ShareRead
@@ -5069,6 +5163,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replan_api_itinerary__trip_id__replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip to replan. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplanSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Version conflict, stale trip timestamp, or mismatched incompatible locked items */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

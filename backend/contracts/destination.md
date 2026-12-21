@@ -124,11 +124,7 @@ responses; do not mistake the older field set for full target compliance.
   the count divided by 10, capped at 1.0; the explanation names the count and
   examples, and `source`/`retrieved_at` are the catalog's. A destination
   without catalog places gives `"unavailable"`, never 0.
-- **Still fake (saved-trip endpoints only):** in `POST /analyze`, `POST /alternatives` and `GET /{trip_id}/summary`, the factor scores other than `natural_attractions` and `cultural_sites` (a fixed table where `safety_news` is always
-  `"unavailable"` and unknown factor names are also unavailable), weather
-  (always "Partly cloudy", 31 °C), news (one made-up article), and alternatives
-  (Ipoh, Langkawi and Melaka with a fixed original score of 0.68). Every fake
-  value uses the source `"Example data (stub)"`.
+- **Saved-trip external factors, weather, news and alternatives:** in `POST /analyze` and `GET /{trip_id}/summary`, non-catalog factor scores without a calibrated rule return `null` with `"unavailable"` (never fake example numbers). `weather_summary` and `news` query `app.integrations` only when live providers (`open-meteo` for weather/geocoding, `gdelt` or `us-travel-advisories` for news) are configured on Data Sources; otherwise `weather_summary` is `null` (`"unavailable"`) and `news` is `[]`. `POST /alternatives` compares Malaysian catalog destinations using identical cultural/natural weights derived from the trip and returns only strictly higher-scoring candidates.
 - Nothing is stored. The module does not create tables yet.
 - `POST /consult` sends the current conversation to the configured DeepSeek API. It does not persist messages or create a trip. When live weather/geocoding (Open-Meteo) or news/advisory providers (`gdelt`, `us-travel-advisories`) are active on Data Sources, `/consult` supplies their real evidence and provenance to the trip-wide factor evaluation; otherwise those factors remain `"unavailable"` rather than guessed.
 

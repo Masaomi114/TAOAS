@@ -346,3 +346,338 @@ def test_factor_catalog(client: TestClient) -> None:
         assert factor.supported is False
 
     assert abs(sum(f.default_weight for f in result.factors) - 1.0) < 1e-8
+
+
+# ----- K10 (AT03 & AT04): No stub pollution, distinct weights, honest alternatives -----
+
+
+def test_analyze_and_summary_do_not_expose_stub_weather_or_news_without_providers(
+    client: TestClient, make_trip
+) -> None:
+    """K10 / AT03 & AT04: without live weather/news providers, no 31C or stub news is returned."""
+    ipoh_trip = make_trip(
+        destination="Ipoh",
+        start_date="2027-01-08",
+        end_date="2027-01-10",
+        interests=["heritage", "local markets"],
+    )
+
+    # Ipoh has distinct cultural (1.0) vs natural (0.1) catalog scores so weight swaps prove effect.
+    cultural_heavy = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.7},
+                {"name": "natural_attractions", "weight": 0.3},
+            ],
+        },
+    )
+    assert cultural_heavy.status_code == 200
+    cultural_body = assert_matches_schema(cultural_heavy.json(), AnalyzeResponse)
+    assert cultural_body.weather_summary is None
+    assert cultural_body.weather_summary_status == "unavailable"
+    assert cultural_body.news == []
+    assert cultural_body.total_score == pytest.approx(0.73)
+
+    natural_heavy = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.3},
+                {"name": "natural_attractions", "weight": 0.7},
+            ],
+        },
+    )
+    assert natural_heavy.status_code == 200
+    natural_body = assert_matches_schema(natural_heavy.json(), AnalyzeResponse)
+    assert natural_body.total_score == pytest.approx(0.37)
+    assert natural_body.total_score != cultural_body.total_score
+
+    # Missing non-catalog factors re-scale available weights; all-missing returns null score.
+    with_missing = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "natural_attractions", "weight": 0.4},
+                {"name": "weather", "weight": 0.4},
+                {"name": "safety_news", "weight": 0.2},
+            ],
+        },
+    )
+    assert with_missing.status_code == 200
+    missing_body = assert_matches_schema(with_missing.json(), AnalyzeResponse)
+    by_name = {f.name: f for f in missing_body.factors}
+    assert by_name["weather"].status == "unavailable"
+    assert by_name["weather"].normalized_score is None
+    assert by_name["weather"].source is None
+    assert by_name["safety_news"].status == "unavailable"
+    assert missing_body.total_score == by_name["natural_attractions"].normalized_score
+
+    all_missing = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": ipoh_trip["id"],
+            "factors": [
+                {"name": "weather", "weight": 0.6},
+                {"name": "safety_news", "weight": 0.4},
+            ],
+        },
+    )
+    assert all_missing.status_code == 200
+    assert all_missing.json()["total_score"] is None
+
+    summary = client.get(f"/api/destination/{ipoh_trip['id']}/summary")
+    assert summary.status_code == 200
+    summary_body = assert_matches_schema(summary.json(), DestinationSummary)
+    assert summary_body.weather_summary is None
+    assert summary_body.weather_summary_status == "unavailable"
+
+
+def test_alternatives_use_real_catalog_scores_with_identical_weights(
+    client: TestClient, make_trip
+) -> None:
+    """K10 / AT04: Penang (1.0) has no fake higher alternative; lower-scoring places get strictly higher ones."""
+    penang_trip = make_trip(destination="Penang", interests=["culture", "nature"], request_text=None)
+    penang_alt = assert_matches_schema(
+        client.post("/api/destination/alternatives", json={"trip_id": penang_trip["id"]}).json(),
+        AlternativesResponse,
+    )
+    assert penang_alt.original_score == 1.0
+    assert penang_alt.better_alternatives == []
+    assert penang_alt.message == NO_BETTER_ALTERNATIVE_MESSAGE
+
+    cameron_trip = make_trip(
+        destination="Cameron Highlands",
+        interests=["culture", "nature"],
+        request_text=None,
+    )
+    cameron_alt = assert_matches_schema(
+        client.post("/api/destination/alternatives", json={"trip_id": cameron_trip["id"]}).json(),
+        AlternativesResponse,
+    )
+    assert cameron_alt.original_score == pytest.approx(0.3)
+    assert len(cameron_alt.better_alternatives) >= 2
+    scores = [item.total_score for item in cameron_alt.better_alternatives]
+    assert scores == sorted(scores, reverse=True)
+    assert all(score > cameron_alt.original_score for score in scores)
+    assert "Cameron Highlands" not in {item.destination for item in cameron_alt.better_alternatives}
+
+
+def test_analyze_attaches_live_weather_and_unverified_news_provenance_when_configured(
+    client: TestClient, make_trip, monkeypatch
+) -> None:
+    """K10 / AT04: configured integrations supply real source/timestamps and mark GDELT news unverified."""
+    from datetime import date, datetime, timezone
+    from types import SimpleNamespace
+    from app.integrations.geocoding import GeocodingResult
+    from app.integrations.news import NewsArticle
+    from app.integrations.weather import DailyWeather
+
+    now = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(
+        service,
+        "resolve_setting",
+        lambda _session, name: SimpleNamespace(
+            provider="open-meteo" if name in {"weather", "geocoding"} else "gdelt"
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_geocoding_provider",
+        lambda _session: SimpleNamespace(
+            geocode=lambda _q: GeocodingResult(
+                name="Penang",
+                country="Malaysia",
+                lat=5.4141,
+                lng=100.3288,
+                source="Open-Meteo",
+                retrieved_at=now,
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_weather_provider",
+        lambda _session: SimpleNamespace(
+            get_forecast=lambda _lat, _lng, _s, _e: [
+                DailyWeather(
+                    date=date(2026, 12, 20),
+                    condition="Light rain",
+                    temp_min_c=24.0,
+                    temp_max_c=30.0,
+                    precipitation_mm=6.0,
+                    warnings=[],
+                    weather_status="available",
+                    source="Open-Meteo",
+                    retrieved_at=now,
+                )
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        service,
+        "get_news_provider",
+        lambda _session: SimpleNamespace(
+            search=lambda _loc, _f, _t: [
+                NewsArticle(
+                    title="Traffic advisory near George Town ferry terminal",
+                    url="https://example.org/ferry",
+                    source="thestar.com.my",
+                    published_at=now,
+                )
+            ]
+        ),
+    )
+
+    trip_row = make_trip(destination="Penang", start_date="2026-12-20", end_date="2026-12-20")
+    response = client.post(
+        "/api/destination/analyze",
+        json={"trip_id": trip_row["id"], "factors": [{"name": "cultural_sites", "weight": 1.0}]},
+    )
+    assert response.status_code == 200
+    body = assert_matches_schema(response.json(), AnalyzeResponse)
+    assert body.weather_summary_status == "available"
+    assert body.weather_summary is not None
+    assert body.weather_summary.source == "Open-Meteo"
+    assert body.weather_summary.temperature_c == 27.0
+    assert body.weather_summary.retrieved_at == now
+    assert len(body.news) == 1
+    assert body.news[0].source == "thestar.com.my"
+    assert body.news[0].published_at == now
+    assert body.news[0].verified is False
+
+
+def test_analyze_skips_undated_official_advisories_and_preserves_dated_records(
+    client: TestClient, make_trip, monkeypatch
+) -> None:
+    """v5 recheck (§2.2): official advisories without published_at are skipped, never fabricated with now."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from app.integrations.base import ExternalServiceError
+    from app.integrations.geocoding import GeocodingResult
+    from app.integrations.news import NewsArticle
+
+    fixed_now = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
+    real_published_at = fixed_now - timedelta(days=2)
+    monkeypatch.setattr(service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(
+        service,
+        "get_geocoding_provider",
+        lambda _session: SimpleNamespace(
+            geocode=lambda _q: GeocodingResult(
+                name="Penang",
+                country="Malaysia",
+                lat=5.4141,
+                lng=100.3288,
+                source="Open-Meteo",
+                retrieved_at=fixed_now,
+            )
+        ),
+    )
+
+    trip_row = make_trip(destination="Penang", start_date="2026-12-20", end_date="2026-12-21")
+    payload = {"trip_id": trip_row["id"], "factors": [{"name": "cultural_sites", "weight": 1.0}]}
+
+    def set_news(provider_id: str, articles_or_exc):
+        monkeypatch.setattr(
+            service,
+            "resolve_setting",
+            lambda _session, name: SimpleNamespace(provider=provider_id if name == "news" else "mock"),
+        )
+
+        def _search(location, _from_date, _to_date):
+            if provider_id == "us-travel-advisories":
+                assert "Malaysia" in location
+            if isinstance(articles_or_exc, Exception):
+                raise articles_or_exc
+            return articles_or_exc
+
+        monkeypatch.setattr(service, "get_news_provider", lambda _session: SimpleNamespace(search=_search))
+
+    undated_official = NewsArticle(
+        title="Malaysia - Level 1: Exercise Normal Precautions",
+        url="https://travel.state.gov/malaysia",
+        source="U.S. Department of State Travel Advisories",
+        published_at=None,
+        advisory_level=1,
+    )
+    dated_official = NewsArticle(
+        title="Malaysia Travel Advisory Updated",
+        url="https://travel.state.gov/malaysia-dated",
+        source="U.S. Department of State Travel Advisories",
+        published_at=real_published_at,
+        advisory_level=1,
+    )
+
+    # 1. Official advisory missing published_at -> news == [], never fabricated with fixed_now
+    set_news("us-travel-advisories", [undated_official])
+    res_undated = client.post("/api/destination/analyze", json=payload)
+    assert res_undated.status_code == 200
+    body_undated = assert_matches_schema(res_undated.json(), AnalyzeResponse)
+    assert body_undated.news == []
+
+    # 2. Official advisory with valid published_at -> original timestamp/source/title kept, verified == True
+    set_news("us-travel-advisories", [dated_official])
+    res_dated = client.post("/api/destination/analyze", json=payload)
+    assert res_dated.status_code == 200
+    body_dated = assert_matches_schema(res_dated.json(), AnalyzeResponse)
+    assert len(body_dated.news) == 1
+    assert body_dated.news[0].title == "Malaysia Travel Advisory Updated"
+    assert body_dated.news[0].source == "U.S. Department of State Travel Advisories"
+    assert body_dated.news[0].published_at == real_published_at
+    assert body_dated.news[0].published_at != fixed_now
+    assert body_dated.news[0].verified is True
+
+    # 3. Mixed batch (undated + valid) -> only valid record kept, request succeeds
+    set_news("us-travel-advisories", [undated_official, dated_official])
+    res_mixed = client.post("/api/destination/analyze", json=payload)
+    assert res_mixed.status_code == 200
+    body_mixed = assert_matches_schema(res_mixed.json(), AnalyzeResponse)
+    assert [item.title for item in body_mixed.news] == ["Malaysia Travel Advisory Updated"]
+    assert body_mixed.news[0].published_at == real_published_at
+
+    # 4. GDELT dated vs undated -> dated kept with verified == False, undated skipped
+    set_news(
+        "gdelt",
+        [
+            NewsArticle(
+                title="Undated GDELT mention",
+                url="https://example.org/undated",
+                source="example.org",
+                published_at=None,
+            ),
+            NewsArticle(
+                title="Penang port ferry schedule notice",
+                url="https://example.org/dated",
+                source="thestar.com.my",
+                published_at=real_published_at,
+            ),
+        ],
+    )
+    res_gdelt = client.post("/api/destination/analyze", json=payload)
+    assert res_gdelt.status_code == 200
+    body_gdelt = assert_matches_schema(res_gdelt.json(), AnalyzeResponse)
+    assert len(body_gdelt.news) == 1
+    assert body_gdelt.news[0].title == "Penang port ferry schedule notice"
+    assert body_gdelt.news[0].published_at == real_published_at
+    assert body_gdelt.news[0].verified is False
+
+    # 5. Upstream ExternalServiceError or unconfigured provider -> empty news, analysis still succeeds, no stub
+    set_news("us-travel-advisories", ExternalServiceError("us-travel-advisories", "Advisory feed timeout"))
+    res_err = client.post("/api/destination/analyze", json=payload)
+    assert res_err.status_code == 200
+    body_err = assert_matches_schema(res_err.json(), AnalyzeResponse)
+    assert body_err.news == []
+    assert body_err.total_score == 1.0
+    assert body_err.weather_summary_status == "unavailable"
+    assert "Example data (stub)" not in res_err.text
+
+    set_news("mock", [dated_official])
+    res_unconfigured = client.post("/api/destination/analyze", json=payload)
+    assert res_unconfigured.status_code == 200
+    body_unconfigured = assert_matches_schema(res_unconfigured.json(), AnalyzeResponse)
+    assert body_unconfigured.news == []
+    assert body_unconfigured.total_score == 1.0
