@@ -165,12 +165,31 @@
 }
 
 .signIn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  min-height: var(--md-sys-touch-target);
-  padding-inline: var(--space-4);
+  justify-content: center;
+  min-height: var(--md-sys-button-height);
+  padding-inline: var(--space-5);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.signIn::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--md-sys-button-height) - var(--md-sys-touch-target)) / 2) 0;
+}
+
+.signIn:hover {
+  text-decoration: none;
+  opacity: 0.92;
 }

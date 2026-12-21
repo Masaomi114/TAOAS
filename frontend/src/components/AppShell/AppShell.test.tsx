@@ -32,6 +32,7 @@ function renderShell(user: UserRead | null = USER, path = '/trips') {
               <Route path="/trips" element={<p>Page content</p>} />
               <Route path="/trips/:tripId/budget" element={<p>Trip budget</p>} />
               <Route path="/destination" element={<WidePage />} />
+              <Route path="/moments" element={<p>Public moments</p>} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -97,6 +98,14 @@ describe('AppShell', () => {
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
+  })
+
+  it('encodes the current route and query string in the guest Sign in link', () => {
+    renderShell(null, '/moments?page=2&post=9')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fmoments%3Fpage%3D2%26post%3D9',
+    )
   })
 
   it('signs out and reloads on the sign-in page', async () => {

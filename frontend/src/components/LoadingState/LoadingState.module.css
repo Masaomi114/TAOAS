@@ -3,16 +3,17 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  padding: var(--space-12) var(--space-4);
-  color: var(--color-secondary-label);
-  font-size: var(--text-callout-size);
-  line-height: var(--text-callout-line);
+  padding: var(--space-10) var(--space-4);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
 }
 
 .skeletonGroup {
   overflow: hidden;
-  border-radius: var(--radius-row);
-  background-color: var(--color-secondary-grouped-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
 }
 
 .skeletonRow {
@@ -29,20 +30,20 @@
   top: 0;
   left: var(--space-4);
   right: 0;
-  height: var(--hairline);
-  background-color: var(--color-separator);
+  height: 1px;
+  background-color: var(--md-sys-color-outline-variant);
 }
 
 .lineLong,
 .lineShort {
   display: block;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   background: linear-gradient(
     90deg,
-    var(--color-skeleton) 0%,
-    var(--color-skeleton-highlight) 50%,
-    var(--color-skeleton) 100%
+    var(--md-sys-color-surface-container-high) 0%,
+    var(--md-sys-color-surface-container) 50%,
+    var(--md-sys-color-surface-container-high) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -70,6 +71,6 @@
   .lineLong,
   .lineShort {
     animation: none;
-    background: var(--color-skeleton);
+    background: var(--md-sys-color-surface-container-high);
   }
 }

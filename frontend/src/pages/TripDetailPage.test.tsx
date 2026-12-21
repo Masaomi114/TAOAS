@@ -201,6 +201,13 @@ describe('TripDetailPage', () => {
       'href',
       '/trips/7/itinerary',
     )
+    await userEvent.click(screen.getByRole('link', { name: 'Continue to Itinerary' }))
+    expect(await screen.findByText('Itinerary of trip 7')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue to Overview & journal' })).toHaveAttribute(
+      'href',
+      '/trips/7/journal',
+    )
+    expect(screen.getByRole('link', { name: 'Journal' })).toHaveAttribute('title', 'Trip overview & journal')
     await userEvent.click(screen.getByRole('link', { name: 'Journal' }))
     expect(await screen.findByText('Journal of trip 7')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^Continue to/ })).not.toBeInTheDocument()
