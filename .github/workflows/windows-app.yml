@@ -127,10 +127,12 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: ${{ steps.zip.outputs.name }}
           path: ${{ steps.zip.outputs.path }}
           if-no-files-found: error
+          retention-days: 3
 
   attach-to-release:
     name: Attach the zip to the release
