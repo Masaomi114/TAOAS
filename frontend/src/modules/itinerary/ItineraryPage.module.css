@@ -107,13 +107,13 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(var(--md-sys-layout-side-pane-min-width), var(--md-sys-layout-side-pane-width));
+  grid-template-columns: minmax(0, 1fr) minmax(280px, min(40%, var(--md-sys-layout-side-pane-width)));
   gap: var(--md-sys-layout-pane-gap);
   align-items: start;
   min-width: 0;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 859px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
