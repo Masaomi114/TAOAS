@@ -48,7 +48,6 @@ export function TripDestinationPage() {
   const sliderId = useId()
   // Read once: the hand-over from the create form is cleared right away.
   const [justCreated] = useState(() => wasTripJustCreated(location.state))
-  const [showAssistant, setShowAssistant] = useState(false)
   const [culture, setCulture] = useState(50)
   const [analysis, setAnalysis] = useState<Analysis>({ state: 'idle' })
 
@@ -62,14 +61,14 @@ export function TripDestinationPage() {
   const catalogueEntry = catalogueName ? findDestination(catalogueName) : undefined
   const dayCount = countTripDays(trip.start_date, trip.end_date)
   const savedChat = newChatValue(1)
-  savedChat.mode = 'form'
+  savedChat.mode = 'planning'
   savedChat.context = {
     ...savedChat.context,
-    originCity: trip.origin,
+    originCountry: trip.origin,
     destination: catalogueName ?? trip.destination,
     start: trip.start_date,
     duration: String(dayCount),
-    preferences: [...trip.interests, trip.request_text].filter(Boolean).join(', '),
+    preferences: [...trip.interests, trip.request_text].map((value) => value?.trim()).filter(Boolean).join(', '),
   }
   const isOutdated = analysis.state === 'done' && analysis.culture !== culture
 
@@ -142,17 +141,11 @@ export function TripDestinationPage() {
       {catalogueName && (
         <section className={styles.card} aria-labelledby={`${sliderId}-goals`}>
           <h2 id={`${sliderId}-goals`} className="md-title-medium">Destination analysis</h2>
-          {!showAssistant ? (
-            <Button variant="filled" icon={MessageCircle} onClick={() => setShowAssistant(true)}>
-              Check trip goals
-            </Button>
-          ) : (
-            <TripDraftProvider key={trip.id}>
-              <ChatSessionProvider initialChat={savedChat}>
-                <DestinationChat embedded />
-              </ChatSessionProvider>
-            </TripDraftProvider>
-          )}
+          <TripDraftProvider key={JSON.stringify([trip.id, savedChat.context])}>
+            <ChatSessionProvider initialChat={savedChat}>
+              <DestinationChat embedded />
+            </ChatSessionProvider>
+          </TripDraftProvider>
         </section>
       )}
 

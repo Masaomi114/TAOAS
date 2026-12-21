@@ -174,10 +174,6 @@
   gap: var(--space-3);
 }
 
-.defaultedOrigin :global(input) {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 .factorGroups {
   display: grid;
   gap: var(--space-4);
@@ -409,6 +405,28 @@
   gap: var(--space-2);
   margin: 0;
   padding-left: var(--space-5);
+}
+
+.scoreList.ranking {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.ranking > li {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.ranking strong {
+  display: block;
+}
+
+.ranking .scoreHeading {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--md-sys-color-primary);
 }
 
 .scoreList > li {

@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/destination/consult/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare
+         * @description Compare destinations only when requested, without writing to the trip.
+         */
+        post: operations["compare_api_destination_consult_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/destination/consult/alternatives": {
         parameters: {
             query?: never;
@@ -2350,6 +2370,34 @@ export interface components {
             message: string;
         };
         /**
+         * DestinationComparison
+         * @description A fixed-date comparison against the original consultation.
+         */
+        DestinationComparison: {
+            /** Original Score */
+            original_score: number | null;
+            /**
+             * Original Score Status
+             * @enum {string}
+             */
+            original_score_status: "available" | "unavailable";
+            /** Ranked */
+            ranked: components["schemas"]["RankedDestination"][];
+            /** Compared Count */
+            compared_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Is Estimate */
+            is_estimate: boolean;
+        };
+        /**
          * DestinationConsultMessage
          * @description One user or assistant message kept in the current browser session.
          */
@@ -3540,6 +3588,20 @@ export interface components {
             implemented: boolean;
         };
         /**
+         * RankedDestination
+         * @description A strictly better alternative and the evidence behind the difference.
+         */
+        RankedDestination: {
+            /** Destination */
+            destination: string;
+            /** Score */
+            score: number;
+            /** Goals */
+            goals: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factors */
+            factors: components["schemas"]["DestinationFactorEvaluation"][];
+        };
+        /**
          * RegisterRequest
          * @description Email and the password the new user chooses on the sign-up page.
          */
@@ -4647,6 +4709,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DestinationScoreRecalculationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_destination_consult_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationAlternativePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationComparison"];
                 };
             };
             /** @description Validation Error */

@@ -379,6 +379,52 @@ class DestinationAlternativePlanRequest(BaseModel):
         return self
 
 
+class ComparisonGoal(BaseModel):
+    """Only component scores and evidence may vary between destinations."""
+
+    model_config = ConfigDict(extra="forbid")
+    natural: float = Field(ge=0, le=100)
+    cultural: float = Field(ge=0, le=100)
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+class CandidateEvaluation(BaseModel):
+    """Untrusted model output keyed by original goal and factor names."""
+
+    model_config = ConfigDict(extra="forbid")
+    goals: dict[str, ComparisonGoal]
+    factors: list[DestinationFactorEvaluation]
+
+
+class ComparisonOutput(BaseModel):
+    """A null candidate means the model could not evaluate it reliably."""
+
+    model_config = ConfigDict(extra="forbid")
+    candidates: dict[str, CandidateEvaluation | None]
+
+
+class RankedDestination(BaseModel):
+    """A strictly better alternative and the evidence behind the difference."""
+
+    destination: str
+    score: float = Field(ge=0, le=100)
+    goals: list[DestinationGoalAnalysis]
+    factors: list[DestinationFactorEvaluation]
+
+
+class DestinationComparison(BaseModel):
+    """A fixed-date comparison against the original consultation."""
+
+    original_score: float | None
+    original_score_status: DataStatus
+    ranked: list[RankedDestination]
+    compared_count: int
+    skipped_count: int
+    source: str
+    retrieved_at: datetime
+    is_estimate: bool
+
+
 class DestinationAlternativeGoalScore(BaseModel):
     """A goal's original and proposed score, calculated by the backend."""
 
