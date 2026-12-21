@@ -17,7 +17,10 @@ function readPhoto(file: File): Promise<string> {
 }
 
 export function PhotoPicker({
-  photos, onChange, disabled, onBusy,
+  photos,
+  onChange,
+  disabled,
+  onBusy,
 }: {
   photos: string[]
   onChange: (photos: string[]) => void
@@ -61,40 +64,67 @@ export function PhotoPicker({
   return (
     <div className={styles.form}>
       <div className={styles.actions}>
-        <Button icon={ImagePlus} disabled={disabled || photos.length >= MAX_PHOTOS} onClick={() => input.current?.click()}>
+        <Button
+          variant="outlined"
+          icon={ImagePlus}
+          disabled={disabled || photos.length >= MAX_PHOTOS}
+          onClick={() => input.current?.click()}
+        >
           Add photos
         </Button>
-        <span className="text-footnote text-secondary">{photos.length} / {MAX_PHOTOS}</span>
-        <input ref={input} hidden type="file" multiple accept={TYPES.join(',')} aria-label="Choose photos" onChange={selectPhotos} disabled={disabled} />
+        <span className={styles.statusNotice}>
+          {photos.length} / {MAX_PHOTOS}
+        </span>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          multiple
+          accept={TYPES.join(',')}
+          aria-label="Choose photos"
+          onChange={selectPhotos}
+          disabled={disabled}
+        />
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={styles.errorAlert}>{error}</p>}
       {photos.length > 0 && (
         <ul className={photos.length === 1 ? styles.singlePhoto : styles.photoGrid} aria-label="Photo previews">
           {photos.map((photo, index) => (
             <li key={index} className={styles.photoDraft}>
               <figure className={styles.photoPreview}>
-                <img className={photos.length === 1 ? styles.photoLarge : styles.photoThumb} src={photo} alt={`Preview ${index + 1}`} />
+                <img
+                  className={photos.length === 1 ? styles.photoLarge : styles.photoThumb}
+                  src={photo}
+                  alt={`Preview ${index + 1}`}
+                />
                 {index === 0 && <figcaption className={styles.coverLabel}>Cover</figcaption>}
               </figure>
               <div className={styles.photoControls}>
                 {photos.length > 1 && (
                   <>
                     <button
-                      type="button" className={styles.photoOrderButton} aria-label={`Move photo ${index + 1} left`}
-                      disabled={disabled || index === 0} onClick={() => movePhoto(index, -1)}
+                      type="button"
+                      className={styles.photoOrderButton}
+                      aria-label={`Move photo ${index + 1} left`}
+                      disabled={disabled || index === 0}
+                      onClick={() => movePhoto(index, -1)}
                     >
                       <ArrowLeft size={16} aria-hidden="true" />
                     </button>
                     <button
-                      type="button" className={styles.photoOrderButton} aria-label={`Move photo ${index + 1} right`}
-                      disabled={disabled || index === photos.length - 1} onClick={() => movePhoto(index, 1)}
+                      type="button"
+                      className={styles.photoOrderButton}
+                      aria-label={`Move photo ${index + 1} right`}
+                      disabled={disabled || index === photos.length - 1}
+                      onClick={() => movePhoto(index, 1)}
                     >
                       <ArrowRight size={16} aria-hidden="true" />
                     </button>
                   </>
                 )}
                 <Button
-                  size="small" disabled={disabled}
+                  variant="text"
+                  disabled={disabled}
                   onClick={() => onChange(photos.filter((_, photoIndex) => photoIndex !== index))}
                   aria-label={`Remove photo ${index + 1}`}
                 >
@@ -121,13 +151,20 @@ export function PostPhotos({ photos }: { photos: string[] }) {
         {photos.map((photo, index) => (
           <li key={photo}>
             <button
-              type="button" className={styles.openPhoto} aria-label={`View photo ${index + 1}`}
+              type="button"
+              className={styles.openPhoto}
+              aria-label={`View photo ${index + 1}`}
               onClick={() => {
                 setSelected(index)
                 dialog.current?.showModal()
               }}
             >
-              <img className={photos.length === 1 ? styles.photoLarge : styles.photoThumb} src={photo} alt={`Travel photo ${index + 1}`} loading="lazy" />
+              <img
+                className={photos.length === 1 ? styles.photoLarge : styles.photoThumb}
+                src={photo}
+                alt={`Travel photo ${index + 1}`}
+                loading="lazy"
+              />
             </button>
           </li>
         ))}
@@ -152,12 +189,25 @@ export function PostPhotos({ photos }: { photos: string[] }) {
         <form method="dialog" className={styles.actions}>
           {selected !== undefined && photos.length > 1 && (
             <>
-              <Button icon={ArrowLeft} disabled={selected === 0} onClick={() => setSelected(selected - 1)}>Previous</Button>
-              <span aria-live="polite">{selected + 1} / {photos.length}</span>
-              <Button icon={ArrowRight} disabled={selected === photos.length - 1} onClick={() => setSelected(selected + 1)}>Next</Button>
+              <Button variant="tonal" icon={ArrowLeft} disabled={selected === 0} onClick={() => setSelected(selected - 1)}>
+                Previous
+              </Button>
+              <span aria-live="polite">
+                {selected + 1} / {photos.length}
+              </span>
+              <Button
+                variant="tonal"
+                icon={ArrowRight}
+                disabled={selected === photos.length - 1}
+                onClick={() => setSelected(selected + 1)}
+              >
+                Next
+              </Button>
             </>
           )}
-          <Button type="submit">Close</Button>
+          <Button variant="filled" type="submit">
+            Close
+          </Button>
         </form>
       </dialog>
     </>

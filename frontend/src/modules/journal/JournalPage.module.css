@@ -1,9 +1,12 @@
+/* Desktop MD3 3-column trip overview, stop-linked journal, and #42 community/album styles. */
+
 .page,
 .form,
 .post {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .page {
@@ -28,6 +31,548 @@
   overflow-wrap: anywhere;
 }
 
+.tripShareBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* ---------- TripOverviewPanel (3-column daily overview + bottom budget bar) ---------- */
+
+.overviewSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.overviewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.overviewTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  text-transform: uppercase;
+}
+
+.overviewMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.overviewHeaderActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pagerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.pagerLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dayPill {
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.dayPillActive {
+  border-color: var(--md-sys-color-primary);
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* 3 columns side-by-side at 1366px desktop; adapts cleanly to 1-2 days or 125% zoom. */
+.dayGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.dayGridSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dayGridDouble {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 959px) {
+  .dayGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .dayGrid,
+  .dayGridDouble {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dayColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dayColumnHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dayColumnTitle {
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+}
+
+.dayColumnDate {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.stopList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stopCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.stopCardHighlighted {
+  border-color: var(--md-sys-color-primary);
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+}
+
+.stopTopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.stopTime {
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.stopName {
+  font-size: var(--md-sys-typescale-title-small-size);
+  line-height: var(--md-sys-typescale-title-small-line);
+  font-weight: var(--md-sys-typescale-title-small-weight);
+  overflow-wrap: anywhere;
+}
+
+.stopRoute,
+.stopReminder,
+.emptyDayNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.stopActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+.stateCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.stateCardWarning {
+  background-color: var(--md-sys-color-caution-container);
+  color: var(--md-sys-color-on-caution-container);
+  border-color: var(--md-sys-color-caution);
+}
+
+/* ---------- Bottom 3-Metric Budget Bar ---------- */
+
+.budgetBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.budgetBarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.budgetMetricsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (max-width: 859px) {
+  .budgetMetricsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.budgetMetricCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.metricValue {
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+}
+
+.metricSubtext {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.metricOk {
+  color: var(--md-sys-color-success);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.metricOver {
+  color: var(--md-sys-color-error);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+/* ---------- On-Demand Write & Posts Workspace ---------- */
+
+.workspaceHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.writeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, var(--md-sys-layout-detail-pane-width));
+  gap: var(--md-sys-layout-pane-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .writeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.contextCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.contextNote {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.stopSelectField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stopSelectLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+.stopSelect {
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
+
+.mismatchBanner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-caution-container);
+  color: var(--md-sys-color-on-caution-container);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.errorAlert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--md-sys-shape-corner-small);
+  background-color: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.statusNotice {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+}
+
+.postHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.postLinkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.privateNotesBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px dashed var(--md-sys-color-outline-variant);
+}
+
+.privateNotesLabel {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+}
+
+/* ---------- #42 Audience & Trip Album Styles (MD3 Tokens) ---------- */
+
+.audience {
+  min-width: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  padding: var(--space-3);
+}
+
+.audience legend {
+  padding-inline: var(--space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.audience label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--md-sys-touch-target);
+  margin-inline-end: var(--space-3);
+  cursor: pointer;
+}
+
+.audience input {
+  accent-color: var(--md-sys-color-primary);
+}
+
+.albumList {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.albumDate {
+  color: var(--md-sys-color-primary);
+  margin-block: var(--space-3) var(--space-2);
+}
+
+.albumRow,
+.albumItem {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.albumRow {
+  cursor: pointer;
+  align-items: center;
+}
+
+.albumRow:has(:checked) {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.albumRow input {
+  accent-color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.albumRow img {
+  width: var(--md-sys-touch-target);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.albumRow span {
+  min-width: 0;
+}
+
+.albumRow span span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.albumItem {
+  flex-direction: column;
+}
+
+/* ---------- Photos, History & Share Preview ---------- */
+
 .photoGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -49,15 +594,15 @@
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--md-sys-shape-corner-small);
   background: transparent;
 }
 
 .photoThumb,
 .photoLarge {
   width: 100%;
-  border-radius: var(--radius-control);
-  background: var(--color-fill);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-highest);
 }
 
 .photoThumb {
@@ -74,15 +619,15 @@
   max-width: min(92vw, var(--content-max-width));
   max-height: 92vh;
   padding: var(--space-4);
-  border: var(--hairline) solid var(--color-separator);
-  border-radius: var(--radius-card);
-  background: var(--color-system-background);
-  color: var(--color-label);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
 }
 
 .photoDialog::backdrop {
-  background: var(--color-fill-pressed);
-  backdrop-filter: blur(6px);
+  background: var(--md-sys-color-scrim);
+  opacity: 0.55;
 }
 
 .photoDialog img {
@@ -93,32 +638,59 @@
 
 .shareActions {
   padding-top: var(--space-3);
-  border-top: var(--hairline) solid var(--color-separator);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .shareActions > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
   width: fit-content;
-  padding-block: var(--space-2);
-  color: var(--color-accent-text);
+  padding-inline: var(--space-2);
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   cursor: pointer;
+}
+
+.snapshotPreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.snapshotTitle {
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.snapshotScope {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
 }
 
 .photoDownload {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
   padding-inline: var(--space-2);
+  color: var(--md-sys-color-primary);
 }
 
-
-
 .deletePost {
-  color: var(--color-danger-text);
+  color: var(--md-sys-color-error);
 }
 
 .privateNotes textarea {
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
 }
 
 .photoPreview {
@@ -131,11 +703,12 @@
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
-  border-radius: var(--radius-card);
-  background: var(--color-system-background);
-  color: var(--color-label);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-footnote-size);
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: var(--md-sys-typescale-label-small-line);
 }
 
 .photoControls {
@@ -147,82 +720,40 @@
 .photoOrderButton {
   display: grid;
   place-items: center;
-  min-width: var(--hit-target);
-  min-height: var(--hit-target);
+  min-width: var(--md-sys-touch-target);
+  min-height: var(--md-sys-touch-target);
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-accent-text);
+  color: var(--md-sys-color-primary);
   cursor: pointer;
 }
 
 .photoOrderButton:disabled {
-  color: var(--color-secondary-label);
-  opacity: 0.45;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: var(--md-sys-state-disabled-content-opacity);
   cursor: default;
 }
 
-.audience {
-  min-width: 0;
-  border: var(--hairline) solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-medium);
-  padding: var(--space-3);
-}
-
-.audience label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--md-sys-touch-target);
-  margin-inline-end: var(--space-3);
-  cursor: pointer;
-}
-
-.audience input {
-  accent-color: var(--md-sys-color-primary);
-}
-
-.albumList {
-  max-height: 52vh;
-  overflow-y: auto;
-  padding-right: var(--space-2);
-}
-.albumDate {
-  color: var(--md-sys-color-primary);
-  margin-block: var(--space-3) var(--space-2);
-}
-.albumRow, .albumItem {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
-  margin-bottom: var(--space-2);
-  overflow-wrap: anywhere;
-}
-.albumRow { cursor: pointer; align-items: center; }
-.albumRow:has(:checked) { background: var(--md-sys-color-surface-container-high); }
-.albumRow input { accent-color: var(--md-sys-color-primary); flex-shrink: 0; }
-.albumRow img {
-  width: var(--md-sys-touch-target);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--md-sys-shape-corner-small);
-}
-.albumRow span { min-width: 0; }
-.albumRow span span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.albumItem { flex-direction: column; }
-
 .history {
   min-width: 0;
+  max-height: 280px;
+  overflow-y: auto;
   padding: var(--space-3);
   background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .history summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
   cursor: pointer;
-  font-weight: bold;
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
 }
 
 .history[open] summary {
@@ -230,9 +761,12 @@
 }
 
 .version {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   margin-top: var(--space-3);
   padding-top: var(--space-2);
-  border-top: var(--hairline) solid var(--md-sys-color-outline-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .version .actions {

@@ -7,7 +7,13 @@ import styles from './JournalPage.module.css'
 
 type PostShareLink = Schemas['PostShareLink']
 
-export function JournalShareLink({ postId, onShareStatusChange }: { postId: number; onShareStatusChange?: (active: boolean) => void }) {
+export function JournalShareLink({
+  postId,
+  onShareStatusChange,
+}: {
+  postId: number
+  onShareStatusChange?: (active: boolean) => void
+}) {
   const path = `/api/journal/entries/${postId}/share-link` as const
   const { data, error, isLoading, reload } = useApi(path, () => apiGet<PostShareLink>(path))
   const [busy, setBusy] = useState(false)
@@ -41,27 +47,50 @@ export function JournalShareLink({ postId, onShareStatusChange }: { postId: numb
   }
 
   if (isLoading) return <p role="status">Loading share link…</p>
-  if (error) return <p role="alert">{error.message} <Button size="small" onClick={reload}>Retry</Button></p>
+  if (error) {
+    return (
+      <p role="alert" className={styles.errorAlert}>
+        {error.message}{' '}
+        <Button variant="text" onClick={reload}>
+          Retry
+        </Button>
+      </p>
+    )
+  }
 
   const url = data?.url ? new URL(data.url, window.location.origin).href : ''
 
   return (
     <div className={styles.form}>
-      {message && <p role="status" className="text-footnote">{message}</p>}
-      {actionError && <p role="alert">{actionError}</p>}
+      {message && <p role="status" className={styles.statusNotice}>{message}</p>}
+      {actionError && <p role="alert" className={styles.errorAlert}>{actionError}</p>}
       {url ? (
         <>
-          <TextField label="Share link" readOnly value={url} onChange={() => undefined} onFocus={(event) => event.currentTarget.select()} />
+          <TextField
+            label="Share link"
+            readOnly
+            value={url}
+            onChange={() => undefined}
+            onFocus={(event) => event.currentTarget.select()}
+          />
           <div className={styles.actions}>
-            <Button icon={Copy} size="small" disabled={busy} onClick={() => copyLink(url)}>Copy share link</Button>
-            <a href={url} target="_blank" rel="noopener noreferrer">Open shared post</a>
-            <Button size="small" loading={busy} onClick={() => changeShare(false)}>Revoke link</Button>
+            <Button variant="tonal" icon={Copy} disabled={busy} onClick={() => copyLink(url)}>
+              Copy share link
+            </Button>
+            <a className={styles.photoDownload} href={url} target="_blank" rel="noopener noreferrer">
+              Open shared post
+            </a>
+            <Button variant="outlined" loading={busy} onClick={() => changeShare(false)}>
+              Revoke link
+            </Button>
           </div>
         </>
       ) : (
         <div className={styles.actions}>
-          <Button icon={Link2} size="small" loading={busy} onClick={() => changeShare(true)}>Create share link</Button>
-          <p className="text-footnote text-secondary">Anyone with the link can view this post.</p>
+          <Button variant="tonal" icon={Link2} loading={busy} onClick={() => changeShare(true)}>
+            Create share link
+          </Button>
+          <p className={styles.statusNotice}>Anyone with the link can view this post snapshot until you revoke it.</p>
         </div>
       )}
     </div>
