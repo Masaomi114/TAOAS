@@ -120,19 +120,18 @@ describe('useSavedTripBudget (F10)', () => {
       trip_id: 7,
       currency: 'MYR',
       budget: 1500,
-      transport: { amount: 99, is_estimate: true, source: 'old', retrieved_at: '2026-12-15T00:00:00Z', details: 'old' },
+      transport: { amount: 99, is_estimate: true, source: 'old', details: 'old' },
       accommodation: {
         nights: 2,
-        price_per_night: 99,
         amount: 198,
         is_estimate: true,
         source: 'old',
-        retrieved_at: '2026-12-15T00:00:00Z',
+        location: null,
+        location_status: 'unavailable',
       },
       total: 297,
       difference: 1203,
       over_budget: false,
-      is_estimate: true,
       estimated_at: '2026-12-15T00:00:00Z',
     }
     const summary: BudgetSummary = {

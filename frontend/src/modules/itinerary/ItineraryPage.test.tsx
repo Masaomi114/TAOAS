@@ -25,6 +25,7 @@ const savedEstimate: BudgetEstimateSnapshot = {
   estimate_id: 3,
   trip_id: 7,
   currency: 'MYR',
+  budget: 1500,
   input_snapshot: {
     trip: {
       id: 7,
@@ -35,10 +36,14 @@ const savedEstimate: BudgetEstimateSnapshot = {
       travellers: 2,
       budget: 1500,
       currency: 'MYR',
+      interests: ['heritage', 'local markets'],
+      request_text: null,
+      timezone: 'Asia/Kuala_Lumpur',
+      updated_at: '2026-10-30T07:00:00Z',
     },
     transport_mode: 'train',
-    transport_fare: 240,
-    nightly_rate: 360,
+    transport_price: 240,
+    accommodation_price_per_night: 360,
     rooms: 1,
   },
   transport: {
@@ -47,13 +52,17 @@ const savedEstimate: BudgetEstimateSnapshot = {
     source: 'User input',
     is_estimate: true,
     retrieved_at: '2026-10-30T07:30:00Z',
+    details: 'Train',
   },
   accommodation: {
     amount: 360,
     amount_status: 'available',
     nights: 1,
     rooms: 1,
-    nightly_rate: 360,
+    price_per_night: 360,
+    price_per_night_status: 'available',
+    location: null,
+    location_status: 'unavailable',
     source: 'User input',
     is_estimate: true,
     retrieved_at: '2026-10-30T07:30:00Z',
@@ -61,9 +70,12 @@ const savedEstimate: BudgetEstimateSnapshot = {
   total: 600,
   total_status: 'available',
   difference: 900,
+  difference_status: 'available',
   over_budget: false,
+  over_budget_status: 'available',
   is_estimate: true,
   estimated_at: '2026-10-30T07:30:00Z',
+  calculation_version: 'v1',
 }
 
 const itinerary: Itinerary = makeItinerary({
