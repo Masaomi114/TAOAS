@@ -1,31 +1,50 @@
 .welcome {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-3);
 }
 
 .hero {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  min-height: 148px;
   overflow: hidden;
   border-radius: var(--md-sys-shape-corner-extra-large);
-  background-color: var(--md-sys-color-surface-container);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
-/* The illustration sits under the greeting, never behind the text. */
-.art {
-  display: block;
+:global(:root[data-theme="dark"]) .hero {
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root[data-theme="system"]) .hero {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
+/* Wide Penang banner artwork sits on the right negative-space canvas (TAOAS-1366). */
+.hero .art {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 168px;
+  height: 100%;
   object-fit: cover;
-  object-position: center 70%;
+  object-position: right center;
 }
 
 .greeting {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-6) var(--space-4);
+  gap: var(--space-1);
+  max-width: 52%;
+  padding: var(--space-4) var(--space-6);
 }
 
 .greeting h2 {
@@ -42,11 +61,14 @@
 
 .lead {
   margin: 0;
-  color: var(--md-sys-color-on-surface-variant);
+  color: inherit;
+  opacity: 0.88;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
 }
 
 .sectionTitle {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--md-sys-color-on-surface-variant);
   font-size: var(--md-sys-typescale-title-small-size);
   line-height: var(--md-sys-typescale-title-small-line);
@@ -57,24 +79,33 @@
 .trips {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .starter {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: var(--md-sys-touch-target);
-  padding: var(--space-2) var(--space-4);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
   background-color: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
   text-align: left;
+}
+
+.starter::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 
 .starter:hover {
@@ -91,7 +122,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 56px;
+  min-height: var(--md-sys-touch-target);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--md-sys-shape-corner-medium);
   background-color: var(--md-sys-color-surface-container-low);
@@ -111,6 +142,8 @@
 
 .tripDates {
   color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
 }
 
 .tripsError {
@@ -123,13 +156,34 @@
   background-color: var(--md-sys-color-surface-container-high);
 }
 
-/* Short windows (design desk p. 10): drop the poster, keep the input in view. */
-@media (max-height: 700px) {
-  .art {
+@media (max-width: 640px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .greeting {
+    max-width: 100%;
+  }
+
+  .hero .art {
+    position: static;
+    height: 132px;
+  }
+}
+
+/* Very short windows (< 580 px inner height, e.g. 1280x600 or 1366x768 @ 125 %):
+ * drop the illustration so the composer and starters remain immediately visible. */
+@media (max-height: 580px) {
+  .hero {
+    min-height: 0;
+  }
+
+  .hero .art {
     display: none;
   }
 
   .greeting {
-    padding-bottom: var(--space-6);
+    max-width: 100%;
   }
 }

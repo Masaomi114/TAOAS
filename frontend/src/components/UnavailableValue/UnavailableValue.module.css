@@ -1,19 +1,19 @@
 /*
  * Neutral on purpose: never red or green (AGENTS.md rule 5).
- * The dashed icon uses tertiaryLabel; the word itself uses secondaryLabel,
- * because tertiaryLabel is too faint for text to pass WCAG AA.
+ * The dashed icon uses outline; the word itself uses on-surface-variant
+ * to pass WCAG AA 4.5:1 contrast in both light and dark themes.
  */
 .unavailable {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--color-secondary-label);
+  gap: var(--space-1);
+  color: var(--md-sys-color-on-surface-variant);
   font-style: normal;
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
   white-space: nowrap;
 }
 
 .icon {
   flex: none;
-  color: var(--color-tertiary-label);
+  color: var(--md-sys-color-outline);
 }

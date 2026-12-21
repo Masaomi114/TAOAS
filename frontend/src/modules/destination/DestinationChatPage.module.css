@@ -4,7 +4,7 @@
   grid-template-rows: minmax(0, 1fr);
   /* Fill the window under the top bar; the chat scrolls inside, so the
      message box stays in view (design desk p. 10). */
-  height: max(440px, calc(100dvh - 120px));
+  height: max(440px, calc(100dvh - 96px));
   overflow: hidden;
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-large);
@@ -57,7 +57,7 @@
 .activeHistory {
   display: block;
   width: 100%;
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--md-sys-shape-corner-medium);
@@ -75,7 +75,7 @@
 
 .renameButton,
 .rename button {
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
   border: 0;
   background: transparent;
   color: var(--md-sys-color-primary);
@@ -106,20 +106,20 @@
 }
 
 .header {
-  min-height: 64px;
-  padding: var(--space-4) var(--space-5);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .conversation {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-5);
+  padding: var(--space-4) var(--space-5);
 }
 
 .welcome {
   width: min(100%, 760px);
-  margin: var(--space-8) auto;
+  margin: var(--space-2) auto;
 }
 
 .modes {
@@ -135,7 +135,7 @@
 
 .mode,
 .selected {
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--md-sys-shape-corner-small);
@@ -222,7 +222,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--hit-target);
+  min-height: var(--md-sys-touch-target);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
@@ -274,8 +274,8 @@
 .footer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
@@ -283,6 +283,10 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
+}
+
+.composer textarea {
+  min-height: 52px;
 }
 
 .composer > :first-child {
@@ -462,7 +466,7 @@
 }
 
 :is(.embedded, .workspace) :where(button, input, textarea, summary):focus-visible {
-  outline: 3px solid var(--md-sys-color-primary);
+  outline: var(--md-sys-state-focus-ring-width) solid var(--md-sys-color-secondary);
   outline-offset: 2px;
 }
 
@@ -473,24 +477,77 @@
   overflow-y: auto;
 }
 
-/* Below wide desktop the chat history becomes a strip above the chat. */
-@media (max-width: 1439px) {
+/* Below 1600 px (including 1366x768 & 1080p @ 125 % DPI), keep the right
+ * manual-planning pane full height and compact the chat history into a slim
+ * single-line toolbar over the conversation column. */
+@media (max-width: 1599px) {
   .workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 368px);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
   .sidebar {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 1;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
     border-right: 0;
     border-bottom: 1px solid var(--md-sys-color-outline-variant);
   }
 
+  .sidebarHeader {
+    flex: none;
+  }
+
+  .panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .draftColumn {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .header {
+    min-height: 0;
+    padding: var(--space-2) var(--space-4) 0;
+    border-bottom: 0;
+  }
+
+  .conversation {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .welcome {
+    margin: 0 auto;
+  }
+
+  .footer {
+    padding: var(--space-2) var(--space-4) var(--space-3);
+  }
+
   .history {
     flex-direction: row;
+    flex: 1;
+    min-width: 0;
     overflow-x: auto;
+  }
+
+  .history > li {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: var(--space-1);
+  }
+
+  .historyButton,
+  .activeHistory {
+    width: auto;
+    white-space: nowrap;
   }
 }
 
@@ -499,6 +556,13 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     height: auto;
+  }
+
+  .sidebar,
+  .panel,
+  .draftColumn {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .draftColumn {
@@ -556,8 +620,14 @@
   }
 }
 
-@media (max-height: 700px) {
+@media (max-height: 580px) {
+  .workspace {
+    height: auto;
+    min-height: 440px;
+    overflow: visible;
+  }
+
   .welcome {
-    margin: var(--space-3) auto;
+    margin: 0 auto;
   }
 }

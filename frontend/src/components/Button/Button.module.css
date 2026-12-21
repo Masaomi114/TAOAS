@@ -1,22 +1,28 @@
+/*
+ * MD3 button primitives (filled, tonal, outlined, text) and legacy variant
+ * aliases (primary -> filled, secondary -> tonal, plain -> text).
+ * 40 px visual height, fully rounded pill, label-large 500 weight, 48 px
+ * touch target (::after), and content-colour state layer (::before).
+ */
+
 .button {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--hit-target);
-  padding: 0 var(--space-5);
+  min-height: var(--md-sys-button-height);
+  padding: 0 var(--space-6);
   border: 0;
-  border-radius: var(--radius-control);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-line);
-  font-weight: var(--font-weight-semibold);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-family: var(--md-sys-typescale-font);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   white-space: nowrap;
   text-decoration: none;
-  transition:
-    transform var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -24,109 +30,19 @@
   text-decoration: none;
 }
 
-/* Subtle press feedback. */
-.button:active:not(:disabled) {
-  transform: scale(var(--press-scale));
-}
-
-.button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-/* aria-busy buttons are disabled but should not look faded. */
-.button[aria-busy="true"] {
-  opacity: 0.8;
-}
-
-/* ---------- Variants ---------- */
-
-.primary {
-  background-color: var(--color-accent-fill);
-  color: var(--color-on-accent);
-}
-
-.primary:hover:not(:disabled) {
-  background-color: var(--color-accent-fill-pressed);
-}
-
-.secondary {
-  background-color: var(--color-accent-tint);
-  color: var(--color-accent-on-tint);
-}
-
-.secondary:hover:not(:disabled) {
-  background-color: var(--color-fill-pressed);
-}
-
-.plain {
-  background-color: transparent;
-  color: var(--color-accent-text);
-  padding: 0 var(--space-3);
-}
-
-.plain:hover:not(:disabled) {
-  background-color: var(--color-fill);
-}
-
-/* ---------- Sizes ---------- */
-
-/* Small looks 34 px tall but its hit area is still 44 px (see ::after). */
-.small {
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-callout-size);
-  line-height: var(--text-callout-line);
-  border-radius: var(--radius-pill);
-}
-
-.small::after {
-  content: "";
-  position: absolute;
-  inset: -5px 0;
-}
-
-.medium {
-  min-height: var(--hit-target);
-}
-
-.large {
-  min-height: 50px;
-  padding: 0 var(--space-6);
-  font-size: var(--text-headline-size);
-  border-radius: var(--radius-row);
-}
-
-.fullWidth {
-  width: 100%;
-}
-
-/* ---------- MD3 buttons (filled, tonal, outlined, text) ----------
- * 40 px tall, fully rounded, label-large text; the hit area is 48 px
- * (see ::after). Hover and press use a state layer (::before) in the
- * content colour instead of changing the background. */
-
-.md3 {
-  min-height: var(--md-sys-button-height);
-  padding: 0 var(--space-6);
-  border-radius: var(--md-sys-shape-corner-full);
-  font-size: var(--md-sys-typescale-label-large-size);
-  line-height: var(--md-sys-typescale-label-large-line);
-  letter-spacing: var(--md-sys-typescale-label-large-tracking);
-  font-weight: var(--md-sys-typescale-label-large-weight);
-  transition: none;
-}
-
-.md3::after {
+/* Expand clickable hit area to 48 px vertically without adding visual bulk. */
+.button::after {
   content: "";
   position: absolute;
   inset: calc((var(--md-sys-button-height) - var(--md-sys-touch-target)) / 2) 0;
 }
 
-.md3::before {
+/* State layer: content colour at MD3 hover / focus / pressed opacity. */
+.button::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   border-radius: inherit;
   background-color: currentColor;
   opacity: 0;
@@ -134,29 +50,33 @@
   pointer-events: none;
 }
 
-.md3:hover:not(:disabled)::before {
+.button:hover:not(:disabled)::before {
   opacity: var(--md-sys-state-hover-opacity);
 }
 
-.md3:focus-visible::before {
+.button:focus-visible::before {
   opacity: var(--md-sys-state-focus-opacity);
 }
 
-.md3:active:not(:disabled)::before {
+.button:active:not(:disabled)::before {
   opacity: var(--md-sys-state-pressed-opacity);
 }
 
 /* MD3 buttons do not shrink when pressed. */
-.md3:active:not(:disabled) {
+.button:active:not(:disabled) {
   transform: none;
 }
 
-.filled {
+/* ---------- Variants (MD3 + legacy aliases) ---------- */
+
+.filled,
+.primary {
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
 
-.tonal {
+.tonal,
+.secondary {
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
@@ -167,23 +87,74 @@
   box-shadow: inset 0 0 0 1px var(--md-sys-color-outline);
 }
 
-.text {
+.text,
+.plain {
   background-color: transparent;
   color: var(--md-sys-color-primary);
   padding: 0 var(--space-3);
 }
 
+/* ---------- Sizes ---------- */
+
+.small {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+}
+
+.small::after {
+  inset: calc((36px - var(--md-sys-touch-target)) / 2) 0;
+}
+
+.medium,
+.md3 {
+  min-height: var(--md-sys-button-height);
+}
+
+.large {
+  min-height: 44px;
+  padding: 0 var(--space-6);
+}
+
+.large::after {
+  inset: calc((44px - var(--md-sys-touch-target)) / 2) 0;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
 /* MD3 disabled: on-surface content at 38 %, container at 12 %. */
-.md3:disabled {
+.button:disabled {
+  cursor: default;
   opacity: 1;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
+  color: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+    transparent
+  );
+}
+
+/* aria-busy buttons stay legible while saving. */
+.button[aria-busy="true"] {
+  opacity: 0.85;
 }
 
 .filled:disabled,
-.tonal:disabled {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+.primary:disabled,
+.tonal:disabled,
+.secondary:disabled {
+  background-color: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+    transparent
+  );
 }
 
 .outlined:disabled {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+      transparent
+    );
 }

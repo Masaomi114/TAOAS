@@ -1,30 +1,30 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   flex: none;
-  min-height: 20px;
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.01em;
+  min-height: 22px;
+  padding: 2px var(--space-2);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
   white-space: nowrap;
   vertical-align: middle;
 }
 
 .neutral {
-  background-color: var(--color-fill);
-  color: var(--color-secondary-label);
+  background-color: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .accent {
-  background-color: var(--color-accent-tint);
-  color: var(--color-accent-on-tint);
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 .warning {
-  background-color: var(--color-warning-tint);
-  color: var(--color-warning-text);
+  background-color: var(--md-sys-color-caution-container);
+  color: var(--md-sys-color-on-caution-container);
 }

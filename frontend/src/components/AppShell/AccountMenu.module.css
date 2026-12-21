@@ -3,25 +3,27 @@
 }
 
 .trigger {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;
-  min-height: var(--hit-target);
-  padding: 0 var(--space-2) 0 6px;
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-3) 0 6px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
-  color: var(--color-label);
-  font-size: var(--text-callout-size);
-  font-weight: var(--font-weight-medium);
-  transition: background-color var(--duration-fast) var(--ease-out);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   -webkit-tap-highlight-color: transparent;
 }
 
 .trigger:hover,
 .trigger[aria-expanded="true"] {
-  background-color: var(--color-fill);
+  background-color: var(--md-sys-color-surface-container-high);
 }
 
 .avatar {
@@ -29,20 +31,22 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background-color: var(--color-fill);
-  color: var(--color-secondary-label);
-  font-size: var(--text-caption-size);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.02em;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
 }
 
 .avatarLarge {
   width: 44px;
   height: 44px;
-  font-size: var(--text-callout-size);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
 }
 
 .name {
@@ -53,10 +57,10 @@
 
 .chevron {
   flex: none;
-  color: var(--color-secondary-label);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
-/* A floating panel: the only place (with menus) that uses a shadow. */
+/* MD3 floating menu surface: surface-container-high + elevation level 2. */
 .panel {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -64,12 +68,14 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  width: min(300px, calc(100vw - 2 * var(--space-4)));
-  border-radius: var(--radius-card);
-  background-color: var(--color-tertiary-system-background);
-  box-shadow: var(--shadow-floating);
+  width: min(308px, calc(100vw - 2 * var(--space-4)));
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-level2);
   overflow: hidden;
-  animation: appear var(--duration-normal) var(--ease-out);
+  animation: appear var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   transform-origin: top right;
 }
 
@@ -92,55 +98,53 @@
 }
 
 .userName {
-  font-size: var(--text-headline-size);
-  line-height: var(--text-headline-line);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
 }
 
 .userEmail {
-  color: var(--color-secondary-label);
-  font-size: var(--text-subheadline-size);
-  line-height: var(--text-subheadline-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
   overflow-wrap: anywhere;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4) var(--space-3);
-  box-shadow: inset 0 var(--hairline) 0 var(--color-separator);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .sectionLabel {
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
 }
 
-/* Links to settings pages, e.g. "Data Sources". */
 .linkSection {
   padding: var(--space-1) var(--space-2);
-  box-shadow: inset 0 var(--hairline) 0 var(--color-separator);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .menuLink {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--hit-target);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-control);
-  color: var(--color-label);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-line);
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line);
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease-out);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-/* "Sign Out" is a button that looks like the links above. */
 button.menuLink {
   width: 100%;
   border: 0;
@@ -151,22 +155,22 @@ button.menuLink {
 }
 
 button.menuLink:disabled {
-  color: var(--color-secondary-label);
+  color: var(--md-sys-color-on-surface-variant);
   cursor: default;
 }
 
 .menuLink:hover {
-  background-color: var(--color-fill);
+  background-color: var(--md-sys-color-surface-container-highest);
   text-decoration: none;
 }
 
 .menuLink:active {
-  background-color: var(--color-fill-pressed);
+  background-color: var(--md-sys-color-secondary-container);
 }
 
 .menuLink svg {
   flex: none;
-  color: var(--color-secondary-label);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .menuLink span {
@@ -174,19 +178,17 @@ button.menuLink:disabled {
 }
 
 .menuLink .menuLinkChevron {
-  color: var(--color-tertiary-label);
+  color: var(--md-sys-color-outline);
 }
 
-/* "TAOAS v0.1.0 EA": a small footnote at the bottom of the panel. */
 .versionNote {
   padding: var(--space-2) var(--space-4) var(--space-3);
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
   text-align: center;
 }
 
-/* Phones: show only the avatar in the bar. */
 @media (max-width: 600px) {
   .name {
     display: none;

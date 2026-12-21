@@ -7,32 +7,36 @@
 
 .header {
   padding: 0 var(--space-4);
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
-  font-weight: var(--font-weight-regular);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
 }
 
 .footer {
   padding: 0 var(--space-4);
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
 }
 
-/* The rounded group. No border and no shadow: the surface colour is enough. */
+/* MD3 tonal list container with 1 px outline-variant border. */
 .group {
   margin: 0;
   padding: 0;
   list-style: none;
   overflow: hidden;
-  border-radius: var(--radius-row);
-  background-color: var(--color-secondary-grouped-background);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
 }
 
-/* Every child of the group draws a hairline above itself, inset from the left. */
+/* When GroupedList wraps non-row form controls (as="div"), keep clean padding. */
+.group > :not(.row) {
+  padding: var(--space-3) var(--space-4);
+}
+
 .group > * {
   position: relative;
   --separator-inset: var(--space-4);
@@ -44,45 +48,46 @@
   top: 0;
   left: var(--separator-inset);
   right: 0;
-  height: var(--hairline);
-  background-color: var(--color-separator);
+  height: 1px;
+  background-color: var(--md-sys-color-outline-variant);
   pointer-events: none;
   z-index: 1;
 }
 
 .row.hasLeading {
-  /* 16 px padding + 28 px icon tile + 12 px gap. */
-  --separator-inset: 56px;
+  /* 16 px padding + 32 px icon tile + 12 px gap. */
+  --separator-inset: 60px;
 }
 
 .rowInner {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--hit-target);
-  padding: 11px var(--space-4);
-  color: var(--color-label);
+  min-height: var(--md-sys-touch-target);
+  padding: var(--space-3) var(--space-4);
+  color: var(--md-sys-color-on-surface);
 }
 
 .link {
+  position: relative;
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease-out);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   -webkit-tap-highlight-color: transparent;
 }
 
 .link:hover {
   text-decoration: none;
-  background-color: var(--color-fill);
+  background-color: var(--md-sys-color-surface-container);
 }
 
 .link:active {
-  background-color: var(--color-fill-pressed);
+  background-color: var(--md-sys-color-surface-container-high);
 }
 
 /* The group clips its corners, so draw the focus ring inside the row. */
 .link:focus-visible {
   outline-offset: -3px;
-  border-radius: var(--radius-row);
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .leading {
@@ -90,11 +95,11 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background-color: var(--color-fill);
-  color: var(--color-secondary-label);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-small);
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
   align-self: flex-start;
   margin-top: 1px;
 }
@@ -108,15 +113,16 @@
 }
 
 .title {
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-line);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
   overflow-wrap: anywhere;
 }
 
 .subtitle {
-  color: var(--color-secondary-label);
-  font-size: var(--text-subheadline-size);
-  line-height: var(--text-subheadline-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
   overflow-wrap: anywhere;
 }
 
@@ -128,7 +134,7 @@
 .value {
   flex: none;
   max-width: 55%;
-  color: var(--color-secondary-label);
+  color: var(--md-sys-color-on-surface-variant);
   text-align: right;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -137,5 +143,5 @@
 .chevron {
   flex: none;
   margin-right: -4px;
-  color: var(--color-tertiary-label);
+  color: var(--md-sys-color-outline);
 }

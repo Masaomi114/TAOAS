@@ -1,38 +1,52 @@
 .iconButton {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--hit-target);
-  height: var(--hit-target);
+  width: var(--md-sys-touch-target);
+  height: var(--md-sys-touch-target);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 
-.iconButton:hover:not(:disabled) {
-  background-color: var(--color-fill);
+.iconButton::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  pointer-events: none;
 }
 
-.iconButton:active:not(:disabled) {
-  transform: scale(0.94);
-  background-color: var(--color-fill-pressed);
+.iconButton:hover:not(:disabled)::before {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.iconButton:focus-visible::before {
+  opacity: var(--md-sys-state-focus-opacity);
+}
+
+.iconButton:active:not(:disabled)::before {
+  opacity: var(--md-sys-state-pressed-opacity);
 }
 
 .iconButton:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--md-sys-state-disabled-content-opacity);
 }
 
 .tinted {
-  color: var(--color-accent-text);
+  color: var(--md-sys-color-primary);
 }
 
 .neutral {
-  color: var(--color-label);
+  color: var(--md-sys-color-on-surface-variant);
 }

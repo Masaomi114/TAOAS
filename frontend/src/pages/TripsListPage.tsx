@@ -10,7 +10,7 @@ import {
   LargeTitleHeader,
   LoadingState,
 } from '../components'
-import { formatDateRange, pluralize } from '../lib/format'
+import { formatDateRange, formatMoney, pluralize } from '../lib/format'
 import { newTripState } from './tripCreateOrigin'
 import styles from './TripsListPage.module.css'
 
@@ -19,7 +19,7 @@ export function TripsListPage() {
   const { data: trips, error, isLoading, reload } = useApi('trips', () => apiGet<TripRead[]>('/api/trips'))
 
   const newTripButton = (
-    <ButtonLink to="/trips/new" state={newTripState('trips')} variant="primary" icon={Plus}>
+    <ButtonLink to="/trips/new" state={newTripState('trips')} variant="filled" icon={Plus}>
       New Trip
     </ButtonLink>
   )
@@ -61,10 +61,13 @@ export function TripsListPage() {
                 </>
               }
               value={
-                <span className={styles.travellers} title={pluralize(trip.travellers, 'traveller')}>
-                  <Users size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="visually-hidden">{pluralize(trip.travellers, 'traveller')}</span>
-                  <span aria-hidden="true">{trip.travellers}</span>
+                <span className={styles.meta}>
+                  <span className={styles.budgetLimit}>{formatMoney(trip.budget, trip.currency)}</span>
+                  <span className={styles.travellers} title={pluralize(trip.travellers, 'traveller')}>
+                    <Users size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="visually-hidden">{pluralize(trip.travellers, 'traveller')}</span>
+                    <span aria-hidden="true">{trip.travellers}</span>
+                  </span>
                 </span>
               }
             />

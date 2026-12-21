@@ -23,6 +23,8 @@ interface TripSection {
   /** The nested route, e.g. "budget" → /trips/7/budget. */
   path: string
   label: string
+  continueLabel?: string
+  description?: string
   icon: LucideIcon
 }
 
@@ -31,7 +33,13 @@ const TRIP_SECTIONS: TripSection[] = [
   { path: 'destination', label: 'Destination', icon: Compass },
   { path: 'budget', label: 'Budget', icon: Wallet },
   { path: 'itinerary', label: 'Itinerary', icon: Route },
-  { path: 'journal', label: 'Journal', icon: BookOpen },
+  {
+    path: 'journal',
+    label: 'Journal',
+    continueLabel: 'Overview & journal',
+    description: 'Trip overview & journal',
+    icon: BookOpen,
+  },
 ]
 
 /** The section after the open one, or null on the last (Journal). */
@@ -176,10 +184,11 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
       <div className={styles.body}>
         <nav className={styles.rail} aria-label="Trip sections">
           <ul>
-            {TRIP_SECTIONS.map(({ path, label, icon: Icon }) => (
+            {TRIP_SECTIONS.map(({ path, label, description, icon: Icon }) => (
               <li key={path}>
                 <NavLink
                   to={`/trips/${trip.id}/${path}`}
+                  title={description}
                   className={({ isActive }) => `${styles.railItem} ${isActive ? styles.railItemActive : ''}`}
                 >
                   <span className={styles.railIndicator}>
@@ -197,7 +206,7 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           {next && (
             <p className={styles.continue}>
               <Link to={`/trips/${trip.id}/${next.path}`} className={styles.continueLink}>
-                Continue to {next.label}
+                Continue to {next.continueLabel ?? next.label}
                 <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </p>

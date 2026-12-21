@@ -138,6 +138,14 @@
   gap: var(--space-4);
 }
 
+/* On short viewports (< 700 px height, e.g. 1280x600 or 1366x768 @ 125 % DPI),
+ * release sticky lock so tall side-pane forms scroll naturally without clipping. */
+@media (max-height: 700px) {
+  .sideSticky {
+    position: static;
+  }
+}
+
 .bannerActions {
   display: flex;
   flex-wrap: wrap;
