@@ -43,10 +43,10 @@ and at `/docs`.
 
 `EntryCreate`: required `place_name` (1–200 characters after trimming whitespace), `text` (string), `notes` (string or `null`, default
 `null`), optional `photos` (up to 9 JPEG/PNG/WebP data URLs or existing private photo URLs), `itinerary_item_id` (the `item_id` of an itinerary item, or `null`;
-default `null`), and `photo_paths` (list of strings, default `[]`).
+default `null`), `photo_paths` (list of strings, default `[]`), and optional `verify_itinerary_item` (boolean, default `false`; when `true`, rejects non-null `itinerary_item_id` values that do not resolve within this journal's trip with 422 before modifying photos).
 
 `EntryUpdate`: any subset of `place_name`, `text`, `notes`, `photos`, `itinerary_item_id`,
-`photo_paths`, `is_shared` (boolean) and `order` (integer >= 1). Omitted
+`photo_paths`, `is_shared` (boolean), `order` (integer >= 1) and `verify_itinerary_item` (boolean, default `false`). Omitted
 fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_id` may be set to
 `null`; `null` for the other fields returns 422.
 
@@ -57,7 +57,7 @@ fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_
 `JournalRead`: `journal_id`, `trip_id`, `title`, `entries` (list of
 `EntryRead`, sorted by `order`) and `created_at`.
 
-`EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`,
+`EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`, `itinerary_item_status` (`"current"`, `"historical"`, `"missing"`, `"unlinked"` or `null`, resolved only on owner reads via `app.itinerary.service.resolve_item_reference` deduplicated per distinct `item_id`, without reading itinerary tables directly, auto-rebinding historical links, or exposing link status in public shares),
 `photo_paths`, `is_shared` (false for a new entry), `share_link_active` (boolean,
 true when the post has an active public share link), `order` (1 = first), and
 `created_at` and `updated_at` (ISO 8601 datetimes).

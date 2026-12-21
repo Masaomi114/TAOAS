@@ -14,7 +14,8 @@ returns 404 `{"detail": "Trip not found"}`; without login the answer is 401.
 | --- | --- | --- | --- |
 | `GET /api/itinerary/ping` | none | 200 `PingResponse`, public | implemented |
 | `GET /api/itinerary/attractions?trip_id=&limit=&cursor=` | query | 200 `AttractionPage`; 422 bad cursor | implemented |
-| `POST /api/itinerary/generate` | `GenerateSnapshotRequest` | 200 `ItinerarySnapshot`; 409 version or locked-item conflict; 422 unknown attraction, unsupported destination or invalid options | implemented |
+| `POST /api/itinerary/generate` | `GenerateSnapshotRequest` | 200 `ItinerarySnapshot`; 409 version or locked-item conflict (including cross-destination locks); 422 unknown attraction, unsupported destination or invalid options | implemented |
+| `POST /api/itinerary/{trip_id}/replan` | `ReplanSnapshotRequest` | 200 `ItinerarySnapshot`; 404 trip/itinerary; 409 version, trip timestamp or mismatched `release_item_ids`; 422 unknown attraction, unsupported destination or invalid options | implemented |
 | `GET /api/itinerary/{trip_id}` | none | 200 `ItinerarySnapshot`; 404 `Itinerary not found` before the first generation | implemented |
 | `PATCH /api/itinerary/{trip_id}/items/{item_id}` | `ItemSnapshotUpdate` | 200 `ItinerarySnapshot`; 404 itinerary/item; 409 version or `Trip changed; ...`; 422 day/time | implemented |
 | `POST /api/itinerary/{trip_id}/items` | `ItemSnapshotCreate` | 200 `ItinerarySnapshot`; 404 itinerary; 409 version, `Trip changed; ...` or `Attraction is already in the itinerary`; 422 attraction/day/time | implemented |

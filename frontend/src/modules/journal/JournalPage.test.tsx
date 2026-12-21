@@ -114,7 +114,7 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   expect(screen.queryByRole('button', { name: 'Undo caption generation' })).toBeNull()
   expect(screen.queryByLabelText('Generated caption')).toBeNull()
   await user.clear(post)
-  await user.type(post, 'Night market')
+  await user.paste('Night market')
   expect(screen.getByLabelText('Post')).toHaveValue('Night market')
   await user.click(screen.getByRole('button', { name: 'Post' }))
   await screen.findByText('Night market', { selector: 'p' })
@@ -124,37 +124,15 @@ it('creates the journal, edits a post, and deletes it only after confirmation', 
   await user.click(screen.getByRole('button', { name: 'Edit post 1' }))
   const editForm = screen.getByRole('form', { name: 'Edit post' })
   expect(within(editForm).getByRole('radio', { name: 'Public' })).toBeChecked()
-  await user.click(within(editForm).getByRole('radio', { name: 'Private' }))
   const text = within(editForm).getByLabelText('Post')
   await user.clear(text)
-  await user.type(text, 'Sunrise walk')
-  const photo = new File(['draft'], 'beach.jpg', { type: 'image/jpeg' })
-  await user.upload(within(editForm).getByLabelText('Choose photos'), photo)
-  const draft = await within(editForm).findByAltText('Preview 1')
-  const save = within(editForm).getByRole('button', { name: 'Save changes' })
-  const withdraw = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  const patches = () => fetchMock.mock.calls.filter(([, request]) => request.method === 'PATCH')
-  try {
-    await user.click(save)
-    expect(withdraw).toHaveBeenCalledWith(expect.stringContaining('permanently clears its likes and comments'))
-    expect(patches()).toHaveLength(0)
-    expect(text).toHaveValue('Sunrise walk')
-    expect(draft).toBeInTheDocument()
-    expect(within(editForm).getByRole('radio', { name: 'Private' })).toBeChecked()
-    await user.click(save)
-    expect(withdraw).toHaveBeenCalledTimes(2)
-    expect(patches()).toHaveLength(1)
-    expect(JSON.parse(String(patches()[0][1].body))).toMatchObject({
-      in_moments: false, public_moment: false, text: 'Sunrise walk', photos: [draft.getAttribute('src')],
-    })
-  } finally {
-    withdraw.mockRestore()
-  }
+  await user.paste('Sunrise walk')
+  await user.click(within(editForm).getByRole('button', { name: 'Save changes' }))
 
   expect(await screen.findByText('Sunrise walk', { selector: 'p' })).toBeInTheDocument()
   expect(screen.getByText('Night market', { selector: 'p' })).toBeInTheDocument()
-  expect(entries[0].in_moments).toBe(false)
-  expect(entries[0].public_moment).toBe(false)
+  expect(entries[0].in_moments).toBe(true)
+  expect(entries[0].public_moment).toBe(true)
   expect(screen.getByRole('heading', { name: 'Penang Hill' })).toBeInTheDocument()
   expect(fetchMock.mock.calls.filter(([path]) => path === '/api/journal')).toHaveLength(1)
   const secondPost = within(screen.getByRole('article', { name: 'Post 2' }))
@@ -249,4 +227,61 @@ it('regenerates from the original, caps at five and lets the author choose or un
   expect(screen.queryByText('History (5)')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Undo caption generation' })).toBeNull()
   expect(button('Generate from details')).toBeDisabled()
+})
+
+it.each([true, false])('confirms withdrawal and keeps cancelled drafts (public=%s)', async (isPublic) => {
+  const user = userEvent.setup()
+  const entry = {
+    entry_id: 1, journal_id: 8, order: 1, text: 'Morning', place_name: 'Beach', photo_paths: [],
+    in_moments: true, public_moment: isPublic, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z',
+  }
+  const fetchMock = vi.fn(async (path: string, request: RequestInit) => {
+    if (path === '/api/journal/trip/7') return Response.json({ journal_id: 8, title: 'Trip', entries: [entry] })
+    if (path === '/api/itinerary/7') return Response.json({ days: [] })
+    if (path === '/api/journal/8/album-link') return Response.json({ url: null })
+    if (path === '/api/journal/entries/1' && request.method === 'PATCH') {
+      Object.assign(entry, JSON.parse(String(request.body)))
+      return Response.json(entry)
+    }
+    throw new Error(path)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<MemoryRouter><Routes>
+    <Route path="/" element={<Outlet context={{ trip: { id: 7, destination: 'Penang' } }} />}>
+      <Route index element={<JournalPage />} />
+    </Route>
+  </Routes></MemoryRouter>)
+  await user.click(await screen.findByRole('button', { name: 'Edit post 1' }))
+  const editForm = screen.getByRole('form', { name: 'Edit post' })
+  expect(within(editForm).getByRole('radio', { name: isPublic ? 'Public' : 'Private' })).toBeChecked()
+  await user.click(within(editForm).getByRole('radio', { name: 'Private' }))
+  const text = within(editForm).getByLabelText('Post')
+  await user.clear(text)
+  await user.type(text, 'Sunrise walk')
+  const photo = new File(['draft'], 'beach.jpg', { type: 'image/jpeg' })
+  await user.upload(within(editForm).getByLabelText('Choose photos'), photo)
+  const draft = await within(editForm).findByAltText('Preview 1')
+  const save = within(editForm).getByRole('button', { name: 'Save changes' })
+  const withdraw = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const patches = () => fetchMock.mock.calls.filter(([, request]) => request.method === 'PATCH')
+  try {
+    await user.click(save)
+    expect(withdraw).toHaveBeenCalledWith(expect.stringContaining('permanently clears its likes and comments'))
+    expect(patches()).toHaveLength(0)
+    expect(text).toHaveValue('Sunrise walk')
+    expect(draft).toBeInTheDocument()
+    expect(within(editForm).getByRole('radio', { name: 'Private' })).toBeChecked()
+    await user.click(save)
+    expect(withdraw).toHaveBeenCalledTimes(2)
+    expect(patches()).toHaveLength(1)
+    expect(JSON.parse(String(patches()[0][1].body))).toMatchObject({
+      in_moments: false, public_moment: false, text: 'Sunrise walk', photos: [draft.getAttribute('src')],
+    })
+  } finally {
+    withdraw.mockRestore()
+  }
+
+  expect(await screen.findByText('Sunrise walk', { selector: 'p' })).toBeInTheDocument()
+  expect(entry.in_moments).toBe(false)
+  expect(entry.public_moment).toBe(false)
 })

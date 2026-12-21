@@ -112,6 +112,7 @@ def test_partial_update_preserves_public_post_and_interactions(client: TestClien
     assert client.patch(f"{FEED}/{entry_id}/like", json={"liked": True}).status_code == 200
     assert client.post(f"{FEED}/{entry_id}/comments", json={"text": "Great!"}).status_code == 201
     login(client, 0)
+    assert client.post(entry + "/share-link").status_code == 200
     for patch in ({"order": 1}, {"text": "Updated caption"}, {"order": 2}):
         response = client.patch(entry, json=patch)
         assert response.status_code == 200
@@ -119,6 +120,12 @@ def test_partial_update_preserves_public_post_and_interactions(client: TestClien
         assert updated["in_moments"] is True
         assert updated["public_moment"] is True
         assert updated["itinerary_item_id"] == 42
+        assert updated["itinerary_item_status"] == "missing"
+        assert updated["share_link_active"] is True
+        journal = client.get(f"/api/journal/trip/{trip['id']}").json()
+        current = next(row for row in journal["entries"] if row["entry_id"] == entry_id)
+        for field in ("in_moments", "public_moment", "share_link_active", "itinerary_item_status"):
+            assert current[field] == updated[field]
         assert all(updated[key] == value for key, value in patch.items())
         item, = client.get(FEED).json()["items"]
         assert item["entry_id"] == entry_id

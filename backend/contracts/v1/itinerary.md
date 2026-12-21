@@ -50,7 +50,8 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | --- | --- | --- | --- |
 | `GET /ping` | 无 | 200 `PingResponse` | 公共可用性检查，不访问外部服务 |
 | `GET /attractions`（新增） | `trip_id`、可选 `limit/cursor` | 200 `AttractionPage` | 401、404 trip、422 query/cursor |
-| `POST /generate` | `GenerateSnapshotRequest` | 200 `ItinerarySnapshot` | 401、404 trip、409 版本或锁定冲突、422 输入/景点不属于目录 |
+| `POST /generate` | `GenerateSnapshotRequest` | 200 `ItinerarySnapshot` | 401、404 trip、409 版本或锁定冲突（含异地锁定站）、422 输入/景点不属于目录 |
+| `POST /{trip_id}/replan`（新增） | `ReplanSnapshotRequest` | 200 `ItinerarySnapshot` | 401、404 trip/行程、409 版本冲突/trip 时间戳过期/应释放不兼容锁集合不匹配、422 输入/景点不属于目录 |
 | `GET /{trip_id}` | 正整数路径 ID | 200 `ItinerarySnapshot`，当前已保存版 | 401、404 trip、404 未生成 |
 | `PATCH /{trip_id}/items/{item_id}` | `ItemSnapshotUpdate` | 200 `ItinerarySnapshot`，编辑后的当前版 | 401、404 trip/行程/当前活动、409 版本冲突、422 日期或时间非法 |
 | `POST /{trip_id}/items`（新增） | `ItemSnapshotCreate` | 200 `ItinerarySnapshot`，新增活动后的当前版 | 401、404 trip/行程、409 版本冲突/trip 已变更/景点已在行程中、422 景点不在目录/日期或时间非法 |

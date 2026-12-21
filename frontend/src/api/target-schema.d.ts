@@ -723,6 +723,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/{trip_id}/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release explicitly confirmed incompatible locked items and save a new itinerary version */
+        post: operations["post_api_itinerary_trip_id_replan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/{trip_id}": {
         parameters: {
             query?: never;
@@ -2834,6 +2851,65 @@ export interface components {
              * @description M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.
              */
             source: string;
+        };
+        /**
+         * ReplanSnapshotRequest
+         * @description Explicitly release incompatible locked visits and plan the updated trip.
+         */
+        ReplanSnapshotRequest: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
+            /**
+             * Preserve Locked
+             * @default true
+             * @constant
+             */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Expected Trip Updated At
+             * Format: date-time
+             * @description The current trip updated_at timestamp confirmed by the user.
+             */
+            expected_trip_updated_at: string;
+            /**
+             * Release Item Ids
+             * @description Exact set of incompatible locked item_ids the user agreed to release.
+             */
+            release_item_ids: number[];
         };
         /**
          * ShareSnapshotRead
@@ -5500,6 +5576,68 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GenerateSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_itinerary_trip_id_replan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplanSnapshotRequest"];
             };
         };
         responses: {

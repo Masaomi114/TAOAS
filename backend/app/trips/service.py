@@ -134,7 +134,15 @@ def update_trip(
     if new_end_date < new_start_date:
         raise InvalidTripDatesError(END_BEFORE_START_MESSAGE)
 
-    for field_name, value in changes.items():
+    effective_changes = {
+        field_name: value
+        for field_name, value in changes.items()
+        if getattr(trip, field_name) != value
+    }
+    if not effective_changes:
+        return TripRead.model_validate(trip)
+
+    for field_name, value in effective_changes.items():
         setattr(trip, field_name, value)
     trip.updated_at = utc_now()
     session.add(trip)

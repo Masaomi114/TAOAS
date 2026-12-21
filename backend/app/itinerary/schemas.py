@@ -332,6 +332,26 @@ class GenerateSnapshotRequest(ItineraryGenerationInput):
     expected_version: int = Field(ge=0)
 
 
+class ReplanSnapshotRequest(ItineraryGenerationInput):
+    """Explicitly release incompatible locked visits and plan the updated trip."""
+
+    expected_version: int = Field(ge=1)
+    expected_trip_updated_at: datetime.datetime = Field(
+        description="The current trip updated_at timestamp confirmed by the user."
+    )
+    release_item_ids: list[PositiveId] = Field(
+        min_length=1,
+        description="Exact set of incompatible locked item_ids the user agreed to release.",
+    )
+
+    @model_validator(mode="after")
+    def check_unique_release_ids(self) -> Self:
+        """Duplicate IDs in release_item_ids are rejected as malformed requests."""
+        if len(self.release_item_ids) != len(set(self.release_item_ids)):
+            raise ValueError("release_item_ids must not contain duplicate IDs")
+        return self
+
+
 class ItemSnapshotUpdate(_SnapshotSchema):
     """Edit the current snapshot; explicit null keeps the existing field."""
 
