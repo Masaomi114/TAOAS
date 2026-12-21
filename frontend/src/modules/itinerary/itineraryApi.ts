@@ -12,6 +12,7 @@ import {
   type ItemUpdate,
   type Itinerary,
   type ItineraryVersionPage,
+  type ReplanItineraryRequest,
 } from '../../api/client'
 
 /** Travel modes the generator accepts. */
@@ -44,6 +45,11 @@ export async function loadAllAttractions(tripId: number): Promise<Attraction[]> 
 /** Plan the trip and save the result as the next version. */
 export function generateItinerary(request: GenerateItineraryRequest): Promise<Itinerary> {
   return apiPost<Itinerary, GenerateItineraryRequest>('/api/itinerary/generate', request)
+}
+
+/** Release explicitly confirmed conflicting locked visits and save the replanned version. */
+export function replanItinerary(tripId: number, request: ReplanItineraryRequest): Promise<Itinerary> {
+  return apiPost<Itinerary, ReplanItineraryRequest>(`/api/itinerary/${tripId}/replan`, request)
 }
 
 /** Save a change to one item as the next version. */

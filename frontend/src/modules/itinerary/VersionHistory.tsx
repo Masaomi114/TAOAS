@@ -81,8 +81,7 @@ export function VersionHistory({ tripId, currentVersion, selectedVersion, onSele
               </span>
               {!isViewed && (
                 <Button
-                  size="small"
-                  variant="plain"
+                  variant="text"
                   onClick={() => onSelect(version.is_current ? null : version.version)}
                 >
                   View
@@ -93,7 +92,7 @@ export function VersionHistory({ tripId, currentVersion, selectedVersion, onSele
         })}
       </ul>
       {lastPage.has_more && (
-        <Button size="small" variant="plain" loading={isLoadingMore} onClick={loadOlder}>
+        <Button variant="text" loading={isLoadingMore} onClick={loadOlder}>
           Show older versions
         </Button>
       )}

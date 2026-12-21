@@ -147,7 +147,7 @@ export function AddVisitPanel({ tripId, current, onAdded, onFailed, onCancel }: 
 
         <div className={styles.row}>
           <Button
-            variant="primary"
+            variant="filled"
             icon={MapPinPlus}
             loading={isSaving}
             disabled={attractionId === ''}
@@ -155,7 +155,7 @@ export function AddVisitPanel({ tripId, current, onAdded, onFailed, onCancel }: 
           >
             Add to itinerary
           </Button>
-          <Button variant="plain" onClick={onCancel}>
+          <Button variant="text" onClick={onCancel}>
             Cancel
           </Button>
         </div>

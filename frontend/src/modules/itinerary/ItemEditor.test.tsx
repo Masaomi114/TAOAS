@@ -87,4 +87,13 @@ describe('ItemEditor', () => {
     render(<ItemEditor item={makeItem()} day="2026-11-20" dates={dates} onSave={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
   })
+
+  it('cancels the move form on Escape and restores focus to Move', async () => {
+    render(<ItemEditor item={makeItem()} day="2026-11-20" dates={dates} onSave={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    const startInput = screen.getByLabelText('Start time')
+    fireEvent.keyDown(startInput, { key: 'Escape' })
+    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Move' })).toHaveFocus())
+  })
 })

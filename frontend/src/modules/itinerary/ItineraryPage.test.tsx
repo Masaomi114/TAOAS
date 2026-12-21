@@ -1,11 +1,82 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Itinerary, TripRead } from '../../api/client'
+import type { BudgetEstimateSnapshot, Itinerary, TripRead } from '../../api/client'
 import { ItineraryPage } from './ItineraryPage'
 import { makeAttraction, makeItem, makeItinerary, makeUnscheduled } from './testData'
 
-const trip = { id: 7 } as TripRead
+const trip: TripRead = {
+  id: 7,
+  user_id: 5,
+  origin: 'Kuala Lumpur',
+  destination: 'Penang',
+  start_date: '2026-11-20',
+  end_date: '2026-11-21',
+  travellers: 2,
+  budget: 1500,
+  currency: 'MYR',
+  interests: ['heritage', 'local markets'],
+  request_text: null,
+  created_at: '2026-10-30T07:00:00Z',
+  updated_at: '2026-10-30T07:00:00Z',
+}
+
+const savedEstimate: BudgetEstimateSnapshot = {
+  estimate_id: 3,
+  trip_id: 7,
+  currency: 'MYR',
+  budget: 1500,
+  input_snapshot: {
+    trip: {
+      id: 7,
+      origin: 'Kuala Lumpur',
+      destination: 'Penang',
+      start_date: '2026-11-20',
+      end_date: '2026-11-21',
+      travellers: 2,
+      budget: 1500,
+      currency: 'MYR',
+      interests: ['heritage', 'local markets'],
+      request_text: null,
+      timezone: 'Asia/Kuala_Lumpur',
+      updated_at: '2026-10-30T07:00:00Z',
+    },
+    transport_mode: 'train',
+    transport_price: 240,
+    accommodation_price_per_night: 360,
+    rooms: 1,
+  },
+  transport: {
+    amount: 240,
+    amount_status: 'available',
+    source: 'User input',
+    is_estimate: true,
+    retrieved_at: '2026-10-30T07:30:00Z',
+    details: 'Train',
+  },
+  accommodation: {
+    amount: 360,
+    amount_status: 'available',
+    nights: 1,
+    rooms: 1,
+    price_per_night: 360,
+    price_per_night_status: 'available',
+    location: null,
+    location_status: 'unavailable',
+    source: 'User input',
+    is_estimate: true,
+    retrieved_at: '2026-10-30T07:30:00Z',
+  },
+  total: 600,
+  total_status: 'available',
+  difference: 900,
+  difference_status: 'available',
+  over_budget: false,
+  over_budget_status: 'available',
+  is_estimate: true,
+  estimated_at: '2026-10-30T07:30:00Z',
+  calculation_version: 'v1',
+}
 
 const itinerary: Itinerary = makeItinerary({
   version: 2,
@@ -54,6 +125,7 @@ function stubBackend(handlers: Record<string, (init?: RequestInit) => Response> 
     if (key === 'GET /api/itinerary/7') return json(itinerary)
     if (key === 'GET /api/itinerary/7/versions') return json(versionPage)
     if (key === 'GET /api/itinerary/7/versions/1') return json(makeItinerary({ version: 1, items: [] }))
+    if (key === 'GET /api/budget/v1/7') return json({ detail: 'Budget estimate not found' }, 404)
     if (key === 'GET /api/itinerary/attractions') {
       return json({ items: [makeAttraction('penang-hill', 'Penang Hill', 'natural')], next_cursor: null, has_more: false })
     }
@@ -63,11 +135,11 @@ function stubBackend(handlers: Record<string, (init?: RequestInit) => Response> 
   return fetchMock
 }
 
-function renderPage() {
+function renderPage(customTrip: TripRead = trip) {
   render(
     <MemoryRouter>
       <Routes>
-        <Route path="/" element={<Outlet context={{ trip }} />}>
+        <Route path="/" element={<Outlet context={{ trip: customTrip }} />}>
           <Route index element={<ItineraryPage />} />
         </Route>
       </Routes>
@@ -92,6 +164,17 @@ describe('ItineraryPage', () => {
     expect(screen.getByText('12 min')).toBeInTheDocument()
     expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0)
     expect(screen.getByText('Nothing planned for this day.')).toBeInTheDocument()
+    expect(screen.getByText('Selected visit: Chowrasta Market')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Overview & journal' })).toHaveAttribute('href', '/trips/7/journal')
+  })
+
+  it('shows saved transport and accommodation budget summary when available', async () => {
+    stubBackend({ 'GET /api/budget/v1/7': () => json(savedEstimate) })
+    renderPage()
+    const strip = await screen.findByRole('region', { name: 'Saved trip budget' })
+    expect(strip).toHaveTextContent('MYR 1,500.00')
+    expect(strip).toHaveTextContent('MYR 600.00')
+    expect(strip).toHaveTextContent('MYR 900.00 remaining vs limit')
   })
 
   it('lists the attractions that were left out', async () => {
@@ -139,7 +222,7 @@ describe('ItineraryPage', () => {
       },
     })
     renderPage()
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Lock' }))[0])
+    fireEvent.click(await screen.findByRole('button', { name: 'Lock' }))
     await vi.waitFor(() =>
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
     )
@@ -151,7 +234,7 @@ describe('ItineraryPage', () => {
     expect(await screen.findByText(/Version 2 · Visit removed/)).toBeInTheDocument()
   })
 
-  it('adds a place and removes a visit with the current version', async () => {
+  it('keeps right side-pane modes mutually exclusive, selects stops, adds and removes visits, and closes on Escape', async () => {
     const fetchMock = stubBackend({
       'POST /api/itinerary/7/items': (init) => {
         expect(JSON.parse(String(init?.body))).toEqual({
@@ -166,12 +249,28 @@ describe('ItineraryPage', () => {
       'DELETE /api/itinerary/7/items/2': () => json(itinerary),
     })
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add a place' }))
+    expect(await screen.findByText('Selected visit: Chowrasta Market')).toBeInTheDocument()
+
+    // Opening Add a place replaces the visit detail pane (mutually exclusive right pane)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a place' }))
+    const placeField = await screen.findByLabelText('Place')
+    expect(screen.queryByText('Selected visit: Chowrasta Market')).not.toBeInTheDocument()
+
+    // Pressing Escape closes the add form and restores focus to Add a place
+    fireEvent.keyDown(placeField, { key: 'Escape' })
+    expect(await screen.findByText('Selected visit: Chowrasta Market')).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Add a place' })).toHaveFocus())
+
+    // Add a place for real
+    fireEvent.click(screen.getByRole('button', { name: 'Add a place' }))
     fireEvent.change(await screen.findByLabelText('Place'), { target: { value: 'penang-hill' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add to itinerary' }))
-    expect(await screen.findByRole('button', { name: 'Add a place' })).toBeInTheDocument()
+    expect(await screen.findByText('Selected visit: Chowrasta Market')).toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1])
+    // Select the second stop (Chew Jetty) and remove it from the detail pane
+    fireEvent.click(screen.getByRole('button', { name: 'Chew Jetty' }))
+    expect(screen.getByText('Selected visit: Chew Jetty')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove visit' }))
     await vi.waitFor(() =>
       expect(
@@ -188,7 +287,7 @@ describe('ItineraryPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'View' }))
     expect(await screen.findByText('Viewing version 1 (read-only)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lock' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to current' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back to current' })[0])
     expect(await screen.findByText('Chowrasta Market')).toBeInTheDocument()
   })
 
@@ -197,6 +296,7 @@ describe('ItineraryPage', () => {
     renderPage()
     expect(await screen.findByText('The trip changed after this itinerary was made')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lock' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Overview & journal' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Plan again' })).toBeInTheDocument()
   })
 })
