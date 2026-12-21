@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import { Button, TextArea } from '../../components'
+import { pluralize } from '../../lib/format'
 import { JournalShareLink } from './JournalShareLink'
 import styles from './JournalPage.module.css'
 
@@ -29,8 +30,17 @@ export function JournalShareActions({ postId, text, place, photos, onShareStatus
 
   return (
     <details className={styles.shareActions} onToggle={(event) => setOpened(event.currentTarget.open)}>
-      <summary className="text-headline">Share</summary>
+      <summary>Share</summary>
       <div className={styles.form}>
+        <div className={styles.snapshotPreview}>
+          <span className={styles.snapshotTitle}>Public snapshot preview</span>
+          <p className={styles.snapshotScope}>
+            Includes only this post’s place ({place?.trim() || 'unspecified'}), saved post text, and{' '}
+            {pluralize(photos.length, 'attached photo')}. Private notes, trip budget, full itinerary, and your other
+            posts are never included. Shared links are immutable snapshots — later edits do not alter an active link.
+          </p>
+        </div>
+
         <TextArea
           label="Social media caption"
           value={caption}
@@ -44,14 +54,20 @@ export function JournalShareActions({ postId, text, place, photos, onShareStatus
             : 'Changes here apply only to the text you copy.'}
         />
         <div className={styles.actions}>
-          <Button icon={Copy} size="small" onClick={copyCaption} disabled={!caption.trim()}>Copy caption</Button>
-          {copyResult === 'copied' && <p role="status" className="text-footnote">Caption copied.</p>}
+          <Button variant="outlined" icon={Copy} onClick={copyCaption} disabled={!caption.trim()}>
+            Copy caption
+          </Button>
+          {copyResult === 'copied' && <p role="status" className={styles.statusNotice}>Caption copied.</p>}
         </div>
         {photos.length > 0 && (
           <ul className={styles.actions} aria-label="Photo downloads">
             {photos.length > 1 && (
               <li>
-                <a className={styles.photoDownload} href={`/api/journal/entries/${postId}/photos.zip`} download={`taoas-post-${postId}-photos.zip`}>
+                <a
+                  className={styles.photoDownload}
+                  href={`/api/journal/entries/${postId}/photos.zip`}
+                  download={`taoas-post-${postId}-photos.zip`}
+                >
                   <Download size={16} aria-hidden="true" />
                   Download all
                 </a>
@@ -59,7 +75,11 @@ export function JournalShareActions({ postId, text, place, photos, onShareStatus
             )}
             {photos.map((photo, index) => (
               <li key={photo}>
-                <a className={styles.photoDownload} href={photo} download={`taoas-post-${postId}-photo-${index + 1}.webp`}>
+                <a
+                  className={styles.photoDownload}
+                  href={photo}
+                  download={`taoas-post-${postId}-photo-${index + 1}.webp`}
+                >
                   <Download size={16} aria-hidden="true" />
                   Download photo {index + 1}
                 </a>
