@@ -92,7 +92,7 @@ function detailText(body: unknown): string | null {
 function errorFromResponse(status: number, body: unknown): ApiError {
   if (status === 401) {
     return new ApiError(
-      'You are not signed in. Check that FAKE_AUTH=true is set in backend/.env and restart the backend.',
+      'You are not signed in, or your session has ended. Please sign in again.',
       status,
       'unauthorized',
     )
@@ -111,7 +111,7 @@ function errorFromResponse(status: number, body: unknown): ApiError {
     const message =
       messages.length > 0
         ? `Please check the form. ${messages.join('; ')}`
-        : 'Please check the form; some values are not valid.'
+        : detailText(body) ?? 'Please check the form; some values are not valid.'
     return new ApiError(message, status, 'validation', fieldErrors)
   }
   const detail = detailText(body)
@@ -171,9 +171,9 @@ export function apiPatch<TResponse, TBody = unknown>(path: ApiPath, body: TBody)
   return request<TResponse>('PATCH', path, body)
 }
 
-/** DELETE a resource. Resolves with nothing when it worked. */
-export function apiDelete(path: ApiPath): Promise<void> {
-  return request<void>('DELETE', path)
+/** DELETE a resource. Resolves with nothing (204), or with the response body when the endpoint returns one. */
+export function apiDelete<TResponse = void>(path: ApiPath): Promise<TResponse> {
+  return request<TResponse>('DELETE', path)
 }
 
 // ---------- Type names from the backend contract ----------
@@ -194,11 +194,20 @@ export type WeatherSummary = Schemas['WeatherSummary']
 
 export type BudgetEstimate = Schemas['BudgetEstimate']
 export type EstimateRequest = Schemas['EstimateRequest']
+export type BudgetEstimateSnapshot = Schemas['BudgetEstimateSnapshot']
+export type BudgetSummary = Schemas['BudgetSummary']
 
-export type Itinerary = Schemas['Itinerary']
-export type ItineraryDay = Schemas['ItineraryDay']
-export type ItineraryItem = Schemas['ItineraryItem']
-export type ItemUpdate = Schemas['ItemUpdate']
+export type Itinerary = Schemas['ItinerarySnapshot']
+export type ItineraryDay = Schemas['ItineraryDaySnapshot']
+export type ItineraryItem = Schemas['ItineraryItemSnapshot']
+export type ItemUpdate = Schemas['ItemSnapshotUpdate']
+export type ItemCreate = Schemas['ItemSnapshotCreate']
+export type GenerateItineraryRequest = Schemas['GenerateSnapshotRequest']
+export type ReplanItineraryRequest = Schemas['ReplanSnapshotRequest']
+export type AttractionPage = Schemas['AttractionPage']
+export type Attraction = Schemas['AttractionSnapshot']
+export type ItineraryVersionPage = Schemas['ItineraryVersionPage']
+export type ItineraryVersionSummary = Schemas['ItineraryVersionSummary']
 export type Conflict = Schemas['Conflict']
 
 export type JournalRead = Schemas['JournalRead']

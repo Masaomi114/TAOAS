@@ -1,9 +1,8 @@
 """Draw the TAOAS app icon (packaging/taoas.ico) from the same shapes as the favicon.
 
 The icon is already in the repository, so you only need this script if the
-design changes. It needs Pillow, which is not an app dependency:
+design changes. It uses Pillow from backend/requirements.txt.
 
-    python -m pip install pillow
     python packaging/make_icon.py
 
 The design copies frontend/public/favicon.svg (a 32 x 32 drawing): a blue

@@ -1,14 +1,16 @@
 # Data sources API contract
 
+> Current implementation reference. The [agreed target contract](v1/shared.md) defines the implementation target alongside this runtime reference. Target HTTP operations still require implementation where marked.
+
 `/api/datasources` lets the integration lead choose which provider each outside
 service uses, save API keys and test connections. It is infrastructure owned by
 the integration lead and used by the frontend's Data Sources page
 (`/settings/data-sources`).
 
-Every endpoint uses `Depends(require_admin)` from `app.core.auth`. While
-`FAKE_AUTH=true`, the development user counts as admin. With `FAKE_AUTH=false`
-every request gets **403** `{"detail": "Only the integration lead can change data sources."}`
-until real authentication with roles exists.
+Every endpoint uses `Depends(require_admin)` from `app.core.auth`. Only signed-in
+accounts listed in `ADMIN_EMAILS` are admins; everyone else gets **403**
+`{"detail": "Only the integration lead can change data sources."}` (and 401 when
+not signed in).
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
@@ -71,7 +73,10 @@ changed.
 - Changing the provider or key resets `last_test`.
 - `POST /test` sends one small request through the current provider, bypassing
   the cache: weather = tomorrow's forecast for George Town, Penang (5.4141,
-  100.3288); geocoding = `"Penang"`; news and routes = their mock call. A failing
+  100.3288); geocoding = `"Penang"`; news = `"Penang, Malaysia"` over the next
+  7 days (through `mock`, `gdelt` or `us-travel-advisories`); routes = driving
+  from George Town to Penang International Airport (through `mock` or
+  `openrouteservice`). A failing
   provider returns 200 with `ok: false` and a readable `message`, never a 500.
   The result is stored and shown as `last_test`.
 

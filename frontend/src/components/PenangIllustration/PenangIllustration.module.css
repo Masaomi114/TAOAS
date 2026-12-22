@@ -1,0 +1,8 @@
+/* Fills its box and keeps the right-hand landmarks in view when cropped. */
+.illustration {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}

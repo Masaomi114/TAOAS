@@ -1,13 +1,14 @@
 # Demo setup on a fresh Windows computer
 
 How to prepare a Windows computer (for example the demo laptop) to show
-TAOAS v0.1.0 EA. Path A needs nothing installed and is the one to use for a
-demo. Path B is for developers who want to run the code itself.
+TAOAS. Path A runs the published **v0.2.0 Beta** release zip and needs nothing
+installed (recommended for a demo). Path B runs the current `dev` branch from
+source against Oracle 11g.
 
 ## A. Windows app from the release (recommended)
 
-1. Open the GitHub release **v0.1.0 EA (Early Access)** and download
-   **`TAOAS-v0.1.0-ea-windows-x64.zip`** from its Assets.
+1. Open the GitHub release **v0.2.0 Beta** and download
+   **`TAOAS-v0.2.0-beta-windows-x64.zip`** from its Assets.
 2. Right-click the zip, choose **Extract All...**, and extract it somewhere
    permanent, for example `C:\TAOAS`. Do not run it from inside the zip.
 3. Open the extracted `TAOAS` folder and double-click **`TAOAS.exe`**.
@@ -33,7 +34,9 @@ demo. Path B is for developers who want to run the code itself.
 5. **Switch to real weather and places:** in the app, open the account menu
    (top right), choose **Data Sources**, and set **Weather** and **Places**
    (geocoding) to **Open-Meteo**. Press **Test connection** on each; both
-   should report success. Open-Meteo is free and needs no API key.
+   should report success. Open-Meteo is free and needs no API key. This tests
+   the integration provider; the destination page still displays fixed stub
+   weather until its service is connected to that provider.
 6. Open the Langkawi trip and check that its pages load.
 
 Data is stored in `%LOCALAPPDATA%\TAOAS` (`taoas.db`, `.env`, `logs\`). To
@@ -41,40 +44,55 @@ start over, close TAOAS and run `TAOAS.exe --reset-data`, then type `YES`.
 
 ## B. From source (developers)
 
-Needs Git, Python 3.11 or newer and Node.js LTS. In PowerShell:
+Source development uses Oracle 11g, a compatible Oracle Client, Python and
+Node.js. Clone the development branch:
 
 ```powershell
-git clone https://github.com/Masaomi114/TAOAS.git
-cd TAOAS\backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-python -m scripts.seed_demo
-python -m uvicorn app.main:app --reload
+git clone --branch dev https://github.com/Masaomi114/TAOAS.git
+cd TAOAS
 ```
 
-In a second PowerShell window:
+Follow the [backend setup guide](../backend/README.md) to install dependencies,
+inspect the Oracle connection and prepare `TAOAS_DEV` (and the separate
+`TAOAS_TEST` for acceptance). Install the frontend packages with `npm ci` in
+`frontend/`. Do not overwrite an existing `.env` or use the example SQLite
+URL as the development database.
+
+From the repository root, run:
 
 ```powershell
-cd TAOAS\frontend
-npm ci
-npm run dev
+.\start-dev.cmd
 ```
 
-Open <http://localhost:5173>. The seed script and the Data Sources steps
-(A.4 and A.5) work the same way; use `python -m scripts.seed_demo --reset`
-to delete the test user's trips and add the demo trips again.
+It prompts for the development password, migrates Oracle, starts both services
+and opens <http://localhost:5173>. Ctrl+C stops both services.
 
-To run the same single program as the Windows app from source, build the
-frontend once (`npm run build` in `frontend/`), then in `backend/` run
-`python -m app.launcher`. It uses the data folder in `%LOCALAPPDATA%\TAOAS`,
-not `backend/taoas.db`.
+Sign in on `/login` as `test@taoas.local` (password `123456`, or one of the
+team admin accounts in [README.md](../README.md#temporary-authentication)).
+For demo trips, use the backend guide's `scripts.oracle_setup seed` flow in a
+second terminal with the same Client configuration; it explicitly targets
+`TAOAS_DEV` without a reset and assigns the three demo trips to
+`test@taoas.local` (ID 1). Refresh the trips list afterwards.
+
+To demo live integrations on `dev`:
+- Open **Data Sources** (account menu → Data Sources; requires an admin
+  account such as `test@taoas.local`) and switch **Weather** and **Places** to
+  **Open-Meteo**, **News** to **GDELT DOC API** or **U.S. Department of State
+  Advisories** (all keyless), and optionally **Routes** to
+  **openrouteservice** (with an API key).
+- Set `DEEPSEEK_API_KEY` in `backend/.env` (and restart the backend) to enable
+  the `/destination` AI travel consultant, factor weight suggestions and
+  journal AI captions.
+
+The release launcher in path A has a separate local data directory and defaults
+to SQLite. It is retained for the historical demo and is not the Oracle
+feature-development or acceptance environment.
 
 ## If the network blocks outside services
 
 Some campus or venue networks block Open-Meteo. Signs: **Test connection**
-fails, or weather shows as "unavailable".
+fails. The current fixed-weather destination stub does not reflect provider
+failures; use the connection-test result to check connectivity.
 
 1. Open **Data Sources** and switch **Weather** and **Places** back to
    **Mock data**. The change applies at once, without restarting.
@@ -85,7 +103,7 @@ fails, or weather shows as "unavailable".
 ## Pre-demo checklist (one day before)
 
 - [ ] The demo computer has the latest release zip extracted (check the
-      version in the account menu: "TAOAS v0.1.0 EA").
+      version in the account menu: "TAOAS v0.2.0 BETA").
 - [ ] `TAOAS.exe` starts with a double-click; SmartScreen was already
       accepted once ("More info", "Run anyway").
 - [ ] Run `TAOAS.exe --seed-demo` on the demo day, or the day before, so
@@ -95,6 +113,9 @@ fails, or weather shows as "unavailable".
 - [ ] The Langkawi trip opens and each tab (Destination, Budget, Itinerary,
       Journal) loads.
 - [ ] Light and dark mode both look right (account menu, Appearance).
+- [ ] Once the Material 3 navigation is released: in a narrow window the
+      trip's four modules switch from the bottom navigation bar, and in a
+      wide window from the navigation rail on the left.
 - [ ] The browser's zoom and the screen resolution suit the projector.
 - [ ] Power settings: the laptop does not sleep during the demo.
 - [ ] Backup: the zip on a USB stick, and a few screenshots in case the

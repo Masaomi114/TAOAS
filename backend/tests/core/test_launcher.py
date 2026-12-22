@@ -37,7 +37,7 @@ def test_display_versions(version: str, short: str, full: str) -> None:
 def test_banner_shows_name_version_url_folder_and_how_to_stop(tmp_path: Path) -> None:
     """The start-up text has everything a demo presenter needs."""
     banner = launcher.format_banner("http://127.0.0.1:8001", tmp_path)
-    assert "TAOAS v0.1.0 EA (Early Access)" in banner
+    assert f"TAOAS {launcher.format_full_version(launcher.__version__)}" in banner
     assert "http://127.0.0.1:8001" in banner
     assert str(tmp_path) in banner
     assert "Close this window to stop TAOAS" in banner
@@ -90,13 +90,13 @@ def test_bundle_dir_from_source_is_the_backend_folder() -> None:
 # ----- First-run settings file -----
 
 
-def test_first_run_creates_env_with_fake_auth_and_a_new_key(tmp_path: Path) -> None:
-    """The first start writes .env with FAKE_AUTH, mock providers and a valid key."""
+def test_first_run_creates_env_with_mock_providers_and_a_new_key(tmp_path: Path) -> None:
+    """The first start writes .env with mock providers and a valid key, and no FAKE_AUTH."""
     env_file = tmp_path / "TAOAS" / ".env"
     assert launcher.ensure_env_file(env_file) is True
 
     values = dotenv_values(env_file)
-    assert values["FAKE_AUTH"] == "true"
+    assert "FAKE_AUTH" not in values
     for name in ("WEATHER_PROVIDER", "GEOCODING_PROVIDER", "NEWS_PROVIDER", "ROUTES_PROVIDER"):
         assert values[name] == "mock"
     key = values["SETTINGS_ENCRYPTION_KEY"]
@@ -129,7 +129,7 @@ def test_prepare_environment_loads_env_and_points_the_database_to_the_data_folde
     environ: dict[str, str] = {}
     launcher.prepare_environment(tmp_path, tmp_path / "dist", environ)
 
-    assert environ["FAKE_AUTH"] == "true"
+    assert "FAKE_AUTH" not in environ
     assert environ["SETTINGS_ENCRYPTION_KEY"]
     assert environ["DATABASE_URL"] == f"sqlite:///{(tmp_path / 'taoas.db').resolve().as_posix()}"
     assert environ["FRONTEND_DIST_DIR"] == str(tmp_path / "dist")

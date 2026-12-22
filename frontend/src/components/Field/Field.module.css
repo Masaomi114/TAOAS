@@ -1,54 +1,78 @@
-/* A form field as a row of an inset grouped list. */
+/* MD3 outlined form field primitives (TextField, NumberField, DateField, TextArea). */
 .field {
   display: flex;
   flex-direction: column;
-  padding-bottom: var(--space-2);
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-/* The label and input together are one large click area (over 44 px). */
 .label {
   display: block;
-  padding: 10px var(--space-4) 0;
-  color: var(--color-secondary-label);
-  font-size: var(--text-subheadline-size);
-  line-height: var(--text-subheadline-line);
-  font-weight: var(--font-weight-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   cursor: default;
 }
 
-/* Inputs have no border and no box: the grouped row is the surface. */
 .input {
   display: block;
   width: 100%;
-  min-height: 34px;
+  min-height: var(--md-sys-touch-target);
   margin: 0;
-  padding: 4px var(--space-4) 4px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-label);
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-line);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  caret-color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  transition:
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
   -webkit-appearance: none;
   appearance: none;
 }
 
 .input::placeholder {
-  color: var(--color-tertiary-label);
+  color: var(--md-sys-color-outline);
   opacity: 1;
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--md-sys-color-on-surface);
 }
 
 .input:focus {
   outline: none;
+  border-color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
 }
 
-/* Show focus on the whole row, as a soft accent bar on the left. */
-.field:focus-within {
-  box-shadow: inset 3px 0 0 var(--color-accent);
+.input:focus-visible {
+  outline: var(--md-sys-state-focus-ring-width) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--md-sys-color-error);
+}
+
+.input[aria-invalid="true"]:focus {
+  border-color: var(--md-sys-color-error);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+}
+
+.input:disabled {
+  opacity: var(--md-sys-state-disabled-content-opacity);
+  cursor: not-allowed;
 }
 
 .textarea {
-  min-height: 88px;
+  min-height: 76px;
   resize: vertical;
 }
 
@@ -64,36 +88,86 @@
   margin: 0;
 }
 
-.date {
-  font-variant-numeric: tabular-nums;
-  min-height: 34px;
+.dateControl {
+  display: flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-surface-container-lowest);
+  transition:
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
-/* Make the browser's calendar icon quiet; color-scheme keeps it readable in dark mode. */
-.date::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
+.dateControl:hover {
+  border-color: var(--md-sys-color-on-surface);
+}
+
+.dateControl:focus-within {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.dateControl:has(.input[aria-invalid="true"]) {
+  border-color: var(--md-sys-color-error);
+}
+
+.dateText,
+.dateText:hover:not(:disabled),
+.dateText:focus {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: calc(var(--md-sys-touch-target) - 2px);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.datePickerTrigger {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--md-sys-touch-target);
+  height: var(--md-sys-touch-target);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.datePickerOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.date::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.85;
+.datePickerOverlay::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.datePickerOverlay:disabled {
+  cursor: not-allowed;
 }
 
 .hint {
-  padding: 2px var(--space-4) 0;
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
 }
 
 .error {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding: var(--space-1) var(--space-4) 0;
-  color: var(--color-danger-text);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
+  color: var(--md-sys-color-error);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
 }
 
 .errorIcon {

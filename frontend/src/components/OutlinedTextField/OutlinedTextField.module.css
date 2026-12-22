@@ -1,0 +1,175 @@
+/*
+ * Material 3 outlined text field: a 56 px box with 4 px corners and a label
+ * that floats onto the outline when the field has focus or a value. Focus
+ * makes the outline 2 px in the primary colour; errors use the error colour.
+ * Every value comes from the --m3-* tokens in src/styles/tokens.css.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldBox {
+  position: relative;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--m3-text-field-height);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--m3-shape-extra-small);
+  background: transparent;
+  color: var(--m3-on-surface);
+  caret-color: var(--m3-primary);
+  font-family: inherit;
+  font-size: var(--m3-body-large-size);
+  line-height: var(--m3-body-large-line);
+  letter-spacing: var(--m3-body-large-tracking);
+  outline: none;
+  transition:
+    border-color var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    box-shadow var(--m3-motion-duration-short) var(--m3-motion-emphasized);
+}
+
+.fieldWithTrailing .input {
+  padding-right: calc(var(--m3-icon-button-size) + var(--space-3));
+}
+
+.input:hover {
+  border-color: var(--m3-on-surface);
+}
+
+/* Focused: a 2 px outline in the primary colour (1 px border + 1 px inset). */
+.input:focus {
+  border-color: var(--m3-primary);
+  box-shadow: inset 0 0 0 1px var(--m3-primary);
+}
+
+/* The label sits inside the box and floats onto the outline when needed. */
+.label {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  padding: 0 var(--space-1);
+  max-width: calc(100% - var(--space-8));
+  overflow: hidden;
+  background-color: var(--m3-surface-container-lowest);
+  color: var(--m3-on-surface-variant);
+  font-size: var(--m3-body-large-size);
+  line-height: var(--m3-body-large-line);
+  letter-spacing: var(--m3-body-large-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    font-size var(--m3-motion-duration-short) var(--m3-motion-emphasized),
+    color var(--m3-motion-duration-short) var(--m3-motion-emphasized);
+}
+
+.input:focus + .label,
+.input:not(:placeholder-shown) + .label,
+.input:autofill + .label {
+  top: 0;
+  font-size: var(--m3-body-small-size);
+  line-height: var(--m3-body-small-line);
+  letter-spacing: var(--m3-body-small-tracking);
+}
+
+.input:focus + .label {
+  color: var(--m3-primary);
+}
+
+/* Error state: outline, label and supporting text use the error colour. */
+.fieldError .input,
+.fieldError .input:hover,
+.fieldError .input:focus {
+  border-color: var(--m3-error);
+}
+
+.fieldError .input:focus {
+  box-shadow: inset 0 0 0 1px var(--m3-error);
+}
+
+.fieldError .input {
+  caret-color: var(--m3-error);
+}
+
+.fieldError .label,
+.fieldError .input:focus + .label {
+  color: var(--m3-error);
+}
+
+.supportingText {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4);
+  color: var(--m3-error);
+  font-size: var(--m3-body-small-size);
+  line-height: var(--m3-body-small-line);
+  letter-spacing: var(--m3-body-small-tracking);
+}
+
+.supportingText svg {
+  flex: none;
+}
+
+.trailing {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+}
+
+.iconButton {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: var(--m3-icon-button-size);
+  height: var(--m3-icon-button-size);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--m3-shape-full);
+  background: transparent;
+  color: var(--m3-on-surface-variant);
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* State layer: the icon colour at a low opacity. */
+.iconButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--m3-motion-duration-short) linear;
+}
+
+.iconButton:hover::before {
+  opacity: var(--m3-state-hover);
+}
+
+.iconButton:focus-visible::before {
+  opacity: var(--m3-state-focus);
+}
+
+.iconButton:active::before {
+  opacity: var(--m3-state-pressed);
+}
+
+.iconButton:focus-visible {
+  outline: 3px solid var(--m3-secondary);
+  outline-offset: 2px;
+}

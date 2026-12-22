@@ -1,8 +1,23 @@
+/* Readable column: the same width as before MD3, for pages not yet migrated. */
 .main {
   width: 100%;
-  max-width: calc(var(--content-max-width) + 2 * var(--page-gutter));
+  max-width: calc(var(--md-sys-layout-readable-width) + 2 * var(--page-gutter));
   margin: 0 auto;
   padding: 0 var(--page-gutter) var(--space-16);
+}
+
+/* Wide desktop container, asked for with useWideLayout(). */
+.wide {
+  max-width: var(--md-sys-layout-max-width);
+  padding: var(--md-sys-layout-pane-gap) var(--md-sys-layout-margin) var(--md-sys-layout-margin);
+}
+
+/* Narrow windows: the normal page gutter instead of the 32 px desktop margin. */
+@media (max-width: 839px) {
+  .wide {
+    padding-right: var(--page-gutter);
+    padding-left: var(--page-gutter);
+  }
 }
 
 .main:focus {
@@ -15,11 +30,16 @@
   top: var(--space-2);
   left: var(--space-2);
   z-index: 100;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
-  background-color: var(--color-accent-fill);
-  color: var(--color-on-accent);
-  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  font-weight: var(--md-sys-typescale-label-large-weight);
   transform: translateY(-200%);
 }
 

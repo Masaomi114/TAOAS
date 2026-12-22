@@ -1,11 +1,17 @@
 """Public request/response contracts for the trips API."""
 
 from datetime import date, datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import FiniteFloat, model_validator
+from pydantic import BaseModel, ConfigDict, FiniteFloat, StringConstraints, model_validator
 from sqlmodel import Field, SQLModel
 
+from app.core.contract_types import (
+    CurrencyCode,
+    NonNegativeMoney,
+    PositiveId,
+    UtcDatetime,
+)
 END_BEFORE_START_MESSAGE = "end_date must not be before start_date"
 
 
@@ -84,3 +90,103 @@ class TripRead(SQLModel):
     request_text: str | None
     created_at: datetime
     updated_at: datetime
+
+
+# v1 trip schemas.
+MalaysiaTimezone = Literal["Asia/Kuala_Lumpur", "Asia/Kuching"]
+TripName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class _TripContractModel(BaseModel):
+    """Reject accidental or client-supplied private fields in target schemas."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class TripContractCreate(_TripContractModel):
+    """Create a trip without restricting destinations to one feature's catalog."""
+
+    origin: TripName
+    destination: TripName
+    start_date: date
+    end_date: date
+    travellers: int = Field(default=1, ge=1)
+    budget: NonNegativeMoney
+    currency: CurrencyCode = "MYR"
+    interests: list[TripName] = Field(default_factory=list)
+    request_text: str | None = None
+    timezone: MalaysiaTimezone | None = Field(
+        default=None,
+        description="Optional IANA timezone supplied by the caller.",
+    )
+
+    @model_validator(mode="after")
+    def check_contract_dates(self) -> Self:
+        """Validate the date range without changing destination or timezone."""
+        if self.end_date < self.start_date:
+            raise ValueError(END_BEFORE_START_MESSAGE)
+        return self
+
+
+class TripContractUpdate(_TripContractModel):
+    """Patch only supplied fields; null clears only request_text."""
+
+    origin: TripName | None = None
+    destination: TripName | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    travellers: int | None = Field(default=None, ge=1)
+    budget: NonNegativeMoney | None = None
+    currency: CurrencyCode | None = None
+    interests: list[TripName] | None = None
+    request_text: str | None = None
+    timezone: MalaysiaTimezone | None = None
+
+    @model_validator(mode="after")
+    def check_contract_update(self) -> Self:
+        """Keep omission distinct from null and validate any supplied dates."""
+        for field_name in self.model_fields_set:
+            if field_name != "request_text" and getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} cannot be null")
+        if (
+            self.start_date is not None
+            and self.end_date is not None
+            and self.end_date < self.start_date
+        ):
+            raise ValueError(END_BEFORE_START_MESSAGE)
+        return self
+
+
+class TripInputSnapshot(_TripContractModel):
+    """Immutable public trip inputs stored with a module's derived result.
+
+    Ownership is checked through get_trip_for_user before creating a snapshot.
+    The snapshot intentionally contains no account or private database fields.
+    """
+
+    id: PositiveId
+    origin: TripName
+    destination: TripName
+    start_date: date
+    end_date: date
+    travellers: int = Field(ge=1)
+    budget: NonNegativeMoney
+    currency: CurrencyCode
+    interests: list[TripName]
+    request_text: str | None
+    timezone: MalaysiaTimezone
+    updated_at: UtcDatetime
+
+    @model_validator(mode="after")
+    def check_snapshot_dates(self) -> Self:
+        """A saved input must describe a valid date interval."""
+        if self.end_date < self.start_date:
+            raise ValueError(END_BEFORE_START_MESSAGE)
+        return self
+
+
+class TripContractRead(TripInputSnapshot):
+    """Owned trip response with the resolved timezone and UTC timestamps."""
+
+    user_id: PositiveId
+    created_at: UtcDatetime

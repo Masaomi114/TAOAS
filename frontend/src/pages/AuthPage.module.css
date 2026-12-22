@@ -1,0 +1,344 @@
+/*
+ * Sign-in and sign-up pages, following Material 3 (--md-sys-* tokens):
+ * - window size classes: compact (< 600 px) fills the screen, medium is one
+ *   column on a card, expanded (>= 840 px) puts the intro and form side by side;
+ * - outlined text fields (56 px, 4 px corners, floating label, 2 px focus outline);
+ * - filled button (40 px, fully rounded, label-large) and text actions;
+ * - state layers (hover 8 %, focus and pressed 10 %) and a 3 px focus indicator.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-sys-typescale-font);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 448px;
+  padding: var(--space-10) var(--space-10) var(--space-8);
+  overflow: hidden;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-surface-container-lowest);
+}
+
+/* ---------- Intro: logo, headline and supporting text ---------- */
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.headline {
+  margin: var(--space-6) 0 0;
+  font-size: var(--md-sys-typescale-headline-large-size);
+  line-height: var(--md-sys-typescale-headline-large-line);
+  font-weight: var(--md-sys-typescale-headline-large-weight);
+  letter-spacing: var(--md-sys-typescale-headline-large-tracking);
+}
+
+.supporting {
+  margin: var(--space-4) 0 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+/* ---------- Form ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ---------- Buttons ---------- */
+
+.filledButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--space-16) + var(--space-8));
+  height: var(--md-sys-button-height);
+  padding: 0 var(--space-6);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filledButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.filledButton:hover:enabled::before {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.filledButton:focus-visible::before {
+  opacity: var(--md-sys-state-focus-opacity);
+}
+
+.filledButton:active:enabled::before {
+  opacity: var(--md-sys-state-pressed-opacity);
+}
+
+.filledButton:focus-visible {
+  outline: var(--md-sys-state-focus-ring-width) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.filledButton:disabled {
+  background-color: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+    transparent
+  );
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.actionsEnd {
+  margin-left: auto;
+}
+
+.textButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--md-sys-touch-target);
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.textButton:hover {
+  text-decoration: none;
+}
+
+.textButton::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  z-index: -1;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.textButton:hover::before {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.textButton:focus-visible::before,
+.textButton:active::before {
+  opacity: var(--md-sys-state-focus-opacity);
+}
+
+.textButton:focus-visible {
+  outline: var(--md-sys-state-focus-ring-width) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.chosenEmail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  overflow-wrap: anywhere;
+}
+
+.chosenEmailIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.formError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.formError svg {
+  flex: none;
+}
+
+/* ---------- Linear progress indicator (indeterminate) ---------- */
+
+.progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  overflow: hidden;
+  background-color: var(--md-sys-color-primary-container);
+}
+
+.progressBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background-color: var(--md-sys-color-primary);
+  animation: indeterminate 1.4s var(--md-sys-motion-easing-emphasized) infinite;
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBar {
+    width: 100%;
+    animation: none;
+  }
+}
+
+.footer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 448px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-6);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
+}
+
+/* ---------- Window size classes ---------- */
+
+@media (min-width: 840px) {
+  .card,
+  .footer {
+    max-width: 1040px;
+  }
+
+  .card {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-12);
+    padding: var(--space-10);
+  }
+
+  .form {
+    padding-top: calc(var(--space-12) + var(--space-6));
+  }
+}
+
+@media (max-width: 700px), (max-height: 700px) {
+  .page {
+    padding: var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-6) var(--space-6) var(--space-5);
+    gap: var(--space-5);
+  }
+
+  .form {
+    padding-top: 0;
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 599px) {
+  .page {
+    justify-content: flex-start;
+    padding: 0;
+    background-color: var(--md-sys-color-surface-container-lowest);
+  }
+
+  .card {
+    max-width: none;
+    padding: var(--space-10) var(--space-6) var(--space-6);
+    border-radius: 0;
+  }
+}

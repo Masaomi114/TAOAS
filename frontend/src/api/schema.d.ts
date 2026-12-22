@@ -76,6 +76,26 @@ export interface paths {
         patch: operations["update_trip_api_trips__trip_id__patch"];
         trace?: never;
     };
+    "/api/destination/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Display
+         * @description Translate displayed user-authored text without changing analysis input.
+         */
+        post: operations["translate_display_api_destination_translate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/destination/ping": {
         parameters: {
             query?: never;
@@ -88,6 +108,26 @@ export interface paths {
          * @description Confirm that the destination router is available.
          */
         get: operations["ping_api_destination_ping_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Factors
+         * @description Return the destination scoring factor catalog.
+         */
+        get: operations["get_factors_api_destination_factors_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -110,6 +150,86 @@ export interface paths {
          * @description Suggest scoring factors and weights from the user's request text.
          */
         post: operations["suggest_weights_api_destination_suggest_weights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult
+         * @description Answer an independent consultation without creating or saving a trip.
+         */
+        post: operations["consult_api_destination_consult_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Consultation
+         * @description Recalculate a consultation after the user removes low-scoring goals.
+         */
+        post: operations["recalculate_consultation_api_destination_consult_recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare
+         * @description Compare destinations only when requested, without writing to the trip.
+         */
+        post: operations["compare_api_destination_consult_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/destination/consult/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult Alternatives
+         * @description Suggest stateless, score-improving trip changes without editing goals.
+         */
+        post: operations["consult_alternatives_api_destination_consult_alternatives_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -176,6 +296,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/v1/recommendations/transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transportation Recommendations
+         * @description Return independent flight/train fare recommendations.
+         */
+        post: operations["transportation_recommendations_api_budget_v1_recommendations_transport_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/recommendations/accommodation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accommodation Recommendations
+         * @description Return independent hotel/homestay recommendations.
+         */
+        post: operations["accommodation_recommendations_api_budget_v1_recommendations_accommodation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/budget/ping": {
         parameters: {
             query?: never;
@@ -236,6 +396,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/v1/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Snapshot Estimate
+         * @description Save an immutable estimate snapshot for an owned trip.
+         */
+        post: operations["create_snapshot_estimate_api_budget_v1_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate History
+         * @description List immutable estimate snapshots for an owned trip.
+         */
+        get: operations["estimate_history_api_budget_v1__trip_id__estimates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/estimates/{estimate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate Detail
+         * @description Read one immutable snapshot belonging to the authorized trip.
+         */
+        get: operations["estimate_detail_api_budget_v1__trip_id__estimates__estimate_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Snapshot Estimate
+         * @description Read the latest saved snapshot without recalculating it.
+         */
+        get: operations["latest_snapshot_estimate_api_budget_v1__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Budget Plan
+         * @description Read saved independent category budgets.
+         */
+        get: operations["read_budget_plan_api_budget_v1__trip_id__plan_get"];
+        put?: never;
+        /**
+         * Save Budget Plan
+         * @description Save travel, accommodation, and other budgets independently.
+         */
+        post: operations["save_budget_plan_api_budget_v1__trip_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Expenses
+         * @description List income and expenses recorded for the trip.
+         */
+        get: operations["read_expenses_api_budget_v1__trip_id__expenses_get"];
+        put?: never;
+        /**
+         * Create Expense
+         * @description Add an income or expense to the trip ledger.
+         */
+        post: operations["create_expense_api_budget_v1__trip_id__expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Expense
+         * @description Delete a ledger row that belongs to the authorized trip.
+         */
+        delete: operations["remove_expense_api_budget_v1__trip_id__expenses__expense_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Expense
+         * @description Edit a ledger row that belongs to the authorized trip.
+         */
+        patch: operations["change_expense_api_budget_v1__trip_id__expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/budget/v1/{trip_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget Summary
+         * @description Summarize ledger totals and remaining category budgets.
+         */
+        get: operations["budget_summary_api_budget_v1__trip_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/ping": {
         parameters: {
             query?: never;
@@ -256,6 +588,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/attractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Attractions
+         * @description List the catalog attractions of the trip's destination, by name.
+         */
+        get: operations["list_attractions_api_itinerary_attractions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/itinerary/generate": {
         parameters: {
             query?: never;
@@ -267,9 +619,29 @@ export interface paths {
         put?: never;
         /**
          * Generate
-         * @description Create a day-by-day itinerary from the chosen attractions.
+         * @description Plan the trip and save the result as a new version (locked items are kept).
          */
         post: operations["generate_api_itinerary_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/replan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replan
+         * @description Release explicitly confirmed incompatible locked visits and generate the next version.
+         */
+        post: operations["replan_api_itinerary__trip_id__replan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,9 +657,49 @@ export interface paths {
         };
         /**
          * Get Itinerary
-         * @description Return the trip's current itinerary.
+         * @description Return the current saved itinerary; 404 when none was generated yet.
          */
         get: operations["get_itinerary_api_itinerary__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description List saved versions, newest first; empty before the first generation.
+         */
+        get: operations["list_versions_api_itinerary__trip_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version
+         * @description Return one saved version exactly as it was saved.
+         */
+        get: operations["get_version_api_itinerary__trip_id__versions__version__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -306,14 +718,78 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove Item
+         * @description Remove one visit and save the result as a new version.
+         */
+        delete: operations["remove_item_api_itinerary__trip_id__items__item_id__delete"];
         options?: never;
         head?: never;
         /**
          * Update Item
-         * @description Move, re-time, or lock one item; conflicts are checked again.
+         * @description Move, re-time or lock one item and save the result as a new version.
          */
         patch: operations["update_item_api_itinerary__trip_id__items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Item
+         * @description Add one catalog attraction as a locked visit and save a new version.
+         */
+        post: operations["add_item_api_itinerary__trip_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Photo
+         * @description Serve private photo bytes to the trip owner.
+         */
+        get: operations["read_photo_api_journal_photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/entries/{entry_id}/photos.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Post Photos
+         * @description Download a ZIP of an owned post's photos.
+         */
+        get: operations["download_post_photos_api_journal_entries__entry_id__photos_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/journal/ping": {
@@ -330,6 +806,26 @@ export interface paths {
         get: operations["ping_api_journal_ping_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/trip/{trip_id}/caption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Caption
+         * @description Generate an unsaved draft for an owned trip.
+         */
+        post: operations["create_caption_api_journal_trip__trip_id__caption_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -406,7 +902,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Entry
+         * @description Permanently remove one owned post, its photos, and any share link.
+         */
+        delete: operations["delete_entry_api_journal_entries__entry_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -436,6 +936,268 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal/entries/{entry_id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Post Share */
+        get: operations["get_post_share_api_journal_entries__entry_id__share_link_get"];
+        put?: never;
+        /** Create Post Share */
+        post: operations["create_post_share_api_journal_entries__entry_id__share_link_post"];
+        /** Revoke Post Share */
+        delete: operations["revoke_post_share_api_journal_entries__entry_id__share_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/shared/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Post Share */
+        get: operations["public_post_share_api_journal_shared__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/shared/{code}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Post Photo */
+        get: operations["public_post_photo_api_journal_shared__code__photos__position__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/moments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Moments
+         * @description List posts available to this viewer, newest first.
+         */
+        get: operations["list_moments_api_journal_moments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moment Photo
+         * @description Serve a member photo only while the post is visible.
+         */
+        get: operations["moment_photo_api_journal_moments__entry_id__photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Like Moment
+         * @description Set the signed-in member's like on a visible post.
+         */
+        patch: operations["like_moment_api_journal_moments__entry_id__like_patch"];
+        trace?: never;
+    };
+    "/api/journal/moments/{entry_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comments
+         * @description Only members may read the conversation.
+         */
+        get: operations["list_comments_api_journal_moments__entry_id__comments_get"];
+        put?: never;
+        /**
+         * Add Comment
+         * @description The server supplies the display name and account ID.
+         */
+        post: operations["add_comment_api_journal_moments__entry_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/{journal_id}/album-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Album Link
+         * @description Look up the owner's active album.
+         */
+        get: operations["get_album_link_api_journal__journal_id__album_link_get"];
+        put?: never;
+        /**
+         * Create Album Link
+         * @description Publish only the versions previewed by this owner.
+         */
+        post: operations["create_album_link_api_journal__journal_id__album_link_post"];
+        /**
+         * Revoke Album Link
+         * @description Remove this album without changing any individual link.
+         */
+        delete: operations["revoke_album_link_api_journal__journal_id__album_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/albums/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Album */
+        get: operations["public_album_api_journal_albums__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/albums/{code}/photos/{post}/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Album Photo */
+        get: operations["public_album_photo_api_journal_albums__code__photos__post___position__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login
+         * @description Check email and password, then set the HttpOnly login cookie.
+         */
+        post: operations["login_api_users_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description Create an account with the chosen password and sign it in.
+         *
+         *     No email is sent: the address is only checked to look like an email (422).
+         *     An email that already has an account gives 409.
+         */
+        post: operations["register_api_users_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Remove the login cookie. Works even when nobody is signed in.
+         */
+        post: operations["logout_api_users_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -445,7 +1207,7 @@ export interface paths {
         };
         /**
          * Read Current User
-         * @description Return the authenticated account's public details.
+         * @description Return the signed-in account's public details.
          */
         get: operations["read_current_user_api_users_me_get"];
         put?: never;
@@ -593,6 +1355,145 @@ export interface components {
              * @enum {string}
              */
             location_status: "available" | "unavailable";
+        };
+        /**
+         * AccommodationOptionRead
+         * @description A sourced hotel or homestay listing, without an assigned stay duration.
+         */
+        AccommodationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hotel" | "homestay";
+            /** Location */
+            location: string | null;
+            /**
+             * Location Status
+             * @enum {string}
+             */
+            location_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Price Basis */
+            price_basis: ("per_night" | "per_room_night" | "per_stay") | null;
+            /**
+             * Price Basis Status
+             * @enum {string}
+             */
+            price_basis_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /** Rating */
+            rating: number | null;
+            /**
+             * Rating Status
+             * @enum {string}
+             */
+            rating_status: "available" | "unavailable";
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * AccommodationRecommendationRequest
+         * @description Request locally bookable accommodation without choosing stay dates.
+         */
+        AccommodationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "rating" | "rating_highest" | "rating_lowest";
+        };
+        /**
+         * AccommodationRecommendationsRead
+         * @description Independent hotel/homestay results and their accommodation-budget comparison.
+         */
+        AccommodationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["AccommodationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+        };
+        /**
+         * AlbumRequest
+         * @description A trip link always includes at least one post.
+         */
+        AlbumRequest: {
+            /** Posts */
+            posts: components["schemas"]["AlbumSelection"][];
+        };
+        /**
+         * AlbumSelection
+         * @description Version that the owner saw in the journal preview.
+         */
+        AlbumSelection: {
+            /** Entry Id */
+            entry_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * AlternativeDestination
@@ -785,83 +1686,107 @@ export interface components {
             analyzed_at: string;
         };
         /**
-         * Attraction
-         * @description A place to visit.
+         * AttractionPage
+         * @description A bounded page of catalog attractions for an authorized trip.
          */
-        Attraction: {
-            /**
-             * Attraction Id
-             * @description ID of the attraction.
-             * @example attr-penang-hill
-             */
+        AttractionPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["AttractionSnapshot"][];
+        };
+        /**
+         * AttractionSnapshot
+         * @description Catalog information frozen at generation, including its provenance.
+         */
+        AttractionSnapshot: {
+            /** Attraction Id */
             attraction_id: string;
-            /**
-             * Name
-             * @description Attraction name.
-             * @example Penang Hill
-             */
+            /** Name */
             name: string;
             /**
              * Type
-             * @description Kind of attraction.
-             * @example natural
              * @enum {string}
              */
             type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
-            /**
-             * Lat
-             * @description Latitude.
-             * @example 5.4247
-             */
+            /** Lat */
             lat: number;
-            /**
-             * Lng
-             * @description Longitude.
-             * @example 100.269
-             */
+            /** Lng */
             lng: number;
-            /**
-             * @description Opening hours; null when unknown (see opening_hours_status).
-             * @example {
-             *       "close_time": "17:00:00",
-             *       "open_time": "09:00:00"
-             *     }
-             * @example null
-             */
-            opening_hours: components["schemas"]["OpeningHours"] | null;
+            opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
             /**
              * Opening Hours Status
-             * @description "unavailable" when the opening hours could not be retrieved; opening_hours is then null.
-             * @default available
-             * @example available
-             * @example unavailable
              * @enum {string}
              */
             opening_hours_status: "available" | "unavailable";
-            /**
-             * Visit Duration Min
-             * @description Typical visit length in minutes.
-             * @example 120
-             */
+            /** Visit Duration Min */
             visit_duration_min: number;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            visit_duration_estimate: components["schemas"]["DurationEstimate"];
         };
         /**
-         * AttractionChoice
-         * @description An attraction the user wants to visit.
+         * BudgetAccommodationSnapshot
+         * @description Per-room accommodation cost; a same-day trip needs no accommodation.
          */
-        AttractionChoice: {
+        BudgetAccommodationSnapshot: {
+            /** Amount */
+            amount: number | null;
             /**
-             * Attraction Id
-             * @description ID of the attraction.
-             * @example attr-penang-hill
+             * Amount Status
+             * @enum {string}
              */
-            attraction_id: string;
+            amount_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /** Source */
+            source: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Nights */
+            nights: number;
+            /** Rooms */
+            rooms: number;
+            /** Price Per Night */
+            price_per_night: number | null;
             /**
-             * User Priority
-             * @description 1 = must see (high), 2 = medium, 3 = nice to have (low). Omit to let the service decide.
-             * @example 1
+             * Price Per Night Status
+             * @enum {string}
              */
-            user_priority?: number | null;
+            price_per_night_status: "available" | "unavailable";
+            location: components["schemas"]["Location"] | null;
+            /**
+             * Location Status
+             * @enum {string}
+             */
+            location_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetCategoryInput
+         * @description Accept either the total or adult per-person value for one category.
+         */
+        BudgetCategoryInput: {
+            /** Total Budget */
+            total_budget?: number | null;
+            /** Per Person Budget */
+            per_person_budget?: number | null;
+        };
+        /**
+         * BudgetCategoryRead
+         * @description Show both budget entry values for one category.
+         */
+        BudgetCategoryRead: {
+            /** Total Budget */
+            total_budget: number;
+            /** Per Person Budget */
+            per_person_budget: number;
         };
         /**
          * BudgetEstimate
@@ -934,6 +1859,312 @@ export interface components {
             estimated_at: string;
         };
         /**
+         * BudgetEstimatePage
+         * @description Cursor page of saved estimates, with the cursor bound to a frozen upper bound.
+         */
+        BudgetEstimatePage: {
+            /** Items */
+            items: components["schemas"]["BudgetEstimateSnapshot"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * BudgetEstimateSnapshot
+         * @description Target saved estimate with immutable inputs and complete availability flags.
+         */
+        BudgetEstimateSnapshot: {
+            /** Estimate Id */
+            estimate_id: number;
+            /** Trip Id */
+            trip_id: number;
+            /** Currency */
+            currency: string;
+            /** Budget */
+            budget: number;
+            transport: components["schemas"]["BudgetTransportSnapshot"];
+            accommodation: components["schemas"]["BudgetAccommodationSnapshot"];
+            /** Total */
+            total: number | null;
+            /**
+             * Total Status
+             * @enum {string}
+             */
+            total_status: "available" | "unavailable";
+            /** Difference */
+            difference: number | null;
+            /**
+             * Difference Status
+             * @enum {string}
+             */
+            difference_status: "available" | "unavailable";
+            /** Over Budget */
+            over_budget: boolean | null;
+            /**
+             * Over Budget Status
+             * @enum {string}
+             */
+            over_budget_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /**
+             * Estimated At
+             * Format: date-time
+             */
+            estimated_at: string;
+            input_snapshot: components["schemas"]["BudgetInputSnapshot"];
+            /** Calculation Version */
+            calculation_version: string;
+        };
+        /**
+         * BudgetExpenseCreate
+         * @description Create an income or expense and optionally assign it to a traveller.
+         */
+        BudgetExpenseCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description: string;
+            /** Traveller Name */
+            traveller_name?: string | null;
+            /** Expected Currency */
+            expected_currency?: string | null;
+        };
+        /**
+         * BudgetExpenseRead
+         * @description A complete income or expense row.
+         */
+        BudgetExpenseRead: {
+            /** Expense Id */
+            expense_id: number;
+            /** Trip Id */
+            trip_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "other";
+            /** Amount */
+            amount: number;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description: string;
+            /** Traveller Name */
+            traveller_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetExpenseUpdate
+         * @description Change supplied fields on an existing ledger row.
+         */
+        BudgetExpenseUpdate: {
+            /** Kind */
+            kind?: ("income" | "expense") | null;
+            /** Category */
+            category?: ("travel" | "accommodation" | "other") | null;
+            /** Amount */
+            amount?: number | null;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Traveller Name */
+            traveller_name?: string | null;
+        };
+        /**
+         * BudgetInputSnapshot
+         * @description Keep the authorized trip and user inputs used for this historical result.
+         */
+        BudgetInputSnapshot: {
+            trip: components["schemas"]["TripInputSnapshot"];
+            /** Transport Mode */
+            transport_mode: ("car" | "bus" | "train" | "flight" | "ferry") | null;
+            /** Transport Price */
+            transport_price: number | null;
+            /** Accommodation Price Per Night */
+            accommodation_price_per_night: number | null;
+            /** Rooms */
+            rooms: number;
+        };
+        /**
+         * BudgetPlanInput
+         * @description Configure category budgets and the adult/minor traveller counts.
+         */
+        BudgetPlanInput: {
+            /** Adults */
+            adults: number;
+            /**
+             * Minors
+             * @default 0
+             */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryInput"];
+            accommodation: components["schemas"]["BudgetCategoryInput"];
+            other: components["schemas"]["BudgetCategoryInput"];
+            /** Expected Currency */
+            expected_currency?: string | null;
+        };
+        /**
+         * BudgetPlanRead
+         * @description Return the saved category budgets for a trip.
+         */
+        BudgetPlanRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Adults */
+            adults: number;
+            /** Minors */
+            minors: number;
+            travel: components["schemas"]["BudgetCategoryRead"];
+            accommodation: components["schemas"]["BudgetCategoryRead"];
+            other: components["schemas"]["BudgetCategoryRead"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Currency Status
+             * @default unavailable
+             * @enum {string}
+             */
+            currency_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetRemaining
+         * @description Remaining category budget with an explicit unavailable state.
+         */
+        BudgetRemaining: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+        };
+        /**
+         * BudgetSummary
+         * @description Basic ledger totals with remaining amounts for each configured category.
+         */
+        BudgetSummary: {
+            /** Trip Id */
+            trip_id: number;
+            /** Currency */
+            currency: string;
+            /** Total Income */
+            total_income: number;
+            /** Total Expenses */
+            total_expenses: number;
+            /** Travel Expenses */
+            travel_expenses: number;
+            /** Accommodation Expenses */
+            accommodation_expenses: number;
+            /** Other Expenses */
+            other_expenses: number;
+            travel_remaining: components["schemas"]["BudgetRemaining"];
+            accommodation_remaining: components["schemas"]["BudgetRemaining"];
+            other_remaining: components["schemas"]["BudgetRemaining"];
+            /**
+             * Excluded Entry Count
+             * @default 0
+             */
+            excluded_entry_count: number;
+        };
+        /**
+         * BudgetTransportSnapshot
+         * @description Whole-party round-trip amount, never multiplied again by travellers.
+         */
+        BudgetTransportSnapshot: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Amount Status
+             * @enum {string}
+             */
+            amount_status: "available" | "unavailable";
+            /** Is Estimate */
+            is_estimate: boolean;
+            /** Source */
+            source: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Details */
+            details: string;
+        };
+        /** CaptionRead */
+        CaptionRead: {
+            /** Caption */
+            caption: string;
+        };
+        /**
+         * CaptionRequest
+         * @description Material required to generate a caption.
+         */
+        CaptionRequest: {
+            /** Place */
+            place: string;
+            /** Details */
+            details: string;
+        };
+        /** CommentCreate */
+        CommentCreate: {
+            /** Text */
+            text: string;
+        };
+        /** CommentRead */
+        CommentRead: {
+            /** Id */
+            id: number;
+            /** Author Name */
+            author_name: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * Conflict
          * @description A problem in the schedule that the user should fix.
          */
@@ -944,7 +2175,7 @@ export interface components {
              * @example overlap
              * @enum {string}
              */
-            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours";
+            type: "overlap" | "insufficient_travel_time" | "too_many_activities" | "outside_opening_hours" | "outside_day_window";
             /**
              * Item Ids
              * @description IDs of the items involved.
@@ -986,6 +2217,14 @@ export interface components {
             tested_at: string;
             /** Sample Summary */
             sample_summary: string | null;
+        };
+        /**
+         * ContractErrorResponse
+         * @description A readable error message without private request values.
+         */
+        ContractErrorResponse: {
+            /** Detail */
+            detail: string;
         };
         /**
          * DataSourceRead
@@ -1051,6 +2290,279 @@ export interface components {
             clear_api_key: boolean;
         };
         /**
+         * DestinationAlternativeGoalScore
+         * @description A goal's original and proposed score, calculated by the backend.
+         */
+        DestinationAlternativeGoalScore: {
+            /** Goal */
+            goal: string;
+            /** Original Score */
+            original_score: number | null;
+            /** Proposed Score */
+            proposed_score: number | null;
+            /** Change */
+            change?: number | null;
+        };
+        /**
+         * DestinationAlternativePlan
+         * @description A complete proposal with backend-calculated goal and overall scores.
+         */
+        DestinationAlternativePlan: {
+            /** Destination */
+            destination: string;
+            /** Focus Goal */
+            focus_goal: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Changes */
+            changes: string[];
+            /** Improvements */
+            improvements: string[];
+            /** Tradeoffs */
+            tradeoffs: string[];
+            /** Goal Score Changes */
+            goal_score_changes: components["schemas"]["DestinationAlternativeGoalScore"][];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Overall Score */
+            overall_score: number | null;
+            /** Overall Score Change */
+            overall_score_change?: number | null;
+        };
+        /**
+         * DestinationAlternativePlanRequest
+         * @description Ask for complete, score-improving plans without changing user goals.
+         */
+        DestinationAlternativePlanRequest: {
+            trip_info: components["schemas"]["DestinationTripInfoDraft"];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /**
+             * Allow Destination Changes
+             * @default false
+             */
+            allow_destination_changes: boolean;
+            /** Focus Goals */
+            focus_goals?: string[];
+            /** Language */
+            language?: ("en" | "zh") | null;
+        };
+        /**
+         * DestinationAlternativePlanResponse
+         * @description Better complete plans, or a prompt to widen the search.
+         */
+        DestinationAlternativePlanResponse: {
+            /** Original Score */
+            original_score: number | null;
+            /** Plans */
+            plans: components["schemas"]["DestinationAlternativePlan"][];
+            /** Unresolved Low Score Goals */
+            unresolved_low_score_goals?: string[];
+            /** Destination Search Available */
+            destination_search_available: boolean;
+            /** Message */
+            message: string;
+        };
+        /**
+         * DestinationComparison
+         * @description A fixed-date comparison against the original consultation.
+         */
+        DestinationComparison: {
+            /** Original Score */
+            original_score: number | null;
+            /**
+             * Original Score Status
+             * @enum {string}
+             */
+            original_score_status: "available" | "unavailable";
+            /** Ranked */
+            ranked: components["schemas"]["RankedDestination"][];
+            /** Compared Count */
+            compared_count: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Is Estimate */
+            is_estimate: boolean;
+        };
+        /**
+         * DestinationConsultMessage
+         * @description One user or assistant message kept in the current browser session.
+         */
+        DestinationConsultMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+        };
+        /**
+         * DestinationConsultRequest
+         * @description The current conversation; it is processed without being stored.
+         */
+        DestinationConsultRequest: {
+            /** Messages */
+            messages: components["schemas"]["DestinationConsultMessage"][];
+            /**
+             * Mode
+             * @description Free conversation answers one travel question; planning mode runs goal confirmation and suitability analysis.
+             * @default planning
+             * @enum {string}
+             */
+            mode: "conversation" | "planning";
+            /**
+             * Language
+             * @description Optional response language. If omitted, the latest user message determines it.
+             */
+            language?: ("en" | "zh") | null;
+            /**
+             * Nationality Country
+             * @description Traveller's nationality country, supplied by the planning form when known.
+             */
+            nationality_country?: string | null;
+            /**
+             * Selected Factors
+             * @description Optional standalone factors to include in the final arithmetic mean.
+             */
+            selected_factors?: ("weather" | "safety_news")[];
+        };
+        /**
+         * DestinationConsultResponse
+         * @description A reply, parsed goal confirmation state, and an unpersisted trip draft.
+         */
+        DestinationConsultResponse: {
+            /** Reply */
+            reply: string;
+            trip_info: components["schemas"]["DestinationTripInfoDraft"];
+            /**
+             * Goal Status
+             * @description Whether natural-language trip goals need clarification or user confirmation.
+             * @default not_applicable
+             * @enum {string}
+             */
+            goal_status: "not_applicable" | "needs_clarification" | "ready_for_confirmation" | "confirmed";
+            /**
+             * Goals
+             * @description Separate user-stated goals; these are not scored before confirmation.
+             */
+            goals?: string[];
+            /**
+             * Analysis Status
+             * @default not_started
+             * @enum {string}
+             */
+            analysis_status: "not_started" | "needs_goal_disposition" | "complete";
+            /** Goal Analyses */
+            goal_analyses?: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Overall Score */
+            overall_score?: number | null;
+        };
+        /**
+         * DestinationFactorEvaluation
+         * @description A selected standalone weather or current-affairs score.
+         */
+        DestinationFactorEvaluation: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "weather" | "safety_news";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Score */
+            score?: number | null;
+            /** Explanation */
+            explanation: string;
+            /** Source */
+            source?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /**
+             * Is Estimate
+             * @default false
+             */
+            is_estimate: boolean;
+        };
+        /**
+         * DestinationFactorWeights
+         * @description Locked natural and cultural weights used for every confirmed goal.
+         */
+        DestinationFactorWeights: {
+            /** Natural */
+            natural: number;
+            /** Cultural */
+            cultural: number;
+        };
+        /**
+         * DestinationGoalAnalysis
+         * @description One goal's displayed score, calculated by the backend.
+         */
+        DestinationGoalAnalysis: {
+            /** Goal */
+            goal: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scored" | "unanalyzable" | "unanalyzable_kept";
+            /** Natural Score */
+            natural_score?: number | null;
+            /** Cultural Score */
+            cultural_score?: number | null;
+            factor_weights?: components["schemas"]["DestinationFactorWeights"] | null;
+            /** Explanation */
+            explanation: string;
+            /** Score */
+            score?: number | null;
+        };
+        /**
+         * DestinationScoreRecalculationRequest
+         * @description Recalculate a completed consultation after the user removes low goals.
+         */
+        DestinationScoreRecalculationRequest: {
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses?: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Excluded Goals */
+            excluded_goals: string[];
+        };
+        /**
+         * DestinationScoreRecalculationResponse
+         * @description The recalculated consultation after the user removes low-scoring goals.
+         */
+        DestinationScoreRecalculationResponse: {
+            /** Goals */
+            goals: string[];
+            /** Goal Analyses */
+            goal_analyses: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factor Analyses */
+            factor_analyses: components["schemas"]["DestinationFactorEvaluation"][];
+            /** Excluded Goals */
+            excluded_goals: string[];
+            /** Overall Score */
+            overall_score?: number | null;
+        };
+        /**
          * DestinationSummary
          * @description Short destination summary used by the itinerary module.
          */
@@ -1100,10 +2612,88 @@ export interface components {
             weather_summary_status: "available" | "unavailable";
         };
         /**
+         * DestinationTranslationRequest
+         * @description Text to translate for display without changing the original analysis input.
+         */
+        DestinationTranslationRequest: {
+            /** Texts */
+            texts: string[];
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "zh";
+        };
+        /**
+         * DestinationTranslationResponse
+         * @description Translated display text in the same order as the request.
+         */
+        DestinationTranslationResponse: {
+            /** Translations */
+            translations: string[];
+        };
+        /**
+         * DestinationTripInfoDraft
+         * @description Trip fields explicitly identified in the current conversation.
+         */
+        DestinationTripInfoDraft: {
+            /** Nationality Country */
+            nationality_country?: string | null;
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Travellers */
+            travellers?: number | null;
+            /** Budget */
+            budget?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Interests */
+            interests?: string[];
+            /** Request Text */
+            request_text?: string | null;
+        };
+        /**
+         * DurationEstimate
+         * @description An explicitly sourced travel or visit-duration estimate.
+         */
+        DurationEstimate: {
+            /** Minutes */
+            minutes: number;
+            /**
+             * Is Estimate
+             * @default true
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+        };
+        /**
          * EntryCreate
          * @description Add an entry to a journal.
          */
         EntryCreate: {
+            /**
+             * In Moments
+             * @default false
+             */
+            in_moments: boolean;
+            /**
+             * Public Moment
+             * @default false
+             */
+            public_moment: boolean;
             /**
              * Text
              * @description Main entry text.
@@ -1116,6 +2706,16 @@ export interface components {
              * @example Take the first funicular at 6:30 to avoid queues.
              */
             notes?: string | null;
+            /**
+             * Place Name
+             * @description Name of the place visited.
+             */
+            place_name: string;
+            /**
+             * Photos
+             * @description Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.
+             */
+            photos?: string[] | null;
             /**
              * Itinerary Item Id
              * @description item_id of the related itinerary item; null when the entry is not linked to one.
@@ -1131,12 +2731,27 @@ export interface components {
              *     ]
              */
             photo_paths?: string[];
+            /**
+             * Verify Itinerary Item
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
+             */
+            verify_itinerary_item?: boolean;
         };
         /**
          * EntryRead
          * @description One journal entry.
          */
         EntryRead: {
+            /**
+             * In Moments
+             * @default false
+             */
+            in_moments: boolean;
+            /**
+             * Public Moment
+             * @default false
+             */
+            public_moment: boolean;
             /**
              * Entry Id
              * @description ID of the entry.
@@ -1163,12 +2778,22 @@ export interface components {
              */
             notes: string | null;
             /**
+             * Place Name
+             * @description Optional name of the place visited.
+             */
+            place_name?: string | null;
+            /**
              * Itinerary Item Id
              * @description Related itinerary item; null when not linked.
              * @example 2
              * @example null
              */
             itinerary_item_id: number | null;
+            /**
+             * Itinerary Item Status
+             * @description Resolution status of itinerary_item_id within the owner's trip.
+             */
+            itinerary_item_status?: ("current" | "historical" | "missing" | "unlinked") | null;
             /**
              * Photo Paths
              * @description Paths of uploaded photos; may be empty.
@@ -1183,6 +2808,11 @@ export interface components {
              * @example false
              */
             is_shared: boolean;
+            /**
+             * Share Link Active
+             * @default false
+             */
+            share_link_active: boolean;
             /**
              * Order
              * @description Position in the journal, 1 = first.
@@ -1209,6 +2839,10 @@ export interface components {
          * @description Changes to an entry; omitted fields stay unchanged.
          */
         EntryUpdate: {
+            /** In Moments */
+            in_moments?: boolean;
+            /** Public Moment */
+            public_moment?: boolean;
             /**
              * Text
              * @description New entry text; cannot be null.
@@ -1221,6 +2855,16 @@ export interface components {
              * @example Bring a jacket.
              */
             notes?: string | null;
+            /**
+             * Place Name
+             * @description Optional name of the place visited.
+             */
+            place_name?: string | null;
+            /**
+             * Photos
+             * @description Ordered photos to save. Use JPEG, PNG or WebP data URLs for new photos and existing photo URLs to keep.
+             */
+            photos?: string[] | null;
             /**
              * Itinerary Item Id
              * @description New linked itinerary item; may be null to unlink.
@@ -1247,6 +2891,11 @@ export interface components {
              * @example 1
              */
             order?: number | null;
+            /**
+             * Verify Itinerary Item
+             * @description When true, verify that itinerary_item_id resolves within this journal's trip.
+             */
+            verify_itinerary_item?: boolean;
         };
         /**
          * EstimateRequest
@@ -1277,6 +2926,62 @@ export interface components {
              * @example 240
              */
             transport_price?: number | null;
+        };
+        /**
+         * EstimateSnapshotRequest
+         * @description Request a saved round-trip, whole-party transport and per-room estimate.
+         */
+        EstimateSnapshotRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /** Transport Mode */
+            transport_mode?: ("car" | "bus" | "train" | "flight" | "ferry") | null;
+            /**
+             * Transport Price
+             * @description Whole-party return transport total in trip currency.
+             */
+            transport_price?: number | null;
+            /**
+             * Accommodation Price Per Night
+             * @description Price per room per night in trip currency.
+             */
+            accommodation_price_per_night?: number | null;
+            /**
+             * Rooms
+             * @default 1
+             */
+            rooms: number;
+            /** Expected Currency */
+            expected_currency?: string | null;
+        };
+        /**
+         * FactorCatalog
+         * @description The algorithm version and supported factors offered to the user.
+         */
+        FactorCatalog: {
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Factors */
+            factors: components["schemas"]["FactorDefinition"][];
+        };
+        /**
+         * FactorDefinition
+         * @description One documented scoring factor; catalog entries do not guarantee data.
+         */
+        FactorDefinition: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "natural" | "cultural" | "weather" | "news" | "other";
+            /** Description */
+            description: string;
+            /** Default Weight */
+            default_weight: number;
+            /** Supported */
+            supported: boolean;
         };
         /**
          * FactorResult
@@ -1350,27 +3055,54 @@ export interface components {
             weight: number;
         };
         /**
-         * GenerateRequest
-         * @description Create an itinerary from the chosen attractions.
+         * GenerateSnapshotRequest
+         * @description Generate with compare-and-swap: zero expects no saved version yet.
          */
-        GenerateRequest: {
+        GenerateSnapshotRequest: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
             /**
-             * Trip Id
-             * @description ID of the trip.
-             * @example 1
+             * Preserve Locked
+             * @default true
+             * @constant
              */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+            /** Trip Id */
             trip_id: number;
-            /**
-             * Attractions
-             * @description Attractions to schedule; may be empty to let the service choose.
-             * @example [
-             *       {
-             *         "attraction_id": "attr-penang-hill",
-             *         "user_priority": 1
-             *       }
-             *     ]
-             */
-            attractions: components["schemas"]["AttractionChoice"][];
+            /** Expected Version */
+            expected_version: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1390,243 +3122,220 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.1.0-ea
+             * @default 0.8.4-beta
              */
             version: string;
         };
         /**
-         * ItemUpdate
-         * @description Changes to one itinerary item; omitted fields stay unchanged.
+         * ItemSnapshotCreate
+         * @description Add one catalog attraction to the current snapshot as a locked visit.
+         *
+         *     Without day the service picks the best free slot on any trip day; with
+         *     day only, the best slot on that day. start_time needs a day.
          */
-        ItemUpdate: {
-            /**
-             * Day
-             * @description Move the item to this date; must be within the trip dates, otherwise 422.
-             * @example 2026-12-02
-             */
+        ItemSnapshotCreate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Attraction Id */
+            attraction_id: string;
+            /** Day */
             day?: string | null;
-            /**
-             * Start Time
-             * @description New start time; end_time moves so the visit length stays the same.
-             * @example 10:00:00
-             */
+            /** Start Time */
             start_time?: string | null;
-            /**
-             * Locked
-             * @description True stops the generator from moving this item.
-             * @example true
-             */
+            /** User Priority */
+            user_priority?: number | null;
+        };
+        /**
+         * ItemSnapshotUpdate
+         * @description Edit the current snapshot; explicit null keeps the existing field.
+         */
+        ItemSnapshotUpdate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Day */
+            day?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** Locked */
             locked?: boolean | null;
         };
         /**
-         * Itinerary
-         * @description A day-by-day plan for a trip.
+         * ItineraryDaySnapshot
+         * @description A local date with chronologically ordered activities.
          */
-        Itinerary: {
-            /**
-             * Trip Id
-             * @description ID of the trip.
-             * @example 1
-             */
-            trip_id: number;
-            /**
-             * Version
-             * @description Increases by 1 every time the itinerary changes.
-             * @example 1
-             */
-            version: number;
-            /**
-             * Days
-             * @description One entry per date from start_date to end_date, in order.
-             * @example [
-             *       {
-             *         "date": "2026-12-01",
-             *         "items": [
-             *           {
-             *             "attraction": {
-             *               "attraction_id": "attr-old-town",
-             *               "lat": 5.4141,
-             *               "lng": 100.3288,
-             *               "name": "Penang Old Town Heritage Walk",
-             *               "opening_hours": {
-             *                 "close_time": "18:00:00",
-             *                 "open_time": "09:00:00"
-             *               },
-             *               "opening_hours_status": "available",
-             *               "type": "historical",
-             *               "visit_duration_min": 120
-             *             },
-             *             "end_time": "11:00:00",
-             *             "item_id": 1,
-             *             "locked": false,
-             *             "priority": "high",
-             *             "reminders": [
-             *               "Do not touch, climb on, or write on historical structures.",
-             *               "Take your rubbish with you."
-             *             ],
-             *             "start_time": "09:00:00",
-             *             "travel_time_status": "not_applicable"
-             *           }
-             *         ]
-             *       }
-             *     ]
-             */
-            days: components["schemas"]["ItineraryDay"][];
-            /**
-             * Conflicts
-             * @description Problems found in the schedule; empty when there are none.
-             * @example [
-             *       {
-             *         "item_ids": [
-             *           2,
-             *           3
-             *         ],
-             *         "message": "Only 0 min to travel from Penang National Park Trail to Penang State Museum; about 40 min needed.",
-             *         "type": "insufficient_travel_time"
-             *       }
-             *     ]
-             */
-            conflicts: components["schemas"]["Conflict"][];
-            /**
-             * Generated At
-             * Format: date-time
-             * @description When this version was created.
-             * @example 2026-10-29T08:00:00Z
-             */
-            generated_at: string;
-        };
-        /**
-         * ItineraryDay
-         * @description All items planned for one date.
-         */
-        ItineraryDay: {
+        ItineraryDaySnapshot: {
             /**
              * Date
              * Format: date
-             * @description The date of this day.
-             * @example 2026-12-01
              */
             date: string;
-            /**
-             * Items
-             * @description Items sorted by start_time; may be empty.
-             * @example [
-             *       {
-             *         "attraction": {
-             *           "attraction_id": "attr-old-town",
-             *           "lat": 5.4141,
-             *           "lng": 100.3288,
-             *           "name": "Penang Old Town Heritage Walk",
-             *           "opening_hours": {
-             *             "close_time": "18:00:00",
-             *             "open_time": "09:00:00"
-             *           },
-             *           "opening_hours_status": "available",
-             *           "type": "historical",
-             *           "visit_duration_min": 120
-             *         },
-             *         "end_time": "11:00:00",
-             *         "item_id": 1,
-             *         "locked": false,
-             *         "priority": "high",
-             *         "reminders": [
-             *           "Do not touch, climb on, or write on historical structures.",
-             *           "Take your rubbish with you."
-             *         ],
-             *         "start_time": "09:00:00",
-             *         "travel_time_status": "not_applicable"
-             *       }
-             *     ]
-             */
-            items: components["schemas"]["ItineraryItem"][];
+            /** Items */
+            items: components["schemas"]["ItineraryItemSnapshot"][];
         };
         /**
-         * ItineraryItem
-         * @description One scheduled visit.
+         * ItineraryGenerationInput
+         * @description Preserve original generation choices with the resulting snapshot.
          */
-        ItineraryItem: {
+        ItineraryGenerationInput: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
             /**
-             * Item Id
-             * @description ID of this item in the itinerary.
-             * @example 1
+             * Preserve Locked
+             * @default true
+             * @constant
              */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+        };
+        /**
+         * ItineraryItemSnapshot
+         * @description A stable logical activity in one immutable version.
+         */
+        ItineraryItemSnapshot: {
+            /** Item Id */
             item_id: number;
-            /**
-             * @description The place being visited.
-             * @example {
-             *       "attraction_id": "attr-old-town",
-             *       "lat": 5.4141,
-             *       "lng": 100.3288,
-             *       "name": "Penang Old Town Heritage Walk",
-             *       "opening_hours": {
-             *         "close_time": "18:00:00",
-             *         "open_time": "09:00:00"
-             *       },
-             *       "opening_hours_status": "available",
-             *       "type": "historical",
-             *       "visit_duration_min": 120
-             *     }
-             */
-            attraction: components["schemas"]["Attraction"];
+            attraction: components["schemas"]["AttractionSnapshot"];
             /**
              * Start Time
              * Format: time
-             * @description Visit start time.
-             * @example 09:00:00
              */
             start_time: string;
             /**
              * End Time
              * Format: time
-             * @description Visit end time.
-             * @example 11:00:00
              */
             end_time: string;
-            /**
-             * Travel Time From Previous Min
-             * @description Estimated minutes of travel from the previous item; null for the first item of a day or when the estimate is unavailable.
-             * @example 25
-             * @example null
-             */
+            /** Travel Time From Previous Min */
             travel_time_from_previous_min: number | null;
             /**
              * Travel Time Status
-             * @description "not_applicable" for the first item of a day; "unavailable" when no route estimate could be retrieved.
-             * @default available
-             * @example available
-             * @example unavailable
-             * @example not_applicable
              * @enum {string}
              */
             travel_time_status: "available" | "unavailable" | "not_applicable";
-            /**
-             * Travel Time Source
-             * @description Where the travel-time estimate came from (travel times are always estimates); null when there is no estimate.
-             * @example OpenRouteService
-             * @example null
-             */
-            travel_time_source?: string | null;
+            /** Travel Time Source */
+            travel_time_source: string | null;
             /**
              * Priority
-             * @description How important the visit is.
-             * @example high
              * @enum {string}
              */
             priority: "high" | "medium" | "low";
-            /**
-             * Locked
-             * @description True when the user fixed this item in place.
-             * @example false
-             */
+            /** Locked */
             locked: boolean;
-            /**
-             * Reminders
-             * @description Responsible-travel reminders for this place; may be empty.
-             * @example [
-             *       "Keep a safe distance from wildlife and do not feed animals."
-             *     ]
-             */
+            /** Reminders */
             reminders: string[];
+            travel_time_estimate: components["schemas"]["DurationEstimate"] | null;
+            /**
+             * Reminder Notes
+             * @description Optional. The same reminders as `reminders`, in the same order, each with its source.
+             */
+            reminder_notes?: components["schemas"]["ReminderNote"][];
+        };
+        /**
+         * ItinerarySnapshot
+         * @description Versioned itinerary with local times and an input snapshot.
+         */
+        ItinerarySnapshot: {
+            /** Trip Id */
+            trip_id: number;
+            /** Version */
+            version: number;
+            /** Days */
+            days: components["schemas"]["ItineraryDaySnapshot"][];
+            /** Conflicts */
+            conflicts: components["schemas"]["Conflict"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Timezone
+             * @enum {string}
+             */
+            timezone: "Asia/Kuala_Lumpur" | "Asia/Kuching";
+            input_snapshot: components["schemas"]["TripInputSnapshot"];
+            generation_input: components["schemas"]["ItineraryGenerationInput"];
+            /** Is Stale */
+            is_stale: boolean;
+            /**
+             * Unscheduled
+             * @description Optional. Chosen attractions left out of this version because they did not fit (only with overflow "unschedule"); empty otherwise. Edits keep the list of the version they start from.
+             */
+            unscheduled?: components["schemas"]["UnscheduledAttraction"][];
+            /**
+             * Change Kind
+             * @description Optional. How this version was made: "generated" by POST /generate, or one manual edit: "item_updated" (PATCH), "item_added" (POST items) or "item_removed" (DELETE items).
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+        };
+        /**
+         * ItineraryVersionPage
+         * @description A bounded descending list of immutable versions.
+         */
+        ItineraryVersionPage: {
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["ItineraryVersionSummary"][];
+        };
+        /**
+         * ItineraryVersionSummary
+         * @description List a saved version without returning every activity.
+         */
+        ItineraryVersionSummary: {
+            /** Trip Id */
+            trip_id: number;
+            /** Version */
+            version: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Is Current */
+            is_current: boolean;
+            /**
+             * Change Kind
+             * @description Optional. How this version was made.
+             * @default generated
+             * @enum {string}
+             */
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
         };
         /**
          * JournalCreate
@@ -1712,6 +3421,18 @@ export interface components {
              */
             tested_at: string;
         };
+        /** LikeRead */
+        LikeRead: {
+            /** Liked */
+            liked: boolean;
+            /** Like Count */
+            like_count: number;
+        };
+        /** LikeRequest */
+        LikeRequest: {
+            /** Liked */
+            liked: boolean;
+        };
         /**
          * Location
          * @description Map position of the accommodation.
@@ -1735,6 +3456,61 @@ export interface components {
              * @example 100.3288
              */
             lng: number;
+        };
+        /**
+         * LoginRequest
+         * @description Email and password sent by the sign-in page.
+         */
+        LoginRequest: {
+            /**
+             * Email
+             * @example test@taoas.local
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** MomentPage */
+        MomentPage: {
+            /** Items */
+            items: components["schemas"]["MomentRead"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /**
+         * MomentRead
+         * @description Fields visible to a viewer of this moment.
+         */
+        MomentRead: {
+            /** Liked */
+            liked: boolean;
+            /** Like Count */
+            like_count: number;
+            /** Public Moment */
+            public_moment: boolean;
+            /** Sample Topic */
+            sample_topic?: string | null;
+            /** Photo Credit */
+            photo_credit?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Comment Count */
+            comment_count: number;
+            /** Entry Id */
+            entry_id: number;
+            /** Author Name */
+            author_name: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Text */
+            text: string;
+            /** Photo Paths */
+            photo_paths: string[];
         };
         /**
          * NewsItem
@@ -1774,24 +3550,28 @@ export interface components {
             verified: boolean;
         };
         /**
-         * OpeningHours
-         * @description Daily opening hours of an attraction.
+         * OpeningHoursSnapshot
+         * @description One supported same-day local opening window.
          */
-        OpeningHours: {
+        OpeningHoursSnapshot: {
             /**
              * Open Time
              * Format: time
-             * @description Opening time.
-             * @example 09:00:00
              */
             open_time: string;
             /**
              * Close Time
              * Format: time
-             * @description Closing time.
-             * @example 17:00:00
              */
             close_time: string;
+        };
+        /**
+         * PostShareLink
+         * @description The owner-facing path for the current share, if one exists.
+         */
+        PostShareLink: {
+            /** Url */
+            url: string | null;
         };
         /**
          * ProviderOption
@@ -1806,6 +3586,105 @@ export interface components {
             requires_api_key: boolean;
             /** Implemented */
             implemented: boolean;
+        };
+        /**
+         * RankedDestination
+         * @description A strictly better alternative and the evidence behind the difference.
+         */
+        RankedDestination: {
+            /** Destination */
+            destination: string;
+            /** Score */
+            score: number;
+            /** Goals */
+            goals: components["schemas"]["DestinationGoalAnalysis"][];
+            /** Factors */
+            factors: components["schemas"]["DestinationFactorEvaluation"][];
+        };
+        /**
+         * RegisterRequest
+         * @description Email and the password the new user chooses on the sign-up page.
+         */
+        RegisterRequest: {
+            /**
+             * Email
+             * @example jinleyan@student.usm.my
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * ReminderNote
+         * @description One reminder with where it comes from.
+         */
+        ReminderNote: {
+            /** Text */
+            text: string;
+            /**
+             * Source
+             * @description M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from.
+             */
+            source: string;
+        };
+        /**
+         * ReplanSnapshotRequest
+         * @description Explicitly release incompatible locked visits and plan the updated trip.
+         */
+        ReplanSnapshotRequest: {
+            /** Attractions */
+            attractions: components["schemas"]["SnapshotAttractionChoice"][];
+            /**
+             * Preserve Locked
+             * @default true
+             * @constant
+             */
+            preserve_locked: true;
+            /**
+             * Day Start Time
+             * Format: time
+             * @description Optional. Earliest local start time the generator plans each day.
+             * @default 09:00:00
+             * @example 09:00:00
+             */
+            day_start_time: string;
+            /**
+             * Day End Time
+             * Format: time
+             * @description Optional. Latest local end time the generator plans each day; it must be later than day_start_time.
+             * @default 18:00:00
+             * @example 18:00:00
+             */
+            day_end_time: string;
+            /**
+             * Travel Mode
+             * @description Optional. How the traveller moves between attractions. A mode the route provider does not support makes travel times "unavailable".
+             * @default driving
+             * @example driving
+             * @enum {string}
+             */
+            travel_mode: "driving" | "walking" | "cycling" | "transit";
+            /**
+             * Overflow
+             * @description Optional. "keep" (default) schedules every chosen attraction and reports conflicts when the days are too full. "unschedule" places as many as fit (at most 4 a day, inside the day window and known opening hours), highest priority first, and returns the chosen attractions that did not fit in ItinerarySnapshot.unscheduled. Locked activities are always kept.
+             * @default keep
+             * @example keep
+             * @enum {string}
+             */
+            overflow: "keep" | "unschedule";
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Expected Trip Updated At
+             * Format: date-time
+             * @description The current trip updated_at timestamp confirmed by the user.
+             */
+            expected_trip_updated_at: string;
+            /**
+             * Release Item Ids
+             * @description Exact set of incompatible locked item_ids the user agreed to release.
+             */
+            release_item_ids: number[];
         };
         /**
          * ShareRead
@@ -1860,6 +3739,16 @@ export interface components {
              *     ]
              */
             entry_ids: number[];
+        };
+        /**
+         * SnapshotAttractionChoice
+         * @description A catalog attraction selected for a target itinerary.
+         */
+        SnapshotAttractionChoice: {
+            /** Attraction Id */
+            attraction_id: string;
+            /** User Priority */
+            user_priority?: number | null;
         };
         /**
          * SuggestWeightsRequest
@@ -1961,6 +3850,156 @@ export interface components {
             details: string;
         };
         /**
+         * TransportationOptionRead
+         * @description A sourced flight or train quote and its explicit optional values.
+         */
+        TransportationOptionRead: {
+            /** Option Id */
+            option_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "flight" | "train";
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /**
+             * Return Date
+             * Format: date
+             */
+            return_date: string;
+            /** Departure Location */
+            departure_location: string;
+            /** Arrival Location */
+            arrival_location: string;
+            /** Departure Time */
+            departure_time: string | null;
+            /**
+             * Departure Time Status
+             * @enum {string}
+             */
+            departure_time_status: "available" | "unavailable";
+            /** Arrival Time */
+            arrival_time: string | null;
+            /**
+             * Arrival Time Status
+             * @enum {string}
+             */
+            arrival_time_status: "available" | "unavailable";
+            /** Return Departure Time */
+            return_departure_time?: string | null;
+            /**
+             * Return Departure Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_departure_time_status: "available" | "unavailable";
+            /** Return Arrival Time */
+            return_arrival_time?: string | null;
+            /**
+             * Return Arrival Time Status
+             * @default unavailable
+             * @enum {string}
+             */
+            return_arrival_time_status: "available" | "unavailable";
+            /** Service Number */
+            service_number: string | null;
+            /**
+             * Service Number Status
+             * @enum {string}
+             */
+            service_number_status: "available" | "unavailable";
+            /** Estimated Price */
+            estimated_price: number | null;
+            /**
+             * Estimated Price Status
+             * @enum {string}
+             */
+            estimated_price_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+            /**
+             * Is Estimate
+             * @constant
+             */
+            is_estimate: true;
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Booking Url */
+            booking_url: string | null;
+            /**
+             * Booking Url Status
+             * @enum {string}
+             */
+            booking_url_status: "available" | "unavailable";
+            /** Within Budget */
+            within_budget: boolean | null;
+            /**
+             * Within Budget Status
+             * @enum {string}
+             */
+            within_budget_status: "available" | "unavailable";
+        };
+        /**
+         * TransportationRecommendationRequest
+         * @description Select which supported methods to search between trip endpoints.
+         */
+        TransportationRecommendationRequest: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Sort By
+             * @default price_asc
+             * @enum {string}
+             */
+            sort_by: "price" | "price_asc" | "price_desc" | "departure" | "departure_earliest" | "departure_latest" | "return_earliest" | "return_latest";
+        };
+        /**
+         * TransportationRecommendationsRead
+         * @description Independent flight/train results, provenance and travel-budget comparison.
+         */
+        TransportationRecommendationsRead: {
+            /** Trip Id */
+            trip_id: number;
+            /** Methods */
+            methods: ("flight" | "train")[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["TransportationOptionRead"][];
+            /** Source */
+            source: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Budget */
+            budget: number | null;
+            /**
+             * Budget Status
+             * @enum {string}
+             */
+            budget_status: "available" | "unavailable";
+            /** Currency */
+            currency: string;
+        };
+        /**
          * TripCreate
          * @description Fields a client sends to create a trip; the owner comes from login.
          */
@@ -1995,6 +4034,51 @@ export interface components {
             interests?: string[];
             /** Request Text */
             request_text?: string | null;
+        };
+        /**
+         * TripInputSnapshot
+         * @description Immutable public trip inputs stored with a module's derived result.
+         *
+         *     Ownership is checked through get_trip_for_user before creating a snapshot.
+         *     The snapshot intentionally contains no account or private database fields.
+         */
+        TripInputSnapshot: {
+            /** Id */
+            id: number;
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Travellers */
+            travellers: number;
+            /** Budget */
+            budget: number;
+            /** Currency */
+            currency: string;
+            /** Interests */
+            interests: string[];
+            /** Request Text */
+            request_text: string | null;
+            /**
+             * Timezone
+             * @enum {string}
+             */
+            timezone: "Asia/Kuala_Lumpur" | "Asia/Kuching";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * TripRead
@@ -2065,6 +4149,29 @@ export interface components {
             interests?: string[] | null;
             /** Request Text */
             request_text?: string | null;
+        };
+        /**
+         * UnscheduledAttraction
+         * @description A chosen attraction that the generator left out (overflow "unschedule").
+         */
+        UnscheduledAttraction: {
+            attraction: components["schemas"]["AttractionSnapshot"];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "low";
+            /**
+             * Reason
+             * @description Why it was left out. no_room: no day had a free slot inside the day window, the known opening hours and the 4-activities-a-day limit.
+             * @constant
+             */
+            reason: "no_room";
+            /**
+             * Message
+             * @description A sentence for the traveller.
+             */
+            message: string;
         };
         /**
          * UserRead
@@ -2262,7 +4369,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2275,6 +4384,15 @@ export interface operations {
                     "application/json": components["schemas"]["TripRead"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_trip_api_trips_post: {
@@ -2282,7 +4400,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2317,7 +4437,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2348,7 +4470,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2377,7 +4501,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2392,6 +4518,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    translate_display_api_destination_translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationTranslationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationTranslationResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2425,12 +4586,45 @@ export interface operations {
             };
         };
     };
+    get_factors_api_destination_factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     suggest_weights_api_destination_suggest_weights_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2458,12 +4652,154 @@ export interface operations {
             };
         };
     };
+    consult_api_destination_consult_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationConsultRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationConsultResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recalculate_consultation_api_destination_consult_recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationScoreRecalculationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationScoreRecalculationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_destination_consult_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationAlternativePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consult_alternatives_api_destination_consult_alternatives_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationAlternativePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationAlternativePlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analyze_api_destination_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2496,7 +4832,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2531,7 +4869,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2542,6 +4882,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DestinationSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transportation_recommendations_api_budget_v1_recommendations_transport_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportationRecommendationsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accommodation_recommendations_api_budget_v1_recommendations_accommodation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccommodationRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccommodationRecommendationsRead"];
                 };
             };
             /** @description Validation Error */
@@ -2580,7 +4990,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2615,7 +5027,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2626,6 +5040,396 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_snapshot_estimate_api_budget_v1_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Trip currency changed before saving */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_history_api_budget_v1__trip_id__estimates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimatePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_detail_api_budget_v1__trip_id__estimates__estimate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                estimate_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_snapshot_estimate_api_budget_v1__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetEstimateSnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_budget_plan_api_budget_v1__trip_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_budget_plan_api_budget_v1__trip_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_expenses_api_budget_v1__trip_id__expenses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_expense_api_budget_v1__trip_id__expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_expense_api_budget_v1__trip_id__expenses__expense_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_expense_api_budget_v1__trip_id__expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                expense_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetExpenseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_summary_api_budget_v1__trip_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetSummary"];
                 };
             };
             /** @description Validation Error */
@@ -2659,16 +5463,56 @@ export interface operations {
             };
         };
     };
+    list_attractions_api_itinerary_attractions_get: {
+        parameters: {
+            query: {
+                /** @description The trip whose destination's catalog to list. */
+                trip_id: number;
+                /** @description Page size. */
+                limit?: number;
+                /** @description next_cursor from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttractionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_api_itinerary_generate_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GenerateRequest"];
+                "application/json": components["schemas"]["GenerateSnapshotRequest"];
             };
         };
         responses: {
@@ -2678,8 +5522,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replan_api_itinerary__trip_id__replan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip to replan. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplanSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Version conflict, stale trip timestamp, or mismatched incompatible locked items */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2699,7 +5588,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2709,7 +5600,117 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_itinerary__trip_id__versions_get: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: number;
+                /** @description next_cursor from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryVersionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_itinerary__trip_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                /** @description Version number, 1 or higher. */
+                version: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_item_api_itinerary__trip_id__items__item_id__delete: {
+        parameters: {
+            query: {
+                /** @description The current version number. */
+                expected_version: number;
+            };
+            header?: never;
+            path: {
+                trip_id: number;
+                item_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
                 };
             };
             /** @description Validation Error */
@@ -2731,11 +5732,13 @@ export interface operations {
                 trip_id: number;
                 item_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ItemUpdate"];
+                "application/json": components["schemas"]["ItemSnapshotUpdate"];
             };
         };
         responses: {
@@ -2745,7 +5748,110 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Itinerary"];
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_item_api_itinerary__trip_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSnapshotCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_api_journal_photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_post_photos_api_journal_entries__entry_id__photos_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
             /** @description Validation Error */
@@ -2779,12 +5885,51 @@ export interface operations {
             };
         };
     };
+    create_caption_api_journal_trip__trip_id__caption_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_journal_api_journal_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2819,7 +5964,9 @@ export interface operations {
             path: {
                 trip_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2850,7 +5997,9 @@ export interface operations {
             path: {
                 journal_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2878,6 +6027,37 @@ export interface operations {
             };
         };
     };
+    delete_entry_api_journal_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_entry_api_journal_entries__entry_id__patch: {
         parameters: {
             query?: never;
@@ -2885,7 +6065,9 @@ export interface operations {
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2920,7 +6102,9 @@ export interface operations {
             path: {
                 journal_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2948,12 +6132,595 @@ export interface operations {
             };
         };
     };
-    read_current_user_api_users_me_get: {
+    get_post_share_api_journal_entries__entry_id__share_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_post_share_api_journal_entries__entry_id__share_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_post_share_api_journal_entries__entry_id__share_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_post_share_api_journal_shared__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_post_photo_api_journal_shared__code__photos__position__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position: number;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_moments_api_journal_moments_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MomentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moment_photo_api_journal_moments__entry_id__photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                photo_id: string;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_moment_api_journal_moments__entry_id__like_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LikeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_comments_api_journal_moments__entry_id__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_journal_moments__entry_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_album_link_api_journal__journal_id__album_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_album_link_api_journal__journal_id__album_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_album_link_api_journal__journal_id__album_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_album_api_journal_albums__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_album_photo_api_journal_albums__code__photos__post___position__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                post: number;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_api_users_login_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_api_users_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_users_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_current_user_api_users_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2966,6 +6733,15 @@ export interface operations {
                     "application/json": components["schemas"]["UserRead"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_data_sources_api_datasources_get: {
@@ -2973,7 +6749,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2986,6 +6764,15 @@ export interface operations {
                     "application/json": components["schemas"]["DataSourceRead"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     update_data_source_api_datasources__service_name__patch: {
@@ -2995,7 +6782,9 @@ export interface operations {
             path: {
                 service_name: string;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3030,7 +6819,9 @@ export interface operations {
             path: {
                 service_name: string;
             };
-            cookie?: never;
+            cookie?: {
+                taoas_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {

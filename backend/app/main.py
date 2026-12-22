@@ -22,16 +22,20 @@ from app.itinerary.router import router as itinerary_router
 from app.journal.router import router as journal_router
 from app.trips.router import router as trips_router
 from app.users.router import router as users_router
-from app.users.service import ensure_test_user
+from app.users.service import ensure_builtin_accounts
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Prepare the development account before accepting requests."""
-    if settings.fake_auth:
-        db.create_db_and_tables()
-        with Session(db.engine) as session:
-            ensure_test_user(session)
+    """Prepare the database and the team and demo accounts before accepting requests.
+
+    SQLite/PostgreSQL tables are created if needed; Oracle must already be
+    migrated to head. Missing team and demo accounts (app/users/builtin_accounts.py)
+    are created on every start; existing accounts are never changed.
+    """
+    db.create_db_and_tables()
+    with Session(db.engine) as session:
+        ensure_builtin_accounts(session)
     yield
 
 

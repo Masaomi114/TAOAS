@@ -4,10 +4,11 @@ from datetime import date, timedelta
 
 import pytest
 from sqlalchemy.engine import Engine
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.trips.schemas import TripCreate
 from app.trips.service import create_trip, get_trip_for_user, list_trips
+from app.users.models import User  # test setup only
 from scripts import seed_demo
 
 TODAY = date(2026, 11, 2)
@@ -103,7 +104,8 @@ def test_main_prints_a_summary_and_keeps_other_users_trips(
     assert "Created 3 trip(s)" in output
     assert "George Town -> Langkawi" in output
     with Session(test_engine) as session:
-        assert get_trip_for_user(session, other_users_trip_id, user_id=2) is not None
+        other = session.exec(select(User).where(User.email == "other@example.com")).one()
+        assert get_trip_for_user(session, other_users_trip_id, user_id=other.id) is not None
 
     assert seed_demo.main([]) == 0
     assert "Created 0 trip(s), refreshed 3" in capsys.readouterr().out

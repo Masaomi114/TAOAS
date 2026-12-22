@@ -14,7 +14,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_upgrade_downgrade_upgrade(test_engine: Engine) -> None:
-    """upgrade head, downgrade -1, then upgrade head again all succeed."""
+    """Upgrade, remove the data-source migration, and upgrade again."""
     config = Config(str(BACKEND_DIR / "alembic.ini"))
 
     command.upgrade(config, "head")
@@ -31,7 +31,8 @@ def test_upgrade_downgrade_upgrade(test_engine: Engine) -> None:
         "updated_by_user_id",
     }
 
-    command.downgrade(config, "-1")
+    # A named revision, so later migrations on top do not change this test.
+    command.downgrade(config, "0002_trip_plan")
     tables = inspect(test_engine).get_table_names()
     assert "datasource_setting" not in tables
     assert "trip_plan" in tables

@@ -1,8 +1,14 @@
 # TAOAS 后端：Oracle 11g 使用说明
 
+后续后端功能开发、联调和数据库验收统一使用 **Oracle 11g**，MySQL 适配已取消。
+开发使用 `TAOAS_DEV`，数据库集成测试使用独立的 `TAOAS_TEST`。
+新增模型、查询和迁移必须在 Oracle 11g 上验证；现有 SQLite 测试仅用于回归检查，
+不能代替 Oracle 验收。SQLite/PostgreSQL 仅保留现有回归与旧打包支持。
+日常开发请使用下面的 Oracle 启动流程。
+
 Oracle 支持基于 `v0.1.0-ea`（`d2ece8376aa2bb016f64eede6fb3d8db5acdf54a`）。
 保留 FastAPI、同步 SQLModel/SQLAlchemy、Alembic 和原有 HTTP API；React/Vite
-前端与 Android 只访问 FastAPI，不能持有数据库密码或直接连接 Oracle。
+前端只访问 FastAPI，不能持有数据库密码或直接连接 Oracle。仓库目前没有 Android 客户端。
 初始化适用于空 schema。已有 SQLite 数据需要单独规划迁移。
 
 ## 平时查看开发效果：一个窗口启动
@@ -148,7 +154,6 @@ ORACLE_THICK_MODE=true
 ORACLE_CLIENT_LIB_DIR=C:/Oracle/your-compatible-client
 # 可选：
 # ORACLE_CLIENT_CONFIG_DIR=C:/Oracle/network/admin
-FAKE_AUTH=true
 ```
 
 Windows 路径可在 dotenv 中用正斜线，或在 PowerShell 中使用单引号字符串。
@@ -186,7 +191,7 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
 ```
 
 Oracle 启动和 seed_demo **只检查 Alembic head，不执行 create_all 补表**；
-漏迁移会报错。FAKE_AUTH 仍创建固定开发用户 ID=1，不修改已有冲突账户。
+漏迁移会报错。每次启动都会补建缺少的团队账号和 demo 账号（test@taoas.local 固定为 ID=1），不修改已有账户；ID=1 被其他账户占用时启动失败。
 不要盲目 stamp，也不要执行 seed_demo --reset 清理已有旅行。
 
 桌面启动器 `python -m app.launcher` 仍优先读取进程环境，其次
@@ -214,19 +219,23 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
 在子进程中明确传入 Oracle DATABASE_URL，避免在新终端误写默认 SQLite。
 只允许 TAOAS_DEV，拒绝 TAOAS_TEST 和本机管理员身份，不提供 --reset。
 
-演示内容为 George Town → Langkawi、Ipoh 和 Melaka 三个旅行，属于临时用户 ID=1。
+演示内容为 George Town → Langkawi、Ipoh 和 Melaka 三个旅行，属于默认演示用户 ID=1（`test@taoas.local`，密码 `123456`）。
 日期按运行当天向后安排。重复执行不会重复添加相同演示旅行，会更新它们的日期和
-演示字段；不删除其他旅行。完成后刷新前端旅行列表或访问 `/api/trips`。
-目的地、预算、行程、日记模块在 v0.1.0-ea 中仍有 stub，演示数据不会实现未完成的功能。
+演示字段；不删除其他旅行。完成后以 `test@taoas.local` 登录并刷新前端旅行列表或访问 `/api/trips`。
+在当前 `dev` 分支上，行程（M3）和日记（M4）已是真实持久化功能，目的地（M1）已接入 AI 咨询与景点目录评分，预算（M2）及已保存行程的部分目的地评分仍为 stub。
 
 ## Oracle 11g 存储决策和迁移影响
 
-只保留已有三张表：`user_account`、`trip_plan`、`datasource_setting`；
-四个业务模块仍是 stub，不创建讨论中的业务表，不跨模块查询表。
-没有改变请求/响应 schemas 和 API 字段。
+当前数据库包含 12 张已实现表：基础表 `user_account`、`trip_plan`、`datasource_setting`，
+日记模块（`0004`–`0006`）的 `journal_book`、`journal_entry`、`journal_photo`、`journal_post_share`、`journal_shared_photo`，
+以及行程模块（`0007`）的 `itin_itinerary`、`itin_activity`、`itin_version`、`itin_version_item`；
+目的地（`dest_`）和预算（`budget_`）目前尚无数据表，所有模块均严格遵守不跨模块查询表的边界。
+行程模块（M3）已切入 v1 快照契约；其他模块的独立 v1 目标 DTO 继续单独维护，待切换时再更新运行路由。
 
-- 主键使用 `user_account_seq`（从 2 开始，为临时用户 ID=1 留位）、
-  `trip_plan_seq`、`datasource_setting_seq`。SQLAlchemy INSERT 使用 NEXTVAL 和
+- 整数主键使用各自的 Oracle sequence：`user_account_seq`（从 2 开始，为演示用户 ID=1 留位）、
+  `trip_plan_seq`、`datasource_setting_seq`、`journal_book_seq`、`journal_entry_seq`、
+  `itin_itinerary_seq`、`itin_activity_seq`、`itin_version_seq`、`itin_version_item_seq`
+  （`journal_photo` 与 `journal_post_share` / `journal_shared_photo` 使用定长字符串随机标识/复合主键）。SQLAlchemy INSERT 使用 NEXTVAL 和
   RETURNING，可 refresh。sequence 不保证连续，也不跟随任意人工指定的 ID；
   除规定的 ID=1 外不要直接写 ID。无 SELECT MAX(id)+1，也不使用 12c IDENTITY。
 - `interests` 在 Oracle 存为 ASCII 转义的 JSON 文本/NCLOB，读回仍为 list；
@@ -237,8 +246,8 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
   这些 LOB 不用于 SQL 比较/排序/索引；现有查询只按 ID、用户 ID、service 查询，
   seed_demo 在 Python 中比较旅行内容。手写 SQL 看到的是编码文本，应经 ORM 类型读写。
 - 唯一键 `email` 为 NVARCHAR2(1000)，`service` 为 NVARCHAR2(64)，以支持索引，
-  不使用 LOB 比较。当前 API 没有用户注册字段，service 为固定四种已知服务；
-  将来新增用户注册 API 时应评估索引键长度与已核实的国家字符集。
+  不使用 LOB 比较。用户注册接口 `POST /api/users/register` 会将邮箱转为小写并校验格式后存入该唯一列，`service` 为固定四种已知服务；
+  若后续扩展索引键字段，仍应结合已核实的国家字符集评估长度限制。
 - 日期保持 DATE；时间使用 TIMESTAMP(6)，按现有约定保存无时区 UTC，保留微秒。
   带时区输入先转换为 UTC。bool 显式使用整数存储并读回 Python bool，避免新版方言离线生成 11g 不支持的 BOOLEAN。
   budget 保持原 API 的 float，Oracle 使用 BINARY_DOUBLE 保留 IEEE 双精度，
@@ -247,9 +256,9 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
   和索引均小于限制。分页禁用 FETCH FIRST，使用 ROWNUM 兼容语法。
   SQLite PRAGMA 和 check_same_thread 只应用于 SQLite。
 
-必要修改了原三条建表迁移的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
-无自增的 11g 上失败，追加迁移无法补救。保留原 revision/down_revision，恰好一个
-head：`0003_datasources_setting`；SQLite/PostgreSQL 分支保持原建表定义。
+Oracle 适配时必要修改了最初三条基础建表迁移（`0001`–`0003`）的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
+无自增的 11g 上失败，追加迁移无法补救；后续新增的业务表迁移（`0004`–`0007`）同样内置了 Oracle sequence 与兼容类型。全链保持单一
+head（当前为 `0007_itinerary_snapshot`）；SQLite/PostgreSQL 分支保持原建表定义。
 Oracle 降级只删除相应迁移创建的表（PURGE 防止本测试回收站残留）和 sequence，
 不清空整个 schema 或全局回收站。已有 SQLite/PostgreSQL 部署不会重放已执行迁移，
 因此无需修改数据。**已有手工 Oracle schema 不在此方案范围内**，不得 stamp 接管；
@@ -269,6 +278,16 @@ if (Test-Path -LiteralPath $oracleTestTemp) { throw 'Unexpected existing test di
 .\.venv\Scripts\python.exe -m scripts.oracle_setup test
 ```
 
+Windows 上也可以在仓库根目录直接运行 `test-oracle.cmd`（可双击）。它读取
+`oracle-dev.local` 中保存的连接参数，只询问一次 TAOAS_TEST 密码（不保存、不显示），
+监听器或 OracleServiceXE 未运行时会弹出一次管理员确认来启动它们，等数据库可登录后
+在独立临时目录运行同一个 Oracle 测试并在结束后删除。密码错误（ORA-01017）会立即停止，
+不会重试。TAOAS_TEST 仍须为空。
+
+openrouteservice 真实测试：在仓库根目录运行 `test-ors.cmd`，只询问一次 API key（隐藏输入，
+不保存、不显示），约发送 20 个请求，检查驾车/骑行/步行路线和一次槟城行程生成的真实
+交通时间。未设置 `TEST_ORS_API_KEY` 时普通 pytest 会跳过它。
+
 已有 SQLite 测试仍用每测试独立临时库；不会用旧 taoas.db。Oracle 离线测试检查
 完整迁移 SQL、sequence/RETURNING、分页、文本/JSON 编码和 Client 初始化顺序。
 离线通过不表示 Oracle 11g 连接或执行通过。
@@ -283,7 +302,7 @@ if (Test-Path -LiteralPath $oracleTestTemp) { throw 'Unexpected existing test di
 
 未配置 TEST_ORACLE_URL 时明确 skip；配置后连接/迁移失败会失败而不是 skip。
 可选择在后端环境配置此变量，但推荐隐藏输入脚本，避免密码出现在终端历史。
-验证记录：
+Oracle 适配提交 `cec2644` 的历史验证记录（不是最新分支的测试总数）：
 
 - Oracle XE/Client 11.2.0.2.0，Python Thick 模式，集成测试 6 passed。
   覆盖迁移、降级再升级、旅行 CRUD、隔离及存储类型。
@@ -330,93 +349,68 @@ SQLAlchemy 2.1 默认将 NCLOB 作为可扩展 NVARCHAR 输入。在 11g 上，L
 
 # TAOAS backend
 
+The agreed [target API contract v1](contracts/v1/README.md) covers all team
+modules, shared interfaces, snapshot schemas and implementation acceptance rules.
+Its [OpenAPI design](contracts/v1/openapi.json) is separate from the current
+running application's `contracts/openapi.json`. Regenerate the design with
+`python scripts/export_target_openapi.py`; use `--check` to detect stale exports.
+
 Travel All-in-One Assistant System is a university group project. This starter
 uses Python 3.11+, FastAPI, SQLModel, Alembic, pytest, and httpx. A temporary
 development login and user accounts are available; real authentication will be
-implemented later. Outside data (weather, places, news, routes) goes through
+implemented later. Outside data (weather, places, news, routes, and the DeepSeek language model) goes through
 `app/integrations/`; see "Using outside data in your module" below.
 
-## 1. Create and activate a virtual environment
+## Development entry point
 
-Open a terminal in the repository, then move into the backend folder. Run all
-commands below from `backend/` so the default SQLite file stays in one place.
+Use the Oracle setup and `start-dev.cmd` instructions above. Install frontend
+packages once with `npm ci` in `frontend/`. Do not start new feature work with
+an unconfigured `DATABASE_URL`: its code default remains SQLite for legacy
+regression and packaging, not the team's development target.
 
-```powershell
-cd backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-On macOS/Linux, activate it with `source .venv/bin/activate` instead.
-An activated environment keeps this project's packages separate from other
-Python projects. If PowerShell blocks activation, you can use
-`.venv\Scripts\python.exe` in place of `python` in the commands below.
-
-## 2. Install dependencies and configure settings
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-On macOS/Linux, use `cp .env.example .env` for the last command. Edit `.env` when
-you need different settings. Environment variables override the `.env` file.
-Never commit `.env` or API keys; `.env.example` contains safe examples only.
-
-The default is `DATABASE_URL=sqlite:///./taoas.db`. SQLite requires no database
-server. To use PostgreSQL, create a database on your PostgreSQL server, then set:
-
-```dotenv
-DATABASE_URL=postgresql://postgres:password@localhost:5432/taoas
-```
-
-The PostgreSQL driver is included in `requirements.txt`; application code does
-not need to change. URL-encode special characters in usernames and passwords.
-Restart the server after changing settings.
-
-## 3. Run the server
-
-```powershell
-python -m uvicorn app.main:app --reload
-```
-
-Open <http://127.0.0.1:8000/docs> to explore and try the API. Stop the server
-with Ctrl+C. The frontend development origin `http://localhost:5173` is allowed
-by CORS.
+Open <http://127.0.0.1:8000/docs> to explore the running API. Vite serves the
+frontend at <http://localhost:5173>. Stop the development console with Ctrl+C.
 
 The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok","version":"0.1.0-ea"}` |
+| `GET /health` | `{"status":"ok","version":"0.7.6-beta"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips; see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
-| `/api/destination/...` | Destination scoring (stub); see [destination contract](contracts/destination.md) |
+| `/api/destination/...` | AI consultation, weight suggestions and catalog attraction scoring (saved-trip weather/news/other factors are still stubs); see [destination contract](contracts/destination.md) |
 | `GET /api/budget/ping` | `{"module":"budget","status":"ok"}` |
-| `/api/budget/...` | Cost estimates (stub); see [budget contract](contracts/budget.md) |
+| `/api/budget/...` | Cost estimates (stub prices, real arithmetic); see [budget contract](contracts/budget.md) |
 | `GET /api/itinerary/ping` | `{"module":"itinerary","status":"ok"}` |
-| `/api/itinerary/...` | Day-by-day plans (stub); see [itinerary contract](contracts/itinerary.md) |
+| `/api/itinerary/...` | Day-by-day plans, 435-place catalog, saved versions and manual edits; see [itinerary contract](contracts/itinerary.md) |
 | `GET /api/journal/ping` | `{"module":"journal","status":"ok"}` |
-| `/api/journal/...` | Travel journal (stub); see [journal contract](contracts/journal.md) |
+| `/api/journal/...` | Persisted travel journal posts, photos, AI captions, share links and ZIP downloads; see [journal contract](contracts/journal.md) |
+| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/logout` | Create an account, sign in (sets an HttpOnly cookie) and sign out |
 | `GET /api/users/me` | Current user's `id`, `name`, `email`, and `created_at` |
 | `/api/datasources/...` | Data source settings for the integration lead; see [datasources contract](contracts/datasources.md) |
 
 Health and ping routes are public availability checks. `/api/users/me` uses
 `Depends(get_current_user)` from `app.core.auth` and never returns a password
-hash. `.env.example` sets `FAKE_AUTH=true` (when unset, it is off): startup
-creates tables if needed and seeds ID `1`, `Test User`, `test@taoas.local`.
-Existing test account data is preserved on restart; a different account at ID 1
+hash. Everyone signs in on the web app's `/login` page (or `POST /api/users/login`),
+and anyone can create an account on `/register` (only the email format is checked).
+On every start (Oracle migrations must be at head first) the backend creates the
+missing team accounts and the demo account (`test@taoas.local` as ID `1`, and
+`jitianjiao`, `linhuajian`, `lingenping` and `jinleyan` `@student.usm.my`), all
+with the password `123456`.
+Only the legacy SQLite/PostgreSQL path creates tables automatically.
+Existing account data is preserved on restart; a different account at ID 1
 causes startup to fail.
 
-`FAKE_AUTH` bypasses login for development. Set it to `false` and restart in any
-environment that must require authentication. Protected routes then return 401
-until real JWT authentication is implemented. See the [root README's dependency
+`FAKE_AUTH` was removed: nothing skips signing in, and an old `FAKE_AUTH` line in
+`.env` is ignored. Use an admin account or the demo account to change shared
+settings. Without signing in,
+user and feature routes return 401; data-source administration is limited to
+`ADMIN_EMAILS` (403 for everyone else). See the [root README's dependency
 example](../README.md#temporary-authentication) and [users contract](contracts/users.md)
 for how feature modules should use the dependency without depending on user tables.
 
-## 4. Run the tests
+## Regression tests
 
 ```powershell
 python -m pytest
@@ -429,30 +423,28 @@ every job must pass. Add feature tests in `tests/<module>/` as the project grows
 The shared test fixture replaces the database engine with a temporary SQLite
 database for each test, including startup seeding; local `taoas.db` is never used.
 Tests that need PostgreSQL run only when `TEST_POSTGRES_URL` points to an empty
-test database (GitHub Actions sets it); otherwise they are skipped.
+test database (GitHub Actions sets it); otherwise they are skipped. Live Oracle
+tests likewise require the dedicated `TAOAS_TEST` setup above. Run them for
+database changes; a skipped Oracle test is not acceptance evidence.
 
-## 5. Demo data
+## Demo data
 
-Create the shared demo trips for the fake-auth test user (ID 1):
+Use the Oracle seed instructions above (`python -m scripts.oracle_setup seed`)
+to target `TAOAS_DEV` explicitly. The helper delegates to `scripts.seed_demo`
+and adds the three shared demo trips. Repeating it updates their dates and
+example fields without duplicating them or deleting unrelated trips.
 
-```powershell
-python -m scripts.seed_demo
-python -m scripts.seed_demo --reset
-```
+The low-level `scripts.seed_demo --reset` option deletes every trip owned by
+the development user before seeding; it is not part of the normal setup flow.
+The Oracle helper deliberately does not expose that reset option.
 
-It adds George Town (Penang) to Langkawi, starting in 3 days for 3 days,
-2 travellers, MYR 1,500, interests nature / local food / culture, plus an
-Ipoh day trip and two days in Melaka. Dates are counted from today, so the
-weather stays inside the 14-day forecast window. Running it again creates no
-duplicates: the existing demo trips get today's dates. `--reset` first deletes
-all of the test user's trips. It uses `DATABASE_URL` like the server and saves
-trips through `app.trips.service`, never by writing to the table directly.
+## Version and production mode (the Windows app)
 
-## 6. Version and production mode (the Windows app)
-
-The release version is `__version__` in `app/__init__.py` (`0.1.0-ea`, shown
-to people as "v0.1.0 EA"). It must equal `version` in `frontend/package.json`;
-`tests/core/test_version.py` checks this. `/health` and `/docs` show it.
+The release version is `__version__` in `app/__init__.py` (`0.7.6-beta`, shown
+to people as "v0.7.6 BETA"). It must equal `version` in `frontend/package.json`;
+`tests/core/test_version.py` checks this. `/health` and `/docs` show it. See
+[Versions.md](../Versions.md) and [CHANGELOG.md](../CHANGELOG.md) for the
+PR-by-PR milestone history.
 
 In production mode the backend also serves the built frontend. Set
 `FRONTEND_DIST_DIR` to the output of `npm run build` (for example
@@ -486,19 +478,23 @@ for the options and how the app is built.
 - `app/trips/`: the shared trip API, available only through `/api/trips`.
 - `app/destination/`, `app/budget/`, `app/itinerary/`, `app/journal/`: team modules.
 - `app/integrations/`: the only way to reach outside services (weather, places,
-  news, routes); see [integrations.md](contracts/integrations.md).
+  news, routes, and the DeepSeek language model); see [integrations.md](contracts/integrations.md).
 - `app/datasources/`: which provider each outside service uses, and its API key
   (the Data Sources page in the app).
 - `alembic/`: database migration environment and revision files.
 - `tests/`: automated tests, with one folder per module.
 - `contracts/`: API contract documents and the exported `openapi.json`.
-- `docs/`: design documents, such as the [database design draft](docs/database-design.md).
+- `docs/`: design documents, such as the [database design guide](docs/database-design.md).
 - `scripts/`: helper scripts, such as `export_openapi.py` and `seed_demo.py`.
 
 Each team module has `router.py` (HTTP endpoints), `schemas.py` (request/response
 contracts), `models.py` (owned tables), and `service.py` (business logic).
-The destination, budget, itinerary, and journal modules currently have stub
-endpoints and no tables; users owns `user_account` and trips owns `trip_plan`.
+Users owns `user_account`, trips owns `trip_plan`, datasources owns
+`datasource_setting`, journal owns `journal_book`, `journal_entry`,
+`journal_photo`, `journal_post_share` and `journal_shared_photo`, and itinerary
+owns `itin_itinerary`, `itin_activity`, `itin_version` and `itin_version_item`.
+The destination and budget modules currently have no tables (`budget` default
+prices and saved-trip parts of `destination` remain stubs).
 Read [the repository contributor rules](../AGENTS.md) before adding features.
 Each module's contract in `contracts/` (for example the
 [trips contract](contracts/trips.md)) lists its endpoints and public service
@@ -513,133 +509,82 @@ discover `SQLModel.metadata`. For a new module, register its models there too.
 For database endpoints, inject a session with FastAPI's `Depends(get_session)`;
 the dependency closes the session after each request.
 
-For a fresh database with `FAKE_AUTH=false`, apply the included user migration
-before starting the server:
+Oracle schemas must be migrated before startup.
+The existing chain is:
 
-```powershell
-python -m alembic upgrade head
+```text
+0001_user_account -> 0002_trip_plan -> 0003_datasources_setting
+  -> 0004_journal_posts -> 0005_journal_photos -> 0006_journal_share_snapshots
+  -> 0007_itinerary_snapshot (head)
 ```
 
-After adding or changing tables, create and review a new migration:
-
-```powershell
-python -m alembic revision --autogenerate -m "Describe the schema change"
-python -m alembic upgrade head
-```
-
-Review the generated revision before applying or committing it. Alembic uses
-the same `DATABASE_URL` as the app and supports SQLite and PostgreSQL. There is
-an initial revision for `user_account`, followed by one for `trip_plan`.
-With `FAKE_AUTH=false`, startup does not
-create tables or seed users; use migrations for shared schema changes. With
-`FAKE_AUTH=true`, startup calls `create_db_and_tables()` for local development.
-If that has already created `user_account` in a local database, confirm it matches
-the initial migration and run `python -m alembic stamp 0001_user_account` to mark
-that existing schema before applying future migrations.
+Never use `create_all` or `alembic stamp` to hide a missing Oracle migration.
+Existing hand-created schemas require review before adoption.
 
 ## Adding a migration when several people work at the same time
 
-A migration is a small Python file in `alembic/versions/` that changes the
-database (for example, adds your module's table). Alembic keeps migrations in
-one straight line: each file names the one before it in `down_revision`.
-
-```text
-0001_user_account  <-  0002_trip_plan  <-  0003_budget_estimate  <-  ...
-```
-
-The newest migration is called the **head**. If two people both create a
-migration on top of `0002`, Alembic gets two heads and does not know which one
-comes first. The steps below avoid that. Run every command in PowerShell from
-the `backend` folder with the virtual environment activated.
-
 ### 1. Sync with `origin/dev` first
 
-Start from the newest `dev`, so you can see everyone's migrations:
+From your feature branch, fetch and merge the latest `origin/dev`, or create
+`feature/<description>` / `fix/<description>` from it for new work. In `backend/`:
 
 ```powershell
-git fetch origin
-git switch -c feature/budget-estimate origin/dev
-```
-
-If you already have a branch, bring in the latest `dev` instead:
-
-```powershell
-git fetch origin
-git merge origin/dev
-```
-
-Then list the migrations that already exist:
-
-```powershell
-Get-ChildItem alembic\versions
 python -m alembic heads
+Get-ChildItem alembic\versions
 ```
 
-`alembic heads` should print exactly one revision, for example
-`0002_trip_plan (head)`. Your migration goes after that one.
+There must be one head. At this revision it is `0007_itinerary_snapshot`;
+always re-check before choosing the next number.
 
-### 2. Create one migration per change
+### 2. Create one migration per database change
 
-Add or change your tables in your module's `models.py` first. Then create one
-migration for that change. Name it with the **next number** and your **module**:
-`NNNN_<module>_<description>`. If the newest file is `0002_...`, yours is
-`0003_budget_estimate`.
-
-Alembic compares your models with a database that is already up to date, so
-use a throwaway database for this. Your own `taoas.db` is not touched:
-
-```powershell
-$env:DATABASE_URL = "sqlite:///./migration_check.db"
-python -m alembic upgrade head
-python -m alembic revision --autogenerate -m "budget estimate" --rev-id 0003_budget_estimate
-```
-
-`--rev-id` sets the revision id, and the new file gets the same name:
-`alembic\versions\0003_budget_estimate.py`.
-
-### 3. Review the file before committing
-
-Autogenerate is a helper, not a guarantee. Open the new file and check:
-
-- `revision = "0003_budget_estimate"` and `down_revision` is the head you saw in
-  step 1 (for example `"0002_trip_plan"`).
-- `upgrade()` only creates or changes **your module's** tables (with your prefix,
-  such as `budget_`). Delete anything that touches other modules' tables.
-- `downgrade()` undoes exactly what `upgrade()` does.
-
-Then try it on the same throwaway database, and delete it afterwards:
+Use the configured `TAOAS_DEV` Oracle connection from the setup above. Ensure
+it is at the existing head before comparing metadata. The following assumes
+that connection and Client environment are already configured; it does not
+place credentials in shell history:
 
 ```powershell
 python -m alembic upgrade head
-python -m alembic downgrade base
-python -m alembic upgrade head
-Remove-Item Env:DATABASE_URL
-Remove-Item migration_check.db
+python -m alembic revision --autogenerate -m "budget estimate" --rev-id 0008_budget_estimate
 ```
 
-SQLite checks foreign keys in this project (like PostgreSQL does), so a
-migration that leaves a row pointing to a missing row fails here, not later.
-On SQLite, foreign keys are checked at the end of each migration rather than
-statement by statement; the app and the tests always run with foreign keys on.
-Never commit `migration_check.db`.
+`0008_budget_estimate` is an example only if 0008 is still free. The generated
+filename is `0008_budget_estimate.py`. A target DTO-only change does not create
+a database migration; a table/schema change does.
 
-### 4. Run the tests
+### 3. Review before applying
+
+- `revision` uses the next unused number and `down_revision` is the current head.
+- `upgrade()` changes only your module's tables; `downgrade()` reverses those changes.
+- Oracle 11g requires explicit sequences, compatible text/JSON and boolean
+  types, and identifiers no longer than 30 characters. Review autogeneration
+  against `app/core/db_types.py` and the existing migrations; it is not sufficient
+  to accept the generated file unchanged.
+- Do not rewrite migrations already merged into `dev`.
+
+Apply reviewed changes to `TAOAS_DEV`. Test upgrades, downgrades and persistence
+only in the separate test schema; never run `downgrade base` against development
+or user data. The live-test helper requires an initially empty `TAOAS_TEST`,
+checks its ownership and objects, and cleans only the objects it created.
+Extend its expected object list and module tests when adding tables.
+
+### 4. Run regression and Oracle acceptance tests
 
 ```powershell
 python -m pytest
+python -m scripts.oracle_setup test
 ```
 
-`tests/core/test_migration_chain.py` checks that there is exactly one head,
-that every revision id is unique, that every `down_revision` exists, and that
-file numbers are not repeated. GitHub runs the same tests ("Backend tests") on
-your pull request.
+`tests/core/test_migration_chain.py` already checks a single head, unique
+revision IDs and file numbers, and valid parent revisions in CI. SQLite and
+PostgreSQL regression results do not establish Oracle compatibility.
 
 ### 5. If the tests say there are "multiple heads"
 
 You will see a message like:
 
 ```text
-AssertionError: Alembic has 2 head revisions: 0003_budget_estimate, 0003_itin_day_plan.
+AssertionError: Alembic has 2 head revisions: 0008_budget_estimate, 0008_dest_analysis.
 ```
 
 This means someone else merged a migration into `dev` after you started. Fix
@@ -648,15 +593,16 @@ it like this:
 1. Get their migration: `git fetch origin` and then `git merge origin/dev`.
 2. Run `python -m alembic heads`. One head is yours; the other is theirs.
 3. Open **your** migration file and change `down_revision` to **their**
-   revision id (for example `down_revision = "0003_itin_day_plan"`). Also update
+   revision id (for example `down_revision = "0008_dest_analysis"`). Also update
    the `Revises:` line in the docstring.
 4. Give your file and revision the next free number: rename the file to
-   `0004_budget_estimate.py` and set `revision = "0004_budget_estimate"`.
+   `0009_budget_estimate.py` and set `revision = "0009_budget_estimate"`.
 5. Run `python -m alembic heads` again (it must show one head), then
    `python -m pytest`, then commit and push.
 
-Only ever edit **your own** migration. Never change a migration that is already
-on `dev`.
+Only renumber your own unmerged migration before it is shared or applied to a
+non-disposable schema. If it has already been applied, coordinate its upgrade
+path with the integration lead first. Never change a migration already on `dev`.
 
 ### When to ask the integration lead
 
@@ -682,18 +628,29 @@ frontend. Request and response fields belong in each module's `schemas.py`.
 Changing or removing an existing field needs team approval; adding optional
 fields is allowed.
 
+For target-only DTO changes, use `python scripts/export_target_openapi.py` and
+`python scripts/export_target_openapi.py --check`, then `npm run gen:api:target`
+in `frontend/`. When a running endpoint changes, also regenerate the runtime
+OpenAPI and `npm run gen:api`. Target exports do not register running routes.
+
 ## How to replace your module's stub
 
-The destination, budget, itinerary, and journal endpoints already work, but
-they return example data (a "stub"). This lets the frontend and other modules
-start now. Your job as module owner is to replace the example data with real
-logic **without changing what the API looks like**.
+Itinerary (M3) and journal (M4) already use persisted database tables, and
+destination (M1) already runs AI consultations, weight suggestions and catalog
+attraction scoring. Budget (M2) and the remaining saved-trip parts of
+destination still return example data (a "stub") so the frontend and other
+modules work end to end. For any remaining stub functions, replace the example
+data with real logic while preserving the running contract until the team
+coordinates the switch to the independent v1 target DTOs. Publishing target
+documentation alone does not authorize an uncoordinated breaking change to
+running endpoints.
 
 ### 1. Read your contract first
 
-Open `contracts/<your module>.md`. It lists every endpoint, every field, the
-rules the API must follow, which parts are still fake ("Stub status"), and
-questions for you to decide ("Open questions for review").
+Read `contracts/v1/common.md` and `contracts/v1/<your module>.md` for the
+implementation target and acceptance rules. `contracts/<your module>.md`
+describes the current runtime and its stub limitations. Its historical open
+questions are superseded by `contracts/v1/decisions.md`.
 
 ### 2. Know which files to edit
 
@@ -736,8 +693,8 @@ check the example values, so they must keep passing after your change. If
 one fails, your code changed the contract; fix the code, not the test (ask the
 team if you really think the contract must change).
 
-Open PowerShell in the `backend` folder and activate the virtual environment
-(see step 1 at the top of this README):
+Open PowerShell in the `backend` folder and activate the installed virtual
+environment, or call `.venv\Scripts\python.exe` directly:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -755,8 +712,8 @@ Then run all tests before you open a pull request:
 python -m pytest
 ```
 
-If the last line says `passed` and does not mention `failed`, everything works. If you
-changed a schema (only by adding optional fields), also run
+A passing regression suite does not prove pending business features or Oracle
+acceptance are complete. For running-schema changes, also run
 `python scripts/export_openapi.py` and commit the updated
 `contracts/openapi.json`.
 
@@ -768,7 +725,8 @@ the Data Sources page (mock data until then), adds timeouts, retries and a
 30-minute cache, and turns every failure into one error type.
 
 Trips only store the destination's **name**, so first turn the name into
-coordinates, then ask for the forecast:
+coordinates, then ask for the forecast. This is an integration example; the current destination
+stub still returns fixed weather and does not call this provider:
 
 ```python
 from app.integrations.base import ExternalServiceError
@@ -828,6 +786,26 @@ save them again).
 You can also choose providers in `backend/.env` (`WEATHER_PROVIDER=open-meteo`,
 see `.env.example`). A choice saved on the Data Sources page wins over `.env`;
 the page shows where each value comes from ("Saved here", "From .env",
-"Default"). Only the integration lead may change data sources: while
-`FAKE_AUTH=true` the development user counts as the integration lead; with
-`FAKE_AUTH=false` the page shows that you have no access.
+"Default"). Only the integration lead may change data sources: accounts listed
+in `ADMIN_EMAILS` (by default `jitianjiao`, `linhuajian` and `lingenping`
+`@student.usm.my`, and `test@taoas.local`);
+everyone else sees that they have no access.
+
+## Optional Travel Moments demo
+
+In a **demo database only**, use the same backend environment and DATABASE_URL as
+the app. For Oracle, migrate the demo schema to the current head first. In the
+backend directory run:
+
+```bash
+python -m scripts.seed_moments
+```
+
+Open `/moments` and select **All**. Guests can browse 20 sample stories in
+Malaysia (10 English, 10 Chinese). Sign in to like or comment. This offline
+command adds eight fictional authors with random passwords, their sample trips,
+photos and simulated interactions. It is never run at startup. If sample posts
+are already present, the import does nothing. Existing posts receive no demo
+likes or comments. A failed import rolls back the sample data.
+
+See [photo credits and licenses](scripts/moments_data/CREDITS.md).

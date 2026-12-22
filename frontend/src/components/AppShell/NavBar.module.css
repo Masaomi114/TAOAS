@@ -1,51 +1,42 @@
-/* Sticky translucent "material", with a hairline at the bottom. */
+/* MD3 top app bar: solid surface (no blur) with a 1 px divider. */
 .navBar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background-color: var(--color-nav-solid);
-  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-separator);
-}
-
-/* Use the blurred, see-through material where the browser supports it. */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .navBar {
-    background-color: var(--color-nav-material);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-  }
+  background-color: var(--md-sys-color-surface);
 }
 
 .inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  max-width: calc(var(--content-max-width) + 2 * var(--page-gutter));
-  height: var(--nav-height);
+  max-width: var(--md-sys-layout-max-width);
+  height: var(--md-sys-top-app-bar-height);
   margin: 0 auto;
-  padding: 0 calc(var(--page-gutter) - var(--space-2));
+  padding: 0 var(--md-sys-layout-margin);
+  /* The divider spans the content width, as in the desktop design. */
+  box-shadow: inset 0 -1px 0 var(--md-sys-color-outline-variant);
 }
 
 .leading {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-8);
   min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--hit-target);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-control);
-  color: var(--color-label);
-  font-size: var(--text-headline-size);
-  line-height: var(--text-headline-line);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
+  gap: var(--space-2);
+  min-height: var(--md-sys-touch-target);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
 }
 
 .brand:hover {
@@ -53,45 +44,86 @@
 }
 
 .brandIcon {
-  color: var(--color-accent);
+  color: var(--md-sys-color-primary);
 }
 
-.navLink {
+.destinations {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The 48 px hit area; the visible 40 px pill sits inside it. */
+.navItem {
   display: inline-flex;
   align-items: center;
-  min-height: var(--hit-target);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--color-secondary-label);
-  font-size: var(--text-callout-size);
-  font-weight: var(--font-weight-medium);
-  transition: color var(--duration-fast) var(--ease-out);
+  min-height: var(--md-sys-touch-target);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
-.navLink:hover {
-  color: var(--color-label);
+.navItem:hover {
   text-decoration: none;
 }
 
-.navLinkActive {
-  color: var(--color-label);
+.navPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--md-sys-button-height);
+  padding: 0 var(--space-6);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  white-space: nowrap;
+}
+
+/* State layer: the content colour at the MD3 hover / pressed opacity. */
+.navPill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.navItem:hover .navPill::after {
+  opacity: var(--md-sys-state-hover-opacity);
+}
+
+.navItem:active .navPill::after {
+  opacity: var(--md-sys-state-pressed-opacity);
+}
+
+/* Selected: secondary container with its paired text colour. */
+.navItemActive {
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.navItemActive .navPill {
+  background-color: var(--md-sys-color-secondary-container);
 }
 
 /* The small page title fades in when the large title scrolls away. */
 .title {
   overflow: hidden;
-  color: var(--color-label);
-  font-size: var(--text-headline-size);
-  line-height: var(--text-headline-line);
-  font-weight: var(--font-weight-semibold);
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
   text-align: center;
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0;
   transform: translateY(4px);
   transition:
-    opacity var(--duration-normal) var(--ease-out),
-    transform var(--duration-normal) var(--ease-out);
+    opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
 }
 
 .titleVisible {
@@ -105,9 +137,59 @@
   min-width: 0;
 }
 
-/* Phones: the brand already links to My Trips, so hide the extra link. */
-@media (max-width: 600px) {
-  .navLink {
+/* Narrow windows: smaller margins and icon-only destinations (the label stays
+ * the accessible name through aria-label). */
+@media (max-width: 839px) {
+  .inner {
+    padding: 0 var(--page-gutter);
+  }
+
+  .leading {
+    gap: var(--space-2);
+  }
+
+  .navPill {
+    padding: 0 var(--space-3);
+  }
+
+  .navLabel {
     display: none;
   }
+}
+
+@media (max-width: 420px) {
+  .brandIcon, .title { display: none; }
+  .inner { grid-template-columns: 1fr auto; gap: var(--space-1); }
+  .destinations { gap: 0; }
+  .navPill { padding-inline: var(--space-2); }
+}
+
+.signIn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--md-sys-button-height);
+  padding-inline: var(--space-5);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.signIn::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--md-sys-button-height) - var(--md-sys-touch-target)) / 2) 0;
+}
+
+.signIn:hover {
+  text-decoration: none;
+  opacity: 0.92;
 }

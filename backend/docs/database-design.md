@@ -1,183 +1,179 @@
-# TAOAS database design (DRAFT)
+# TAOAS database design and implementation status
 
-> **Status: DRAFT for discussion.** This is a starting proposal, not a final design.
-> It will be finalised **after the API contracts are frozen**.
-> **Do not create tables or migrations for your module yet.**
+This guide distinguishes the existing schema from the storage needed by the
+[target API contracts v1](../contracts/v1/README.md). The earlier table sketch
+predated those contracts and is superseded by the requirements below. Suggested
+business table names are design guidance, not implemented tables or migrations.
+Module owners finalize physical designs with the integration lead as they
+implement the target contracts.
 
-## 1. The one idea to remember
+## Existing database
 
-Each module talks to other modules **only through its API**. That means:
+Backend feature development, integration and acceptance target **Oracle 11g**.
+Use `TAOAS_DEV` for development and the separate `TAOAS_TEST` for acceptance.
+SQLite/PostgreSQL support remains for existing regression tests and legacy
+packaging; MySQL adaptation is cancelled.
 
-- **Your module's API fields** (the contract in `backend/contracts/<module>.md`) are shared.
-  Once frozen, removing, renaming or retyping a field needs team approval.
-- **Your module's tables** are private. Only your module reads and writes them.
-  You can change them whenever you like, as long as your API responses stay the same.
-
-Example: if the budget module splits one table into two, the itinerary module does not
-change at all, because it only calls `GET /api/budget/{trip_id}`.
-
-Two things are shared by everyone and coordinated by the integration lead:
-every table links to `trip_plan` (section 5), and the order of migration files (section 6).
-
-## 2. Rules for every table
-
-| Rule | Why | Example |
+| Module | Existing table(s) | Alembic revision |
 | --- | --- | --- |
-| Table names start with your module prefix | Anyone can see who owns a table (AGENTS.md rule 1) | `budget_estimate`, `itin_item` |
-| Missing data is `NULL`, never `0` | `0` means "bad"; `NULL` means "we don't know" (AGENTS.md rule 5) | Weather API failed → `normalized_score = NULL`, `status = "unavailable"` |
-| Store external data with its source and time | Weather, news and prices change; we must be able to say where a value came from (rules 6–7) | Every news row has `source` and `published_at` |
-| Store a snapshot of the inputs, not only the result | The user may change the trip later; old results must still make sense | A budget estimate also stores the budget at that moment |
-| Don't store things that are cheap to recompute | Stored copies go out of date | Responsible-travel reminders and schedule conflicts are calculated when read |
-| Small lists → JSON column; things you search, sort or link → own table | JSON is simple but cannot be filtered or joined | `interests`, `warnings` as JSON; factor scores, itinerary items, photos as tables |
-| Photos are files, not database data | Images make the database huge and slow | `journal_photo.file_path` stores only the path |
-| Datetimes are stored in UTC | Avoids timezone mix-ups; convert to local time only when showing it | `created_at`, `retrieved_at` |
+| users | `user_account` | `0001_user_account` |
+| trips | `trip_plan` | `0002_trip_plan` |
+| datasources | `datasource_setting` | `0003_datasources_setting` |
+| journal | `journal_book`, `journal_entry` | `0004_journal_posts` |
+| journal | `journal_photo` | `0005_journal_photos` |
+| journal | `journal_post_share`, `journal_shared_photo` | `0006_journal_share_snapshots` |
+| itinerary | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `0007_itinerary_snapshot` (current head) |
 
-## 3. Overview
+These definitions live in their modules' `models.py`. Destination (`dest_`) and
+budget (`budget_`) currently have no tables; their target DTOs and OpenAPI do
+not create persistence. `trip_plan` still has no physical `timezone` column,
+while `app.trips.service.get_trip_snapshot_for_user()` is now implemented and
+resolves the destination's IANA timezone (`Asia/Kuala_Lumpur` or `Asia/Kuching`)
+through `app/trips/timezones.py`.
 
-```
-user_account                      (exists – users module)
- └── trip_plan                    (exists – trips module, user_id → user_account)
-      ├── M1  dest_analysis
-      │        ├── dest_factor_score
-      │        ├── dest_weather_day
-      │        ├── dest_news_item
-      │        └── dest_alternative
-      ├── M2  budget_estimate
-      ├── M3  itin_itinerary ── itin_item ──→ itin_attraction
-      └── M4  journal_book ── journal_entry ── journal_photo
-                   │            ┊ itinerary_item_id (soft link, no foreign key) ┈┈→ itin_item
-                   └── journal_share ── journal_share_entry
-```
+## Ownership and storage rules
 
-Solid lines are **foreign keys** (the database guarantees the linked row exists).
-The dotted line is a **soft link**: only an id is stored, with no foreign key (see section 5).
+- Each module owns its tables and uses its prefix: `dest_`, `budget_`, `itin_`,
+  `journal_`, `trip_`, `user_`, `datasource_`.
+- Other modules use HTTP or the service functions published in the contracts.
+  Never import another module's models or query its tables. References to
+  another table in foreign-key declarations do not permit cross-module queries.
+- Missing external data is SQL NULL with the corresponding availability state.
+  Zero is a known value, such as zero cost; it is not a substitute for unknown.
+- Preserve source, retrieval/publication time and estimate flags alongside data.
+  Preserve complete inputs and calculation/algorithm versions for historical results.
+- Small payload lists and snapshots can use `PortableJSON`; Oracle 11g stores
+  them as encoded NCLOB, not a native JSON column. Fields needed for SQL
+  filtering, sorting, uniqueness and joins need suitable separate columns.
+- Use the existing Oracle-compatible types in `app/core/db_types.py` where
+  appropriate. Primary keys use sequences; do not use 12c IDENTITY or MAX(id)+1.
+  Table, index, sequence and constraint names must fit the 30-character limit.
+- Do not compare, order or index encoded LOB payloads. Use deliberately sized
+  indexable columns for keys. Validate new numeric/storage choices on Oracle.
+- Existing timestamps store naive UTC with microseconds. Target DTOs require
+  aware UTC: restore UTC explicitly at the service boundary when reading them.
+  Local itinerary dates/times retain the destination's IANA timezone separately.
+- JSON money remains numeric. Target budget calculations use Decimal with
+  ROUND_HALF_UP, not binary-float rounding; the current trip budget column's
+  BINARY_DOUBLE compatibility does not prescribe future budget table types.
 
-## 4. Suggested tables per module
+## Business storage status and requirements
 
-Types: `int`, `str`, `float`, `bool`, `date`, `time`, `datetime`, `JSON`.
-"FK" means foreign key. Every table also has an `id` primary key.
+### Pending business storage (not implemented yet)
 
-### M1 – destination (`dest_`)
+#### Destination (`dest_`)
 
-Every analysis is saved as a new row; old analyses are kept so they can be compared.
-"The latest analysis" is the newest `analyzed_at` for a trip, so no extra flag is needed.
+See [M1](../contracts/v1/destination.md).
 
-| Table | Columns |
-| --- | --- |
-| `dest_analysis` | `trip_id` (FK → `trip_plan.id`), `destination` str, `total_score` float, `analyzed_at` datetime |
-| `dest_factor_score` | `analysis_id` (FK), `name` str, `category` str, `weight` float, `normalized_score` float **nullable**, `status` str (`available`/`unavailable`), `source` str, `retrieved_at` datetime, `explanation` str |
-| `dest_weather_day` | `analysis_id` (FK), `date` date, `condition` str, `temp_min_c` float, `temp_max_c` float, `precipitation_mm` float, `warnings` JSON, `source` str, `retrieved_at` datetime — nullable values + `status` when a day is unavailable |
-| `dest_news_item` | `analysis_id` (FK), `title` str, `url` str, `source` str, `published_at` datetime, `relevance` str, `verified` bool |
-| `dest_alternative` | `analysis_id` (FK), `destination` str, `total_score` float, `reasons` JSON |
+- Save each analysis with a stable ID, full input snapshot, algorithm version,
+  nullable total score/status, available-weight coverage and original factor order.
+- Save factor scores, effective weights, source/time and explanations. Unknown
+  scores remain NULL; known zero scores remain available.
+- Save one weather row per trip date, individual field states, coverage and the
+  original evidence used for summaries. News relevance is a number in 0..1,
+  not a string; preserve article and query-level provenance separately.
+- Own the reviewed Malaysian candidate directory. Each alternative comparison
+  needs its own immutable record linked to the analysis, common factor set,
+  coverage, directory version, considered candidates and skipped reasons.
+- Select latest analysis by `(analyzed_at DESC, analysis_id DESC)`; preserve
+  stable ordering and the first-page upper bound for history pagination.
 
-Weather is stored **per day**, so the itinerary module can later warn about bad weather on a specific day.
+Possible table families include `dest_analysis`, `dest_factor_score`,
+`dest_weather_day`, `dest_news_item`, candidate and comparison tables. These
+names do not define a complete physical schema.
 
-To decide during review:
-- Where do alternative destinations come from (a prepared list in a table such as `dest_candidate`, or an API search)?
-- Which values can `relevance` have?
+#### Budget (`budget_`)
 
-### M2 – budget (`budget_`)
+See [M2](../contracts/v1/budget.md).
 
-One table is enough because every estimate has the same shape.
+- Store each estimate's full trip/request snapshot and calculation version,
+  including rooms, original prices, transport mode and original currency.
+- Transport is the whole-party return total. Accommodation uses rounded
+  per-room nightly price × rooms × nights; rooms defaults to 1.
+- Costs, total, difference and over-budget may be NULL with their paired
+  statuses. Unknown transport cannot become zero or a fixed example fare.
+- Preserve source/time, quote units, currency and estimate flags. There is no
+  current fare, hotel or currency-exchange provider; do not infer a price from routes.
+- GET reads a saved estimate, never recalculates it. Sort history by
+  `(estimated_at DESC, estimate_id DESC)` with stable cursor bounds.
 
-| Table | Columns |
-| --- | --- |
-| `budget_estimate` | `trip_id` (FK → `trip_plan.id`), `currency` str, `transport_mode` str nullable, `transport_amount` float, `transport_is_estimate` bool, `transport_source` str, `transport_details` str, `price_per_night` float, `nights` int, `accommodation_amount` float, `accommodation_is_estimate` bool, `accommodation_source` str, `accommodation_name` str nullable, `accommodation_lat` float nullable, `accommodation_lng` float nullable, `total` float, `budget_at_estimate` float, `difference` float, `over_budget` bool, `estimated_at` datetime |
+A `budget_estimate` family may store structured snapshots and searchable keys;
+the module owner chooses normalization without changing the public DTO.
 
-`budget_at_estimate` keeps the trip budget **at the moment of the estimate**, so an old estimate
-still makes sense after the user changes the trip budget. Round money to 2 decimal places when showing it.
+### Implemented business storage and v1 alignment notes
 
-To decide during review:
-- Is the transport amount round-trip and for all travellers? (The proposal says round-trip.)
-- Is accommodation priced per room or per person? If per room, add `rooms`.
-- Which values can `transport_mode` have?
+#### Itinerary (`itin_` — implemented in `0007_itinerary_snapshot`)
 
-### M3 – itinerary (`itin_`)
+See [M3](../contracts/v1/itinerary.md) and the [running M3 contract](../contracts/itinerary.md).
 
-| Table | Columns |
-| --- | --- |
-| `itin_attraction` | `name` str, `type` str, `destination` str, `lat` float, `lng` float, `open_time` time nullable, `close_time` time nullable, `visit_duration_min` int, `source` str |
-| `itin_itinerary` | `trip_id` (FK → `trip_plan.id`), `version` int, `is_current` bool, `generated_at` datetime |
-| `itin_item` | `itinerary_id` (FK), `attraction_id` (FK → `itin_attraction.id`), `day` date, `position` int, `start_time` time, `end_time` time, `travel_time_from_previous_min` int nullable, `priority` str, `locked` bool |
+- Implemented tables: `itin_itinerary` (one current-version pointer per trip),
+  `itin_activity` (stable, never-reused logical `item_id`), `itin_version`
+  (immutable saved versions with `input_snapshot`, `generation_input`,
+  `unscheduled` and `change_kind`), and `itin_version_item` (activities of one
+  version with local wall-clock seconds, route provenance and frozen attraction
+  snapshot).
+- Satisfies the v1 storage rules: M3 owns its reviewed attraction catalog,
+  generation and effective edits atomically allocate immutable versions guarded
+  by `expected_version`, locked items are preserved on regeneration, and
+  historical responses never re-join mutable catalog or live route data.
 
-- **Versions:** regenerating an itinerary creates a new `itin_itinerary` row with `version + 1`
-  and sets the old one's `is_current` to false. This gives version history with no extra table.
-- **Reminders and conflicts are not stored.** Reminders come from the attraction type and
-  conflicts come from the times, so they are calculated each time the itinerary is read.
+#### Journal (`journal_` — implemented in `0004`–`0006`; v1 target DTO cutover pending)
 
-### M4 – journal (`journal_`)
+See [running M4 contract](../contracts/journal.md) and [M4 v1 target](../contracts/v1/journal.md).
 
-| Table | Columns |
-| --- | --- |
-| `journal_book` | `trip_id` (FK → `trip_plan.id`), `title` str, `created_at` datetime |
-| `journal_entry` | `book_id` (FK), `itinerary_item_id` int **nullable, no FK** (see section 5), `text` str, `notes` str, `is_shared` bool, `position` int, `created_at` datetime, `updated_at` datetime |
-| `journal_photo` | `entry_id` (FK), `file_path` str, `caption` str nullable, `uploaded_at` datetime |
-| `journal_share` | `book_id` (FK), `share_code` str (random, unique), `created_at` datetime |
-| `journal_share_entry` | `share_id` (FK), `entry_id` (FK) |
+- Currently persisted tables: `journal_book` (unique `trip_id`),
+  `journal_entry` (ordered posts with optional `place_name`, soft
+  `itinerary_item_id`, private `notes` and `photo_paths`), `journal_photo`
+  (private display-sized WebP bytes stored in `LargeBinary`), and
+  `journal_post_share` + `journal_shared_photo` (revocable single-post share
+  snapshots and isolated photo copies that omit `notes` and survive later edits
+  to the source post; `ON DELETE CASCADE` cleans rows on post or trip deletion).
+- Additional target requirements if/when cutting over to the full
+  [v1 journal DTOs](../contracts/v1/journal.md):
+  - Multi-entry share management (`ShareSnapshotRead` / `PublicShareRead`),
+    separate management `share_id` vs hashed public token, and paginated share
+    listings.
+  - If moving photo bytes from database `LargeBinary` columns to private local
+    file storage (`PhotoUploadMetadata` multipart uploads), store only opaque
+    storage keys in the database and add retryable physical file cleanup on
+    post/share revocation and trip deletion.
 
-When the user shares, the selected entries are written to `journal_share_entry`. Reading a share
-only reads from that table, so **entries the user did not select can never be returned**.
-This is how we keep the proposal's promise that only chosen content is shared.
+## Cross-module lifecycle
 
-To decide during review:
-- Can a trip have one journal or several?
-- How are photos uploaded and where are the files stored?
-- How does someone else open a share (is a "read share" endpoint needed)?
-
-## 5. Links between modules
-
-### Every module's top-level table links to `trip_plan`
-
-- Each module's top-level table has `trip_id` with a foreign key to `trip_plan.id`.
-- Reference it **by table name only**, the same way `trip_plan.user_id` references `user_account`.
-  Never import `app.trips.models`.
-- Use `ondelete="CASCADE"`, so deleting a trip automatically deletes that trip's analyses,
-  estimates, itineraries and journals. No module has to write its own clean-up code.
-
-Example in SQLModel:
+Each trip-owned top-level business record references `trip_plan.id` by table
+name, with deletion cascades propagated through its module-owned children.
+Shared catalog records need not belong to a single trip. For example:
 
 ```python
 trip_id: int = Field(
-    sa_column=Column(Integer, ForeignKey("trip_plan.id", ondelete="CASCADE"), index=True, nullable=False)
+    sa_column=Column(
+        Integer, ForeignKey("trip_plan.id", ondelete="CASCADE"),
+        index=True, nullable=False,
+    )
 )
 ```
 
-### Journal entries → itinerary items: a soft link
+The example assumes SQLModel's `Field` and SQLAlchemy's `Column`, `Integer`
+and `ForeignKey` are imported. It is a declaration, not permission to read trips
+outside the public API. Journal's activity link references the stable logical
+ID; missing activities do not delete journal text or reassign its link.
 
-`journal_entry.itinerary_item_id` deliberately has **no foreign key**:
+## Migrations and acceptance
 
-- A foreign key here would make the journal module depend on the itinerary module's tables.
-- Itineraries are regenerated, so old items can disappear. With a foreign key we would either be
-  unable to delete old itineraries, or the journal entries would be deleted with them. Both are wrong.
+Follow the [backend migration guide](../README.md#database-migrations).
 
-So we only store the id. If the item no longer exists, the journal entry stays and the page shows
-"This activity is no longer in the current itinerary."
+1. Fetch `origin` and start a feature/fix branch from `origin/dev`.
+2. Inspect the current Alembic head and choose the next unused module-prefixed
+   revision. At this revision `0001` through `0007` are occupied (`0007_itinerary_snapshot`
+   is the current head); `0008` is the next candidate, not a permanently reserved number.
+3. Add one migration for the database change; review Oracle sequence/type/DDL
+   behavior. Target DTO-only changes do not require table migrations.
+4. Run regression tests and Oracle upgrade/downgrade/persistence acceptance on
+   the dedicated test schema. Never downgrade development or user data to base.
+5. Open a PR into `dev`. All Ubuntu and Windows backend/frontend jobs must pass.
 
-## 6. Migrations when four people work at the same time
-
-Alembic migration files form a chain: each file says which file it comes after (`down_revision`).
-If two people create a migration from the same point at the same time, the chain splits in two,
-and Alembic cannot tell which one is "latest".
-
-When you create a migration for your module:
-
-1. Sync first: `git fetch origin`, then update your branch from `origin/dev`.
-2. Create **one** migration for your change. Name it with the next number and your module,
-   for example `0003_budget_estimate.py`.
-3. Run the tests before opening your pull request.
-4. If another teammate's migration was merged first, change your file's `down_revision`
-   to the id of their migration and run the tests again. If you are not sure how, ask the integration lead.
-
-The integration lead will add an automatic check so that a split migration chain makes CI fail
-before it can be merged.
-
-## 7. Checklist when you build your tables
-
-- [ ] Every table name starts with my module prefix.
-- [ ] My top-level table has `trip_id` → `trip_plan.id` with `ondelete="CASCADE"`.
-- [ ] I don't import another module's `models.py` and I don't query another module's tables.
-- [ ] Missing external data is stored as `NULL` with a `status`, never as `0`.
-- [ ] External data has `source` and `retrieved_at` / `published_at`.
-- [ ] Estimates have `is_estimate` and `source`.
-- [ ] I added one Alembic migration, and it upgrades and downgrades cleanly.
-- [ ] My API responses still match my frozen contract, and the contract tests still pass.
+`tests/core/test_migration_chain.py` already enforces a single head and unique
+revision/file numbers. Do not rewrite merged migrations. If an unmerged
+migration was already applied or shared, coordinate its upgrade path before
+renumbering. The [v1 decisions](../contracts/v1/decisions.md) and each module's
+acceptance list remain the source of truth for business storage requirements.

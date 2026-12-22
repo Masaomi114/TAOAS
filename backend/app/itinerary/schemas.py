@@ -16,7 +16,11 @@ AttractionType = Literal[
 ]
 Priority = Literal["high", "medium", "low"]
 ConflictType = Literal[
-    "overlap", "insufficient_travel_time", "too_many_activities", "outside_opening_hours"
+    "overlap",
+    "insufficient_travel_time",
+    "too_many_activities",
+    "outside_opening_hours",
+    "outside_day_window",
 ]
 
 # Example objects reused in the OpenAPI documentation below.
@@ -227,3 +231,460 @@ class Itinerary(BaseModel):
     generated_at: datetime.datetime = Field(
         description="When this version was created.", examples=["2026-10-29T08:00:00Z"]
     )
+
+
+# v1 itinerary snapshot schemas.
+from typing import Annotated, Self
+
+from pydantic import ConfigDict, StringConstraints, field_validator, model_validator
+
+from app.core.contract_types import PositiveId, UtcDatetime
+from app.trips.schemas import MalaysiaTimezone, TripInputSnapshot
+
+SnapshotText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class _SnapshotSchema(BaseModel):
+    """Reject misspelled fields in the separate target contract."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+def _require_local_time(value: datetime.time) -> datetime.time:
+    """Keep wall-clock times separate from UTC timestamps, using whole seconds."""
+    if value.tzinfo is not None:
+        raise ValueError("local time must not contain a UTC offset")
+    if value.microsecond:
+        raise ValueError("local time must use whole seconds")
+    return value
+
+
+class SnapshotAttractionChoice(_SnapshotSchema):
+    """A catalog attraction selected for a target itinerary."""
+
+    attraction_id: SnapshotText
+    user_priority: int | None = Field(default=None, ge=1, le=3)
+
+
+TravelMode = Literal["driving", "walking", "cycling", "transit"]
+# What the generator does with chosen attractions that do not fit the days:
+# "keep" places them anyway and reports conflicts (the default);
+# "unschedule" leaves the lowest-priority ones out and lists them.
+OverflowMode = Literal["keep", "unschedule"]
+# How a version was made: by the generator, or by one manual edit of the
+# version before it (moving/locking, adding or removing one visit).
+ChangeKind = Literal["generated", "item_updated", "item_added", "item_removed"]
+
+
+class ItineraryGenerationInput(_SnapshotSchema):
+    """Preserve original generation choices with the resulting snapshot."""
+
+    attractions: list[SnapshotAttractionChoice]
+    preserve_locked: Literal[True] = True
+    day_start_time: datetime.time = Field(
+        default=datetime.time(9, 0),
+        description="Optional. Earliest local start time the generator plans each day.",
+        examples=["09:00:00"],
+    )
+    day_end_time: datetime.time = Field(
+        default=datetime.time(18, 0),
+        description="Optional. Latest local end time the generator plans each day; "
+        "it must be later than day_start_time.",
+        examples=["18:00:00"],
+    )
+    travel_mode: TravelMode = Field(
+        default="driving",
+        description="Optional. How the traveller moves between attractions. A mode "
+        'the route provider does not support makes travel times "unavailable".',
+        examples=["driving"],
+    )
+    overflow: OverflowMode = Field(
+        default="keep",
+        description='Optional. "keep" (default) schedules every chosen attraction and '
+        'reports conflicts when the days are too full. "unschedule" places as many as '
+        "fit (at most 4 a day, inside the day window and known opening hours), highest "
+        "priority first, and returns the chosen attractions that did not fit in "
+        "ItinerarySnapshot.unscheduled. Locked activities are always kept.",
+        examples=["keep"],
+    )
+
+    @field_validator("day_start_time", "day_end_time")
+    @classmethod
+    def check_day_window_time(cls, value: datetime.time) -> datetime.time:
+        """The planning window uses the destination's local wall clock."""
+        return _require_local_time(value)
+
+    @model_validator(mode="after")
+    def check_distinct_choices(self) -> Self:
+        """A duplicate catalog ID is ambiguous rather than a second visit."""
+        ids = [choice.attraction_id for choice in self.attractions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("attractions must not contain duplicate IDs")
+        if self.day_end_time <= self.day_start_time:
+            raise ValueError("day_end_time must be later than day_start_time")
+        return self
+
+
+class GenerateSnapshotRequest(ItineraryGenerationInput):
+    """Generate with compare-and-swap: zero expects no saved version yet."""
+
+    trip_id: PositiveId
+    expected_version: int = Field(ge=0)
+
+
+class ReplanSnapshotRequest(ItineraryGenerationInput):
+    """Explicitly release incompatible locked visits and plan the updated trip."""
+
+    expected_version: int = Field(ge=1)
+    expected_trip_updated_at: datetime.datetime = Field(
+        description="The current trip updated_at timestamp confirmed by the user."
+    )
+    release_item_ids: list[PositiveId] = Field(
+        min_length=1,
+        description="Exact set of incompatible locked item_ids the user agreed to release.",
+    )
+
+    @model_validator(mode="after")
+    def check_unique_release_ids(self) -> Self:
+        """Duplicate IDs in release_item_ids are rejected as malformed requests."""
+        if len(self.release_item_ids) != len(set(self.release_item_ids)):
+            raise ValueError("release_item_ids must not contain duplicate IDs")
+        return self
+
+
+class ItemSnapshotUpdate(_SnapshotSchema):
+    """Edit the current snapshot; explicit null keeps the existing field."""
+
+    expected_version: int = Field(ge=1)
+    day: datetime.date | None = None
+    start_time: datetime.time | None = None
+    locked: bool | None = None
+
+    @field_validator("start_time")
+    @classmethod
+    def check_start_time(cls, value: datetime.time | None) -> datetime.time | None:
+        """An edit carries local time without an offset."""
+        return _require_local_time(value) if value is not None else None
+
+
+class ItemSnapshotCreate(_SnapshotSchema):
+    """Add one catalog attraction to the current snapshot as a locked visit.
+
+    Without day the service picks the best free slot on any trip day; with
+    day only, the best slot on that day. start_time needs a day.
+    """
+
+    expected_version: int = Field(ge=1)
+    attraction_id: SnapshotText
+    day: datetime.date | None = None
+    start_time: datetime.time | None = None
+    user_priority: int | None = Field(default=None, ge=1, le=3)
+
+    @field_validator("start_time")
+    @classmethod
+    def check_start_time(cls, value: datetime.time | None) -> datetime.time | None:
+        """A new visit carries local time without an offset."""
+        return _require_local_time(value) if value is not None else None
+
+    @model_validator(mode="after")
+    def check_start_time_has_day(self) -> Self:
+        """A start time alone does not say which day it is on."""
+        if self.start_time is not None and self.day is None:
+            raise ValueError("start_time needs a day")
+        return self
+
+
+class OpeningHoursSnapshot(_SnapshotSchema):
+    """One supported same-day local opening window."""
+
+    open_time: datetime.time
+    close_time: datetime.time
+
+    @field_validator("open_time", "close_time")
+    @classmethod
+    def check_local_time(cls, value: datetime.time) -> datetime.time:
+        """Opening hours use the destination's local wall clock."""
+        return _require_local_time(value)
+
+    @model_validator(mode="after")
+    def check_same_day_window(self) -> Self:
+        """Do not silently reinterpret an overnight opening window."""
+        if self.close_time <= self.open_time:
+            raise ValueError("opening hours must end after opening on the same day")
+        return self
+
+
+class DurationEstimate(_SnapshotSchema):
+    """An explicitly sourced travel or visit-duration estimate."""
+
+    minutes: int = Field(ge=0)
+    is_estimate: Literal[True] = True
+    source: SnapshotText
+    retrieved_at: UtcDatetime
+
+
+class AttractionSnapshot(_SnapshotSchema):
+    """Catalog information frozen at generation, including its provenance."""
+
+    attraction_id: SnapshotText
+    name: SnapshotText
+    type: AttractionType
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    opening_hours: OpeningHoursSnapshot | None
+    opening_hours_status: Literal["available", "unavailable"]
+    visit_duration_min: int = Field(gt=0)
+    source: SnapshotText
+    retrieved_at: UtcDatetime
+    visit_duration_estimate: DurationEstimate
+
+    @model_validator(mode="after")
+    def check_availability_and_duration(self) -> Self:
+        """Missing hours stay null and a duration has only one numeric value."""
+        if (self.opening_hours is not None) != (
+            self.opening_hours_status == "available"
+        ):
+            raise ValueError("opening_hours and opening_hours_status must agree")
+        if self.visit_duration_estimate.minutes != self.visit_duration_min:
+            raise ValueError("visit duration and its estimate must agree")
+        return self
+
+
+class ReminderNote(_SnapshotSchema):
+    """One reminder with where it comes from."""
+
+    text: SnapshotText
+    source: SnapshotText = Field(
+        description="M3's own guidance for this kind of place, or the OpenStreetMap tag the fact comes from."
+    )
+
+
+class ItineraryItemSnapshot(_SnapshotSchema):
+    """A stable logical activity in one immutable version."""
+
+    item_id: PositiveId
+    attraction: AttractionSnapshot
+    start_time: datetime.time
+    end_time: datetime.time
+    travel_time_from_previous_min: int | None = Field(ge=0)
+    travel_time_status: Literal["available", "unavailable", "not_applicable"]
+    travel_time_source: SnapshotText | None
+    priority: Priority
+    locked: bool
+    reminders: list[str]
+    travel_time_estimate: DurationEstimate | None
+    reminder_notes: list[ReminderNote] = Field(
+        default_factory=list,
+        description="Optional. The same reminders as `reminders`, in the same order, each with its source.",
+    )
+
+    @field_validator("start_time", "end_time")
+    @classmethod
+    def check_local_time(cls, value: datetime.time) -> datetime.time:
+        """Activities carry local times, never UTC-offset-only times."""
+        return _require_local_time(value)
+
+    @model_validator(mode="after")
+    def check_times_and_provenance(self) -> Self:
+        """Reject midnight clipping, inconsistent routes, and lost reminders."""
+        if self.end_time <= self.start_time:
+            raise ValueError("activity must end after its start on the same day")
+        start = datetime.datetime.combine(datetime.date.min, self.start_time)
+        end = datetime.datetime.combine(datetime.date.min, self.end_time)
+        expected_duration = datetime.timedelta(minutes=self.attraction.visit_duration_min)
+        if end - start != expected_duration:
+            raise ValueError("activity times must preserve the visit duration")
+        if self.travel_time_status == "available":
+            if (
+                self.travel_time_from_previous_min is None
+                or self.travel_time_source is None
+                or self.travel_time_estimate is None
+            ):
+                raise ValueError("available travel requires minutes and provenance")
+            if (
+                self.travel_time_estimate.minutes != self.travel_time_from_previous_min
+                or self.travel_time_estimate.source != self.travel_time_source
+            ):
+                raise ValueError("travel values and their provenance must agree")
+        elif any(
+            value is not None
+            for value in (
+                self.travel_time_from_previous_min,
+                self.travel_time_source,
+                self.travel_time_estimate,
+            )
+        ):
+            raise ValueError("unavailable or inapplicable travel must have null values")
+        if self.attraction.type in {"historical", "protected_area", "wildlife"}:
+            if not any(reminder.strip() for reminder in self.reminders):
+                raise ValueError("sensitive attractions require travel reminders")
+        if self.reminder_notes and [note.text for note in self.reminder_notes] != self.reminders:
+            raise ValueError("reminder_notes must repeat the reminders in the same order")
+        return self
+
+
+class ItineraryDaySnapshot(_SnapshotSchema):
+    """A local date with chronologically ordered activities."""
+
+    date: datetime.date
+    items: list[ItineraryItemSnapshot]
+
+    @model_validator(mode="after")
+    def check_order_and_first_route(self) -> Self:
+        """The first activity has no preceding route; later ones do."""
+        ordering = [(item.start_time, item.item_id) for item in self.items]
+        if ordering != sorted(ordering):
+            raise ValueError("items must be sorted by start_time and item_id")
+        for index, item in enumerate(self.items):
+            if (item.travel_time_status == "not_applicable") != (index == 0):
+                raise ValueError("only the first item has inapplicable travel time")
+        return self
+
+
+class UnscheduledAttraction(_SnapshotSchema):
+    """A chosen attraction that the generator left out (overflow "unschedule")."""
+
+    attraction: AttractionSnapshot
+    priority: Priority
+    reason: Literal["no_room"] = Field(
+        description="Why it was left out. no_room: no day had a free slot inside the "
+        "day window, the known opening hours and the 4-activities-a-day limit."
+    )
+    message: SnapshotText = Field(description="A sentence for the traveller.")
+
+
+class ItinerarySnapshot(_SnapshotSchema):
+    """Versioned itinerary with local times and an input snapshot."""
+
+    trip_id: PositiveId
+    version: int = Field(ge=1)
+    days: list[ItineraryDaySnapshot]
+    conflicts: list[Conflict]
+    generated_at: UtcDatetime
+    timezone: MalaysiaTimezone
+    input_snapshot: TripInputSnapshot
+    generation_input: ItineraryGenerationInput
+    is_stale: bool
+    unscheduled: list[UnscheduledAttraction] = Field(
+        default_factory=list,
+        description="Optional. Chosen attractions left out of this version because they "
+        'did not fit (only with overflow "unschedule"); empty otherwise. Edits keep '
+        "the list of the version they start from.",
+    )
+    change_kind: ChangeKind = Field(
+        default="generated",
+        description='Optional. How this version was made: "generated" by POST /generate, '
+        'or one manual edit: "item_updated" (PATCH), "item_added" (POST items) or '
+        '"item_removed" (DELETE items).',
+    )
+
+    @model_validator(mode="after")
+    def check_snapshot_identity_and_dates(self) -> Self:
+        """Verify trip identity, local date coverage, and stable-ID uniqueness."""
+        if self.trip_id != self.input_snapshot.id:
+            raise ValueError("trip_id must match the input snapshot")
+        if self.timezone != self.input_snapshot.timezone:
+            raise ValueError("timezone must match the input snapshot")
+        day_count = (
+            self.input_snapshot.end_date - self.input_snapshot.start_date
+        ).days + 1
+        expected_dates = [
+            self.input_snapshot.start_date + datetime.timedelta(days=offset)
+            for offset in range(day_count)
+        ]
+        if [day.date for day in self.days] != expected_dates:
+            raise ValueError("days must cover the input dates exactly and in order")
+        ids = [item.item_id for day in self.days for item in day.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("logical item IDs must be unique within a version")
+        known_ids = set(ids)
+        for conflict in self.conflicts:
+            if not conflict.item_ids or not set(conflict.item_ids).issubset(known_ids):
+                raise ValueError("conflicts must reference items in this version")
+        left_out = [entry.attraction.attraction_id for entry in self.unscheduled]
+        if len(left_out) != len(set(left_out)):
+            raise ValueError("unscheduled attractions must be unique")
+        scheduled = {item.attraction.attraction_id for day in self.days for item in day.items}
+        if scheduled & set(left_out):
+            raise ValueError("an unscheduled attraction must not also be scheduled")
+        return self
+
+
+class ItineraryVersionSummary(_SnapshotSchema):
+    """List a saved version without returning every activity."""
+
+    trip_id: PositiveId
+    version: int = Field(ge=1)
+    generated_at: UtcDatetime
+    is_current: bool
+    change_kind: ChangeKind = Field(
+        default="generated", description="Optional. How this version was made."
+    )
+
+
+class _SnapshotPage(_SnapshotSchema):
+    """Enforce cursor consistency for target cursor pages."""
+
+    next_cursor: SnapshotText | None
+    has_more: bool
+
+    @model_validator(mode="after")
+    def check_cursor(self) -> Self:
+        """A next-page cursor is present exactly when another page exists."""
+        if self.has_more != (self.next_cursor is not None):
+            raise ValueError("next_cursor and has_more must agree")
+        return self
+
+
+class ItineraryVersionPage(_SnapshotPage):
+    """A bounded descending list of immutable versions."""
+
+    items: list[ItineraryVersionSummary] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def check_versions(self) -> Self:
+        """Keep one trip, unique descending versions, and one current flag."""
+        versions = [item.version for item in self.items]
+        if versions != sorted(set(versions), reverse=True):
+            raise ValueError("versions must be unique and descending")
+        if len({item.trip_id for item in self.items}) > 1:
+            raise ValueError("version page must belong to one trip")
+        if sum(item.is_current for item in self.items) > 1:
+            raise ValueError("only one version can be current")
+        return self
+
+
+class AttractionPage(_SnapshotPage):
+    """A bounded page of catalog attractions for an authorized trip."""
+
+    items: list[AttractionSnapshot] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def check_attraction_ids(self) -> Self:
+        """A page cannot repeat a catalog attraction."""
+        ids = [item.attraction_id for item in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("attraction IDs must be unique in a page")
+        return self
+
+
+class ItemReference(_SnapshotSchema):
+    """Resolve a journal's optional activity ID within its authorized trip."""
+
+    item_id: PositiveId | None
+    version: int | None = Field(ge=1)
+    day: datetime.date | None
+    status: Literal["current", "historical", "missing", "unlinked"]
+
+    @model_validator(mode="after")
+    def check_reference_state(self) -> Self:
+        """Missing links keep the ID; unlinked entries have no ID at all."""
+        if self.status == "unlinked":
+            if any(value is not None for value in (self.item_id, self.version, self.day)):
+                raise ValueError("unlinked reference must have all-null fields")
+        elif self.status == "missing":
+            if self.item_id is None or self.version is not None or self.day is not None:
+                raise ValueError("missing reference keeps only the item ID")
+        elif any(value is None for value in (self.item_id, self.version, self.day)):
+            raise ValueError("resolved reference requires item ID, version, and day")
+        return self

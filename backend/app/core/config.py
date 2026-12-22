@@ -1,6 +1,7 @@
 """Read settings from environment variables and backend/.env."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,8 +15,14 @@ class Settings(BaseSettings):
     oracle_client_lib_dir: str | None = None
     oracle_client_config_dir: str | None = None
 
-    # Off unless FAKE_AUTH=true is set, so a missing setting never skips login.
-    fake_auth: bool = False
+    # Signs login cookies. When empty, a new random key is used at each start
+    # (everyone then signs in again after a restart).
+    auth_secret_key: str | None = None
+    # Comma-separated emails that may change shared settings (Data Sources).
+    admin_emails: str = (
+        "jitianjiao@student.usm.my,linhuajian@student.usm.my,"
+        "lingenping@student.usm.my,test@taoas.local"
+    )
 
     # Data sources. A provider saved on the Data Sources page wins over these;
     # when neither is set, the provider is "mock". See app/datasources/.
@@ -25,6 +32,12 @@ class Settings(BaseSettings):
     routes_provider: str | None = None
     news_api_key: str | None = None
     routes_api_key: str | None = None
+    # Language-model integration. The key is read only by the backend.
+    deepseek_api_key: str | None = None
+    deepseek_model: str = "deepseek-flash"
+    deepseek_base_url: str = "https://api.deepseek.com"
+    # Reasoning effort for every DeepSeek request: none, low, high or max.
+    deepseek_reasoning_effort: Literal["none", "low", "high", "max"] = "none"
     # Fernet key that encrypts API keys saved on the Data Sources page.
     settings_encryption_key: str | None = None
 

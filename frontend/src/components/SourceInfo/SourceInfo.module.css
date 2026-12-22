@@ -1,7 +1,8 @@
 .sourceInfo {
-  color: var(--color-secondary-label);
-  font-size: var(--text-footnote-size);
-  line-height: var(--text-footnote-line);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

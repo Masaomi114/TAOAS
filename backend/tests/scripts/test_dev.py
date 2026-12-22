@@ -44,7 +44,7 @@ def test_frontend_does_not_inherit_backend_secrets() -> None:
     """Database URLs and API/encryption keys stay out of Node's environment."""
     source = dict(PATH="node-path", DATABASE_URL="synthetic-url", TEST_ORACLE_URL="synthetic-url",
                   SETTINGS_ENCRYPTION_KEY="synthetic-key", NEWS_API_KEY="synthetic-key",
-                  ORACLE_CLIENT_LIB_DIR="C:/client", fake_auth="true")
+                  ORACLE_CLIENT_LIB_DIR="C:/client")
     assert dev.frontend_environment(source) == {"PATH": "node-path"}
     assert "DATABASE_URL" in source
 

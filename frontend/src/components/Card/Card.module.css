@@ -3,22 +3,28 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  background-color: var(--color-secondary-grouped-background);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
 }
 
 .regular {
   padding: var(--space-4);
-  border-radius: var(--radius-row);
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .large {
   padding: var(--space-5);
-  border-radius: var(--radius-card);
+  border-radius: var(--md-sys-shape-corner-large);
 }
 
-/* A warning card keeps the normal surface (no large tinted area); only the title is coloured. */
+/* A warning card highlights its border and title with the MD3 caution role. */
+.warning {
+  border-color: var(--md-sys-color-caution);
+}
+
 .warning .title {
-  color: var(--color-warning-text);
+  color: var(--md-sys-color-caution);
 }
 
 .heading {
@@ -29,7 +35,8 @@
 }
 
 .title {
-  font-size: var(--text-headline-size);
-  line-height: var(--text-headline-line);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
 }

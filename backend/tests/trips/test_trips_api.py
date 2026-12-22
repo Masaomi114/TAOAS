@@ -35,8 +35,12 @@ def make_trip_payload(**overrides: Any) -> dict[str, Any]:
 
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
-    """Start the app, which seeds the fake-auth test user (ID 1)."""
+    """Start the app (which seeds the built-in accounts) signed in as Test User (ID 1)."""
     with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/users/login", json={"email": "test@taoas.local", "password": "123456"}
+        )
+        assert response.status_code == 200, response.text
         yield test_client
     app.dependency_overrides.clear()
 
@@ -305,10 +309,8 @@ def test_user_cannot_access_another_users_trip(
 def test_trip_endpoints_require_login(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without authentication every trip endpoint returns 401."""
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "fake_auth", False)
+    """Without signing in every trip endpoint returns 401."""
+    client.cookies.clear()
 
     assert client.post("/api/trips", json=make_trip_payload()).status_code == 401
     assert client.get("/api/trips").status_code == 401
@@ -330,3 +332,77 @@ def test_get_trip_for_user_service(
         assert trip.interests == ["nature", "local markets"]
         assert get_trip_for_user(session, created["id"], other_user.id) is None
         assert get_trip_for_user(session, 999, user_id=1) is None
+
+
+def test_unchanged_patch_keeps_timestamp_and_itinerary_fresh(
+    client: TestClient,
+) -> None:
+    """T10 / AT08: empty or identical PATCH returns 200 without bumping updated_at or staling M3."""
+    created = client.post("/api/trips", json=make_trip_payload()).json()
+    trip_id = created["id"]
+
+    generated = client.post(
+        "/api/itinerary/generate",
+        json={
+            "trip_id": trip_id,
+            "expected_version": 0,
+            "attractions": [
+                {"attraction_id": "khoo-kongsi", "user_priority": 1},
+                {"attraction_id": "chew-jetty"},
+            ],
+        },
+    )
+    assert generated.status_code == 200, generated.text
+    first_item_id = generated.json()["days"][0]["items"][0]["item_id"]
+    locked = client.patch(
+        f"/api/itinerary/{trip_id}/items/{first_item_id}",
+        json={"locked": True, "expected_version": 1},
+    )
+    assert locked.status_code == 200, locked.text
+    assert locked.json()["version"] == 2
+    assert locked.json()["is_stale"] is False
+
+    # Empty PATCH and identical 4-field PATCH from M2 TripSetupPanel must not bump updated_at.
+    for identical_payload in (
+        {},
+        {
+            "origin": created["origin"],
+            "destination": created["destination"],
+            "start_date": created["start_date"],
+            "end_date": created["end_date"],
+        },
+        {
+            "travellers": created["travellers"],
+            "budget": created["budget"],
+            "currency": created["currency"],
+            "interests": list(created["interests"]),
+            "request_text": created["request_text"],
+        },
+    ):
+        patched = client.patch(f"/api/trips/{trip_id}", json=identical_payload)
+        assert patched.status_code == 200, patched.text
+        assert patched.json()["updated_at"] == created["updated_at"]
+
+    itinerary = client.get(f"/api/itinerary/{trip_id}").json()
+    assert itinerary["version"] == 2
+    assert itinerary["is_stale"] is False
+
+    # Real date change must update updated_at and mark M3 stale while preserving v2 read-only.
+    moved = client.patch(
+        f"/api/trips/{trip_id}",
+        json={"start_date": "2026-12-02", "end_date": "2026-12-06"},
+    )
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["updated_at"] != created["updated_at"]
+    stale_itinerary = client.get(f"/api/itinerary/{trip_id}").json()
+    assert stale_itinerary["version"] == 2
+    assert stale_itinerary["is_stale"] is True
+
+    # Explicitly clearing request_text to null is a real change, then repeating null is a no-op.
+    cleared = client.patch(f"/api/trips/{trip_id}", json={"request_text": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["request_text"] is None
+    cleared_updated_at = cleared.json()["updated_at"]
+    repeated_clear = client.patch(f"/api/trips/{trip_id}", json={"request_text": None})
+    assert repeated_clear.status_code == 200
+    assert repeated_clear.json()["updated_at"] == cleared_updated_at

@@ -1,7 +1,7 @@
 {
   "name": "taoas-frontend",
   "private": true,
-  "version": "0.1.0-ea",
+  "version": "0.8.4-beta",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,10 +9,12 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "gen:api": "openapi-typescript ../backend/contracts/openapi.json -o src/api/schema.d.ts",
+    "gen:api:target": "openapi-typescript ../backend/contracts/v1/openapi.json -o src/api/target-schema.d.ts",
     "test": "vitest"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/roboto-flex": "^5.3.2",
     "lucide-react": "^1.64.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

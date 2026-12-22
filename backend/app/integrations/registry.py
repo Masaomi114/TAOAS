@@ -21,15 +21,25 @@ from sqlmodel import Session
 
 from app.datasources.service import resolve_setting
 from app.integrations.base import ExternalServiceError
+from app.integrations.budget_quotes import (
+    AccommodationQuoteProvider,
+    TransportationQuoteProvider,
+)
 from app.integrations.cache import TTLCache, shared_cache
 from app.integrations.catalog import get_service_info
+from app.integrations.deepseek import DeepSeekProvider, LanguageProvider
 from app.integrations.geocoding import (
     GeocodingProvider,
     MockGeocodingProvider,
     OpenMeteoGeocodingProvider,
 )
-from app.integrations.news import MockNewsProvider, NewsProvider
-from app.integrations.routes import MockRouteProvider, RouteProvider
+from app.integrations.news import (
+    GdeltNewsProvider,
+    MockNewsProvider,
+    NewsProvider,
+    USStateTravelAdvisoryProvider,
+)
+from app.integrations.routes import MockRouteProvider, OpenRouteServiceProvider, RouteProvider
 from app.integrations.weather import MockWeatherProvider, OpenMeteoProvider, WeatherProvider
 
 logger = logging.getLogger(__name__)
@@ -53,19 +63,49 @@ def get_geocoding_provider(session: Session) -> GeocodingProvider:
 def get_news_provider(session: Session) -> NewsProvider:
     """The news provider chosen right now."""
     setting = resolve_setting(session, "news")
-    return build_news_provider(setting.provider, setting.api_key)
+    return build_news_provider(setting.provider, setting.api_key, shared_cache)
 
 
 def get_route_provider(session: Session) -> RouteProvider:
     """The route provider chosen right now."""
     setting = resolve_setting(session, "routes")
-    return build_route_provider(setting.provider, setting.api_key)
+    return build_route_provider(setting.provider, setting.api_key, shared_cache)
+
+
+def get_transportation_quote_provider(
+    session: Session,
+) -> TransportationQuoteProvider | None:
+    """Return the selected fare provider, or None until one is configured.
+
+    Fare vendors have not been chosen or added to the Data Sources catalog.
+    This getter is the integration boundary the budget module uses meanwhile.
+    """
+    return None
+
+
+def get_accommodation_quote_provider(
+    session: Session,
+) -> AccommodationQuoteProvider | None:
+    """Return the selected stay provider, or None until one is configured."""
+    return None
+
+
+def get_language_provider() -> LanguageProvider:
+    """Build the configured language provider from backend environment settings."""
+    from app.core.config import settings
+
+    return DeepSeekProvider(
+        api_key=settings.deepseek_api_key,
+        model=settings.deepseek_model,
+        base_url=settings.deepseek_base_url,
+        reasoning_effort=settings.deepseek_reasoning_effort,
+    )
 
 
 # ---------- Building providers ----------
 # resolve_setting() only returns providers that are implemented and have the
 # key they need, so "mock" at the end of each function is just a safe default.
-# api_key is unused until a provider that needs a key is added.
+# Only openrouteservice needs an api_key so far.
 
 
 def build_weather_provider(
@@ -86,15 +126,23 @@ def build_geocoding_provider(
     return MockGeocodingProvider()
 
 
-def build_news_provider(provider_id: str, api_key: str | None) -> NewsProvider:
+def build_news_provider(
+    provider_id: str, api_key: str | None, cache: TTLCache | None = None
+) -> NewsProvider:
     """Create the news provider with this id."""
-    # TODO: return the real provider here once one is implemented in news.py.
+    if provider_id == "gdelt":
+        return GdeltNewsProvider(cache=cache)
+    if provider_id == "us-travel-advisories":
+        return USStateTravelAdvisoryProvider(cache=cache)
     return MockNewsProvider()
 
 
-def build_route_provider(provider_id: str, api_key: str | None) -> RouteProvider:
+def build_route_provider(
+    provider_id: str, api_key: str | None, cache: TTLCache | None = None
+) -> RouteProvider:
     """Create the route provider with this id."""
-    # TODO: return the real provider here once one is implemented in routes.py.
+    if provider_id == "openrouteservice" and api_key:
+        return OpenRouteServiceProvider(api_key=api_key, cache=cache)
     return MockRouteProvider()
 
 
@@ -207,8 +255,8 @@ def run_sample_request(service: str, provider_id: str, api_key: str | None) -> t
         return True, f"{place.name}{country}: {place.lat:.4f}, {place.lng:.4f}"
 
     if service == "news":
-        provider = build_news_provider(provider_id, api_key)
-        articles = provider.search(TEST_PLACE_NAME, today, today + timedelta(days=7))
+        provider = build_news_provider(provider_id, api_key, cache=None)
+        articles = provider.search("Penang, Malaysia", today, today + timedelta(days=7))
         if not articles:
             return True, f"No recent articles about {TEST_PLACE_NAME}"
         return True, f"{len(articles)} articles, e.g. “{articles[0].title}”"

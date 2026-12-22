@@ -5,6 +5,13 @@ the built frontend together, and the download zip
 **`TAOAS-v<version>-windows-x64.zip`** (for 0.1.0 EA:
 `TAOAS-v0.1.0-ea-windows-x64.zip`).
 
+The default SQLite bundle is retained for legacy demos and packaging regression
+checks. Backend feature development and database acceptance use Oracle 11g;
+follow the [backend guide](../backend/README.md) and `start-dev.cmd` for that.
+The original v0.1.0 EA zip predates Oracle support. A newly built executable
+still needs a compatible, separately installed Oracle Client to use Oracle
+11g; the bundle does not install the database or Client.
+
 ## How it works
 
 ```
@@ -22,11 +29,12 @@ When `TAOAS.exe` starts, `backend/app/launcher.py`:
 
 1. uses `%LOCALAPPDATA%\TAOAS` as the data folder (database `taoas.db`,
    settings `.env`, `logs\`);
-2. on the first run creates `.env` with `FAKE_AUTH=true`, mock data sources
+2. on the first run creates `.env` with mock data sources
    and a newly generated `SETTINGS_ENCRYPTION_KEY` (each computer gets its
    own key);
-3. loads that `.env`, sets `DATABASE_URL` to the data folder and
-   `FRONTEND_DIST_DIR` to `_internal\frontend_dist`;
+3. loads that `.env` without overriding process environment variables; defaults
+   `DATABASE_URL` to the data folder's SQLite file and `FRONTEND_DIST_DIR` to
+   `_internal\frontend_dist` only when they are not already set;
 4. runs `alembic upgrade head`;
 5. starts the server on `127.0.0.1` (port 8000 or the next free one), prints
    the banner and opens the browser.
@@ -38,6 +46,11 @@ with `uvicorn` and `npm run dev` never sets it, so nothing changes there.
 Options: `--no-browser`, `--port N`, `--seed-demo`, `--reset-data`,
 `--version`, `--help`. You can try the launcher from source on any system:
 build the frontend, then from `backend/` run `python -m app.launcher`.
+
+`--reset-data` deletes the local TAOAS data folder after confirmation. It does
+not drop an external Oracle schema. Oracle connection settings must be supplied
+explicitly through the process environment or the launcher's data-folder `.env`;
+do not assume it selects the database from `backend/.env`.
 
 ## Files
 
@@ -81,8 +94,10 @@ requests, pushes to `feature/release-*` branches, manual runs
 
 1. builds the zip with `build_windows.ps1`;
 2. unzips it and starts `TAOAS.exe --no-browser --port 8765` with a temporary
-   `LOCALAPPDATA`, then checks `/health` (version), `/` and `/trips`
-   (index.html), `/api/users/me`, `/api/datasources` and the data folder;
+   `LOCALAPPDATA`, checks `/health` (version) and `/` and `/trips`
+   (index.html), verifies that unauthenticated `/api/users/me` returns 401,
+   signs in as `test@taoas.local` (`POST /api/users/login`) and checks
+   `/api/users/me`, `/api/datasources` and the data folder;
 3. uploads the zip as a workflow artifact (download it from the run's page);
 4. only when a release is **published**: attaches the zip to that release
    with `gh release upload` and the workflow's `GITHUB_TOKEN`. The release

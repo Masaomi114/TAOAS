@@ -4,7 +4,10 @@ import type { LucideIcon } from 'lucide-react'
 import { Spinner } from '../Spinner/Spinner'
 import styles from './Button.module.css'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'plain'
+/** MD3 button styles. New code uses these (see frontend/docs/md3-design.md). */
+export type Md3ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text'
+/** primary / secondary / plain are the old HIG styles, kept until MD3 PR 9. */
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | Md3ButtonVariant
 export type ButtonSize = 'small' | 'medium' | 'large'
 
 interface SharedButtonProps {
@@ -12,6 +15,9 @@ interface SharedButtonProps {
    * primary: filled accent — the ONE main action on a screen (e.g. "Save").
    * secondary: tinted — other useful actions (e.g. "Try Again").
    * plain: text only — low-emphasis actions (e.g. "Cancel").
+   * MD3: filled (the one main action), tonal (important), outlined (medium),
+   * text (low emphasis, e.g. "Cancel"). MD3 buttons are 40 px tall with a
+   * 48 px hit area and ignore `size`.
    */
   variant?: ButtonVariant
   size?: ButtonSize
@@ -22,9 +28,17 @@ interface SharedButtonProps {
   children: ReactNode
 }
 
+const MD3_VARIANTS: ReadonlySet<ButtonVariant> = new Set(['filled', 'tonal', 'outlined', 'text'])
+
+/** True for the MD3 styles, which have one fixed size. */
+function isMd3(variant: ButtonVariant): boolean {
+  return MD3_VARIANTS.has(variant)
+}
+
 /** Build the CSS class list shared by Button and ButtonLink. */
 function buttonClassName(variant: ButtonVariant, size: ButtonSize, fullWidth: boolean, extra?: string): string {
-  return [styles.button, styles[variant], styles[size], fullWidth ? styles.fullWidth : '', extra ?? '']
+  const sizeClass = isMd3(variant) ? styles.md3 : styles[size]
+  return [styles.button, styles[variant], sizeClass, fullWidth ? styles.fullWidth : '', extra ?? '']
     .filter(Boolean)
     .join(' ')
 }
@@ -58,7 +72,11 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <Spinner size={15} /> : Icon && <Icon size={17} strokeWidth={1.75} aria-hidden="true" />}
+      {loading ? (
+        <Spinner size={15} />
+      ) : (
+        Icon && <Icon size={isMd3(variant) ? 18 : 17} strokeWidth={1.75} aria-hidden="true" />
+      )}
       <span>{children}</span>
     </button>
   )
@@ -78,7 +96,7 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   return (
     <Link className={buttonClassName(variant, size, fullWidth, className)} {...rest}>
-      {Icon && <Icon size={17} strokeWidth={1.75} aria-hidden="true" />}
+      {Icon && <Icon size={isMd3(variant) ? 18 : 17} strokeWidth={1.75} aria-hidden="true" />}
       <span>{children}</span>
     </Link>
   )

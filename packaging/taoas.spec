@@ -37,6 +37,7 @@ data_files = [
     (str(FRONTEND_DIST_DIR), "frontend_dist"),
     (str(BACKEND_DIR / "alembic.ini"), "."),
     (str(BACKEND_DIR / "alembic"), "alembic"),
+    (str(Path(SPECPATH) / "taoas.ico"), "."),
 ]
 
 # Modules that are imported by name at run time, which PyInstaller cannot see:
@@ -64,15 +65,13 @@ excluded_modules = [
     "pluggy",
     "iniconfig",
     "tests",
-    # Development-only server features and GUI toolkits.
+    # Development-only server features (keep tkinter for the DeepSeek setup dialog).
     "watchfiles",
-    "tkinter",
     # Large libraries some packages use only if they are installed; TAOAS
     # never needs them (this matters when building outside a clean venv).
     "numpy",
     "scipy",
     "pandas",
-    "PIL",
     "matplotlib",
     "IPython",
 ]

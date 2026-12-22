@@ -95,11 +95,19 @@ jobs:
               Write-Host "OK  $path -> index.html"
             }
 
-            $me = Invoke-RestMethod "$base/api/users/me"
-            if ($me.email -ne "test@taoas.local") { throw "/api/users/me returned '$($me.email)'." }
-            Write-Host "OK  /api/users/me -> $($me.name)"
+            # Every API call needs a signed-in account: check that, then sign in
+            # as the demo account (created on every start).
+            $anonymous = Invoke-WebRequest "$base/api/users/me" -SkipHttpErrorCheck
+            if ($anonymous.StatusCode -ne 401) { throw "/api/users/me without signing in returned $($anonymous.StatusCode), expected 401." }
+            Write-Host "OK  /api/users/me without signing in -> 401"
 
-            $services = @(Invoke-RestMethod "$base/api/datasources" | ForEach-Object { $_.service })
+            $login = @{ email = "test@taoas.local"; password = "123456" } | ConvertTo-Json
+            $null = Invoke-RestMethod "$base/api/users/login" -Method Post -ContentType "application/json" -Body $login -SessionVariable session
+            $me = Invoke-RestMethod "$base/api/users/me" -WebSession $session
+            if ($me.email -ne "test@taoas.local") { throw "/api/users/me returned '$($me.email)'." }
+            Write-Host "OK  sign in, /api/users/me -> $($me.name)"
+
+            $services = @(Invoke-RestMethod "$base/api/datasources" -WebSession $session | ForEach-Object { $_.service })
             foreach ($name in @("weather", "geocoding", "news", "routes")) {
               if ($services -notcontains $name) { throw "/api/datasources does not list '$name' (got: $($services -join ', '))." }
             }
@@ -119,10 +127,12 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: ${{ steps.zip.outputs.name }}
           path: ${{ steps.zip.outputs.path }}
           if-no-files-found: error
+          retention-days: 3
 
   attach-to-release:
     name: Attach the zip to the release
