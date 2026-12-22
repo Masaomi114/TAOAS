@@ -27,7 +27,10 @@ and `request_text` to `null`. The owner always comes from the login, never from
 the request body.
 
 `TripUpdate` accepts any subset of the `TripCreate` fields; omitted fields stay
-unchanged. Only `request_text` may be set to `null`.
+unchanged. Only `request_text` may be set to `null`. When every submitted field
+matches the trip's stored value (an unchanged or empty `PATCH`), the service
+skips writing to the database and preserves `updated_at` to the microsecond so
+downstream itineraries and budget snapshots are not falsely marked stale.
 
 Validation errors return 422. `end_date` must not be before `start_date`; a
 PATCH that sends only one date is checked against the trip's stored other date.

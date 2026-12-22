@@ -4,14 +4,13 @@ The web app for TAOAS, built with **Vite + React + TypeScript**. It talks to
 the FastAPI backend in `../backend` and has a small design system (colours,
 text styles, shared components) so every page looks and feels the same.
 
-The design system follows **Material Design 3** (seed colour sunset orange
-`#8B5000`, Roboto Flex, light and dark themes). The whole app is being moved
-to it in ten pull requests. Read the
-[Material 3 design guide](docs/md3-design.md) (Chinese) for the timeline, the
-old → new token and component mapping and the rules, and open
-[md3-preview.html](docs/md3-preview.html) in a browser to see the target look.
-Until the migration is finished, the old tokens and components still work,
-but new code uses the Material 3 ones as soon as they are merged.
+The design system follows **Google Material Design 3** (seed colour sunset
+orange `#8B5000`, Roboto Flex, light and dark themes), completed across all
+shared UI primitives, desktop shells, and M1–M4 module pages in `v1.0.0`. Read
+the [Material 3 design guide](docs/md3-design.md) (Chinese) for the colour,
+typography, shape and state-layer token rules, and open `/design` (or
+[md3-preview.html](docs/md3-preview.html)) in a browser to inspect the live
+components in both light and dark modes.
 
 These steps are written for **Windows** (PowerShell). They work the same way
 on macOS and Linux.
@@ -77,10 +76,11 @@ The frontend calls relative URLs such as `/api/trips`. Vite forwards every
 `vite.config.ts`), so you never write the backend address in your code.
 
 If the page says *"Could not reach the server"*, the backend is not running.
-Every page except `/login` and `/register` needs a signed-in account; without
-one you are sent to `/login`. The backend creates the team accounts and the
-demo account `test@taoas.local` on every start, all with the password `123456`;
-anyone can also create an account on `/register`.
+Every protected page redirects unauthenticated visitors to `/login?next=...`
+(while `/login`, `/register`, guest read-only `/moments` and public share/album
+snapshot URLs remain accessible without signing in). The backend creates the
+team accounts and the demo account `test@taoas.local` on every start, all with
+the password `123456`; anyone can also create a normal account on `/register`.
 
 ## 4. Check your work
 
@@ -93,10 +93,10 @@ npm run build         # type check and production build
 All three must pass before you open a pull request; GitHub runs them too
 ("Frontend checks", on Ubuntu and Windows).
 
-The app version shown in the account menu ("TAOAS v0.7.6 BETA") comes from
-`version` in `package.json` (`0.7.6-beta`), read by `vite.config.ts` at build
+The app version shown in the account menu (`"TAOAS v1.0.0"`) comes from
+`version` in `package.json` (`1.0.0`), read by `vite.config.ts` at build
 time and formatted by `src/lib/version.ts`. It must match the backend's
-version in `backend/app/__init__.py`; a backend test checks this.
+version in `backend/app/__init__.py`; `backend/tests/core/test_version.py` checks this.
 
 For the Windows app, `npm run build` output (`dist/`) is served by the
 backend itself; see [packaging/README.md](../packaging/README.md).
@@ -143,23 +143,23 @@ characters). See "Setting up data sources" in [the backend guide](../backend/REA
 
 ```
 src/
-  api/client.ts        the ONLY place that calls fetch (apiGet, apiPost, ...)
-  api/useApi.ts        load data in a page with loading and error states
-  api/schema.d.ts      generated runtime types — do not edit
+  api/client.ts          the ONLY place that calls fetch (apiGet, apiPost, ...)
+  api/useApi.ts          load data in a page with loading and error states
+  api/schema.d.ts        generated runtime types — do not edit
   api/target-schema.d.ts generated target v1 types — do not edit
-  styles/tokens.css    all colours, sizes, spacing, shapes and motion (Material 3 --md-sys-* lands in PR 1)
-  styles/global.css    base styles and text-style classes (.md-title-large, ... land in PR 1)
-  theme/               light / dark mode
-  components/          shared UI components (Material 3 FilledButton, ListItem, TopAppBar, ... land in PR 2–3)
-  lib/format.ts        date, time, money and number formatting
-  pages/               shared pages (Sign in, Sign up, My Trips, New Trip, trip page, Data Sources, /design)
-  modules/destination/ M1 — standalone /destination AI consultant & trip Destination tab
-  modules/budget/      M2 — Budget page
-  modules/itinerary/   M3 — Itinerary page
-  modules/journal/     M4 — Journal page
+  styles/tokens.css      Material 3 --md-sys-* colour, typescale, shape & motion tokens
+  styles/global.css      base styles and MD3 typography classes (.md-title-large, ...)
+  theme/                 light / dark / system mode provider
+  components/            shared MD3 UI primitives (Button, Card, TextField, Badge, ...)
+  lib/                   formatting, Malaysia destination catalogue, shared draft & savedBudget
+  pages/                 shared pages (Sign in, Sign up, My Trips, New Trip, Trip shell, Data Sources, /design)
+  modules/destination/   M1 — /destination AI consultant + Malaysia picker & /trips/:id/destination
+  modules/budget/        M2 — /trips/:id/budget snapshots, category plan & Expense Ledger
+  modules/itinerary/     M3 — /trips/:id/itinerary 2-column timeline, editor & conflict replan
+  modules/journal/       M4 — /trips/:id/journal 3-day overview, posts, TripShare & public /moments
 ```
 
-> **MD3 migration status:** PR 0 (`docs/md3-design.md`) is merged; PR 1 (`--md-sys-*` tokens in `tokens.css`) and PR 2–3 (renamed MD3 components in `src/components/index.ts`) are next in the [migration timeline](docs/md3-design.md#3-迁移时间线与状态). Until PR 1–2 merge, `tokens.css` and `src/components/index.ts` still export the pre-migration token and component names; switch to the MD3 names below as soon as those PRs land.
+> **MD3 status (`v1.0.0`):** Complete. All shared components in `src/components/`, navigation shells, and M1–M4 desktop layouts use `--md-sys-*` tokens (`tokens.test.ts` and `noHardcodedColors.test.ts` enforce contrast and prevent hard-coded colours).
 
 `src/api`, `src/styles`, `src/theme`, `src/components`, `src/lib`,
 `src/pages` and `App.tsx` belong to the integration lead. Your folder in
@@ -167,35 +167,34 @@ src/
 
 ## 9. How to build your module page
 
-Your page is `src/modules/<module>/<Module>Page.tsx`. It already loads data
-from your module's backend endpoints (real persisted APIs for itinerary and
-journal, AI consultation and catalog scoring for destination, and stub default
-prices with real totals for budget) and shows it with the shared components —
-start from it.
+Your page is `src/modules/<module>/<Module>Page.tsx`. All four modules talk to
+real backend endpoints (AI consultation, comparisons and catalog scoring for
+destination; persisted `/api/budget/v1/*` snapshots, category plans and Expense
+Ledger for budget; 435-place versioned scheduling and `/replan` for itinerary;
+and 3-day trip overview, verified stop-linked posts, Travel Moments and MYT
+trip albums for journal) and render through the shared MD3 components.
 
-1. **Get the trip.** `const trip = useCurrentTrip()` gives you the trip the
-   user opened. Do not load it again.
+1. **Get the trip.** `const { trip, updateTrip } = useCurrentTrip()` (or
+   `useCurrentTrip()`) gives you the active trip from `TripDetailPage`. Do not
+   fetch `/api/trips/{id}` again inside a child tab.
 2. **Load data through the client.** Use `useApi` with `apiGet` / `apiPost`
-   from `src/api/client.ts`, and the type names exported there:
+   from `src/api/client.ts`, and the generated `Schemas` types:
 
    ```tsx
-   const { data, error, isLoading, reload } = useApi(`budget-${trip.id}`, () =>
-     apiGet<BudgetEstimate>(`/api/budget/${trip.id}`),
+   const { data, error, isLoading, reload } = useApi(`itinerary-${trip.id}`, () =>
+     apiGet<Schemas['ItinerarySnapshot']>(`/api/itinerary/${trip.id}`),
    )
    if (isLoading) return <LoadingState />
    if (error || !data) return <ErrorState message={error?.message ?? ''} onRetry={reload} />
    ```
 
-   For a button that sends something (save, share), call `apiPost` /
-   `apiPatch` in the click handler and catch `ApiError`.
+   For mutations (save, lock, replan, share), call `apiPost` / `apiPatch` /
+   `apiDelete` in the event handler and catch `ApiError`.
 3. **Build the screen from shared Material 3 components.** Import them from
-   `../../components`: `List` + `ListItem` for lists and details,
-   `FilledCard` / `OutlinedCard` for a score or summary, one `FilledButton`
-   for the main action and `FilledTonalButton` / `OutlinedButton` /
-   `TextButton` for the others, `OutlinedTextField` for form fields,
-   `SegmentedButton`, chips, `Badge`, `EmptyState`. The guide's
-   [component mapping](docs/md3-design.md#6-组件对照表旧--新) says which old
-   component each one replaces and when to use which variant.
+   `../../components`: `Button` (`variant="filled" | "tonal" | "outlined" | "text"`),
+   `ButtonLink`, `IconButton`, `Card`, `GroupedList`, `TextField`, `DateField`,
+   `NumberField`, `TextArea`, `SegmentedControl`, `Badge`, `EmptyState`,
+   `EstimatedBadge`, `UnavailableValue`, `SourceInfo`, and `Money`.
 4. **Style with your own `<Module>Page.module.css`**, using only Material 3
    tokens: `color: var(--md-sys-color-on-surface-variant)`,
    `background: var(--md-sys-color-surface-container-low)`,

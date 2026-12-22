@@ -1,6 +1,6 @@
 # TAOAS 版本演进记录（基于历史 Pull Request）
 
-本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #37）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `0.8.4-beta`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)（`v0.1.0-ea`、`v0.2.0-beta` 与 `v0.8.4-beta`）。
+本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #50+）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `1.0.0`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)（`v0.1.0-ea`、`v0.2.0-beta`、`v0.8.4-beta` 与 `v1.0.0`）。
 
 ## 1. 版本编号与同步机制
 
@@ -8,21 +8,32 @@
   - **`0.0.1-ea` – `0.0.10-ea`（PR #1 – #11）**：首个发布版前的底座构建期，按合并时间顺序逐 PR 递增；
   - **`0.1.0-ea`（PR #12，已打标签 `v0.1.0-ea`）**：首个公开 Early Access 基础发布版；
   - **`0.2.x-ea` – `0.7.4-ea`（PR #13 – #29）**：每当新的**核心架构能力或独立业务模块**合入（`#13` Oracle 11g、`#15` v1 目标契约、`#20` M1 目的地、`#21` M4 日志、`#24` M3 行程、`#25` 真实密码登录）时升级**次版本号（Minor）**；同一模块内的后续增强、缺陷修复、分支同步与文档治理 PR 升级**修订号（Patch）**；
-  - **`0.7.5-beta`（PR #30，GitHub Release 标签 `v0.2.0-beta`）起转入 `-beta` 阶段**；PR #33 起落地 Material Design 3 桌面壳与新架构，升级次版本号至 **`0.8.x-beta`**，当前发布版为 **`0.8.4-beta`**（GitHub Release 标签 `v0.8.4-beta`）。
-  - *(注：GitHub 上的 PR `#7` 与 `#23` 未合并关闭，因此不占用版本号。)*
+  - **`0.7.5-beta`（PR #30，GitHub Release 标签 `v0.2.0-beta`）起转入 `-beta` 阶段**；PR #33 起落地 Material Design 3 桌面壳与新架构（`0.8.x-beta`，含 Release `v0.8.4-beta`）；PR #40–#50 完成四大模块持久化闭环、跨模块联调与全站桌面 MD3 统一，正式晋升至稳定里程碑 **`1.0.0`**（GitHub Release 标签 `v1.0.0`）。
+  - *(注：GitHub 上的 PR `#7`、`#23`、`#39`、`#41` 为已替代或未合并关闭分支，由后续正式 PR 承接。)*
 - **代码中的版本单一事实来源（CI 强校验）**：
-  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "0.8.4-beta"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
-  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "0.8.4-beta"`（驱动右上角账户菜单 `"TAOAS v0.8.4 BETA"` 与打包脚本 `packaging/build_windows.ps1`）；
+  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "1.0.0"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
+  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "1.0.0"`（驱动右上角账户菜单 `"TAOAS v1.0.0"` 与打包脚本 `packaging/build_windows.ps1`）；
   - 测试：[`backend/tests/core/test_version.py`](backend/tests/core/test_version.py) 强制校验前后端与运行期 OpenAPI 的版本号完全一致。
 - **每次版本递增的同步命令**：更新 `__version__` 与 `npm version <ver> --no-git-tag-version` 后，在 `backend/` 运行 `python scripts/export_openapi.py` 和 `python scripts/export_target_openapi.py`，在 `frontend/` 运行 `npm run gen:api` 和 `npm run gen:api:target`，并登记到本文件与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
-## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `0.8.4-beta`）
+## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `1.0.0`）
 
 | 版本号 | 展示名 | 合并日期 | 对应 PR | 分支名 | 合并提交 | 主要贡献者 | Alembic Head（表数） | 核心变更摘要 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`0.8.4-beta`** | **v0.8.4 BETA** *(Release `v0.8.4-beta`)* | 2026-12-15 | 待分配 | `feature/release-0.8.4-beta` | *当前分支* | JI TIANJIAO | `0007`（12 张） | **Demo 发行版**：新增 `TAOAS.exe` 启动前独立 DeepSeek API 图形配置弹窗（`launcher_setup.py`，支持保存/跳过/`--skip-setup`/`--setup-only`），版本号与发行说明同步至 `0.8.4-beta` |
+| **`1.0.0`** | **v1.0.0** *(Release `v1.0.0`)* | 2026-12-22 | [#50](https://github.com/Masaomi114/TAOAS/pull/50)+ | `feature/release-1.0.0` | `85d94d2`+ *(tag `v1.0.0`)* | Masaomi114 / 全组 | `0012`（22 业务表） | **正式里程碑发行版**：通过 Oracle 11g Thick 双库（`TAOAS_TEST` + `TAOAS_DEV`）`AC-01`–`AC-25` 全流程终验，合入 `main` 并升级版本号与发行文档至 `1.0.0`（`TAOAS-v1.0.0-windows-x64.zip`） |
+| `0.9.8-rc` | v0.9.8 RC | 2026-12-22 | [#49](https://github.com/Masaomi114/TAOAS/pull/49) | `feature/apply-destination-choice` | `43b046b` | Canderla-Lin | `0012`（22 业务表） | M1 已保存行程确认更换高分候选目的地 MD3 `<dialog>`，自动衔接预算重算与行程重排提示 |
+| `0.9.7-rc` | v0.9.7 RC | 2026-12-22 | [#48](https://github.com/Masaomi114/TAOAS/pull/48) | `feature/destination-comparison` | `fd82a0a` | Canderla-Lin | `0012`（22 业务表） | M1 完成目标评估后按需发起固定日期多目的地横向评分对比（`POST /api/destination/consult/compare`） |
+| `0.9.6-rc` | v0.9.6 RC | 2026-12-22 | [#47](https://github.com/Masaomi114/TAOAS/pull/47) | `fix/saved-trip-goal-confirmation` | `72a86b9` | Canderla-Lin | `0012`（22 业务表） | M1 已保存行程页免除重复目的地填写表，直接基于当前行程一键检查目标 |
+| `0.9.5-rc` | v0.9.5 RC | 2026-12-22 | [#46](https://github.com/Masaomi114/TAOAS/pull/46) | `feature/md3-desktop-unification-v7` | `b75a97e` | Masaomi114 | `0012`（22 业务表） | 全站 14 个共享原语组件去 HIG 化、M1 `1366×768` 槟城全景横幅紧凑首屏及 M4 `Moments`/`TripShare` 桌面 MD3 统一 |
+| `0.9.4-rc` | v0.9.4 RC | 2026-12-21 | [#45](https://github.com/Masaomi114/TAOAS/pull/45) | `feature/journal-overview-integration-v7` | `64184f8` | Masaomi114 | `0012`（22 业务表） | M4 `TripOverviewPanel` 三日并列总览、`>3` 天跳日、三口径预算卡、按站日志与仅传 `order` 的排序无损融合至 `#42` |
+| **`0.9.3-beta`** | **v0.9.3 BETA** | 2026-12-21 | [#42](https://github.com/Masaomi114/TAOAS/pull/42) | `feature/journal-community-sharing` | `13d801c` | lingengping | `0012`（22 业务表） | **M4 社区与相册上线**：`0010`–`0012` 七张新表、5 版文案 History 与连续 `undoStack`、`Travel Moments` 公开社区、整趟相册 `Share Entire Trip` |
+| `0.9.2-beta` | v0.9.2 BETA | 2026-12-21 | [#44](https://github.com/Masaomi114/TAOAS/pull/44) | `feature/itinerary-desktop-replan-v7` | `69d1c69` | Masaomi114 | `0009`（15 业务表） | 共享持久化预算只读适用性层（`savedBudget.ts`）+ M3 桌面双栏时间轴与冲突释放重排 UI |
+| `0.9.1-beta` | v0.9.1 BETA | 2026-12-21 | [#43](https://github.com/Masaomi114/TAOAS/pull/43) | `fix/trip-integration-v6` | `329accf` | Masaomi114 | `0009`（15 业务表） | Trips 同值 PATCH 防误过期、M1 去假 stub/过滤无日期公告、M3 跨城冲突锁拦截与 `/replan`、M4 站点归属写前核验 |
+| **`0.9.0-beta`** | **v0.9.0 BETA** | 2026-12-17 | [#40](https://github.com/Masaomi114/TAOAS/pull/40) | `fix/pr39-budget-guardrails` | `4661c7a` | Canderla-Lin / Masaomi114 | `0009`（15 业务表） | **M2 预算模块上线**：`0008`–`0009` 三张表、持久化交通住宿估算快照、分类预算、Expense Ledger 账本与换币 `409` 保护 |
+| `0.8.5-beta` | v0.8.5 BETA | 2026-12-15 | [#38](https://github.com/Masaomi114/TAOAS/pull/38) | `fix/destination-analysis-parity` | `85906a5` | Canderla-Lin | `0007`（12 张） | 恢复已保存行程页的 M1 目标咨询面板并适配 MD3 控件 |
+| **`0.8.4-beta`** | **v0.8.4 BETA** *(Release `v0.8.4-beta`)* | 2026-12-15 | [#37](https://github.com/Masaomi114/TAOAS/pull/37) | `feature/release-0.8.4-beta` | `14b8413` *(tag `v0.8.4-beta`)* | JI TIANJIAO | `0007`（12 张） | **Demo 发行版**：新增 `TAOAS.exe` 启动前独立 DeepSeek API 图形配置弹窗（`launcher_setup.py`，支持保存/跳过/`--skip-setup`/`--setup-only`），版本号与发行说明同步至 `0.8.4-beta` |
 | `0.8.3-beta` | v0.8.3 BETA | 2026-12-15 | [#36](https://github.com/Masaomi114/TAOAS/pull/36) | `feature/destination-catalog` | `75a9b93` | JI TIANJIAO | `0007`（12 张） | **B01–B04 落地**：马来西亚 16 区 67 标准名/28 别名目录选择器、助手对话与共享草稿双向接线、`/trips/new` 核对创建页、`TripDestinationPage` 已建旅行分析页与 `DraftSuggestions` |
 | `0.8.2-beta` | v0.8.2 BETA | 2026-12-15 | [#35](https://github.com/Masaomi114/TAOAS/pull/35) | `feature/trip-shared-state` | `50e7f1b` | JI TIANJIAO | `0007`（12 张） | **A03 落地**：`tripDraft.ts` / `tripBudget.ts` 共享内存状态、`TripDraftProvider`、按账号与旅行隔离的预算状态及公共测试宿主 `tripHost.tsx` |
 | `0.8.1-beta` | v0.8.1 BETA | 2026-12-15 | [#34](https://github.com/Masaomi114/TAOAS/pull/34) | `feature/trip-routing` | `3150f5e` | JI TIANJIAO | `0007`（12 张） | **A02 落地**：登录后默认落点旅行助手 `/destination`、旅行页左侧四项导航轨、单行摘要头与 `AssistantLayout` |
@@ -58,13 +69,21 @@
 | `0.0.2-ea` | v0.0.2 EA | 2026-10-29 | [#2](https://github.com/Masaomi114/TAOAS/pull/2) | `feature/fake-auth` | `d7335d4` | Masaomi114 | `0001`（1 张） | 临时假认证（`FAKE_AUTH`）、`0001_user_account` 建表、`GET /api/users/me` 与 PostgreSQL CI 测试 |
 | `0.0.1-ea` | v0.0.1 EA | 2026-10-29 | [#1](https://github.com/Masaomi114/TAOAS/pull/1) | `dev`（含初始提交 `2398517`） | `b0d4f5a` | JI TIANJIAO | 无表 | FastAPI 后端初始骨架（`/health`、各模块 `/ping`）与 `AGENTS.md` Git 分支协作规范 |
 
-> **发行包说明**：GitHub Releases 页面目前已发布两个预编译 Windows 安装包：`v0.1.0-ea`（PR #12）与最新的 **`v0.2.0-beta`**（`TAOAS-v0.2.0-beta-windows-x64.zip`，对应上表逐 PR 版本号 `0.7.5-beta` / PR #30）；当前 `dev` 代码版本号按逐 PR 台账推进至 **`0.7.6-beta`**。
+> **发行包说明**：GitHub Releases 历史与当前预编译 Windows 安装包包括：`v0.1.0-ea`（PR #12）、`v0.2.0-beta`（PR #30）、`v0.8.4-beta`（PR #37）与最新正式稳定版 **`v1.0.0`**（`TAOAS-v1.0.0-windows-x64.zip`，对应 PR #50+）；当前 `main` 与 `dev` 代码版本号统一为 **`1.0.0`**。
 
 ---
 
-## 3. 七大次版本阶段（`0.1` – `0.7`）核心里程碑详解
+## 3. 八大版本阶段（`0.1` – `1.0.0`）核心里程碑详解
 
-### `0.7.x-ea` 阶段（PR #25 – 本次 PR）：真实身份认证、独立顾问入口、MD3 设计规范与全仓对齐
+### `0.8.x-beta` – `1.0.0` 阶段（PR #32 – #52）：M2 预算持久化、M4 社区与相册、跨模块联调与全站桌面 MD3 统一
+
+- **`0.8.0-beta` – `0.8.5-beta`（PR #32 – #38）**：落地日落橙 `#8B5000` MD3 系统令牌、桌面侧边行程导航轨、共享旅行草稿（手改优先）、马来西亚 16 州/直辖区 67 标准名/28 别名选择器、`TAOAS.exe` 启动前独立 DeepSeek API 配置弹窗（`launcher_setup.py`，发布 `v0.8.4-beta`）及已建旅行目标咨询面板。
+- **`0.9.0-beta`（PR #40）**：M2 预算模块正式持久化（`0008_budget_saved_estimates` 与 `0009_budget_currency`），上线不可变交通+住宿成本快照、分类预算规划、独立 `Expense Ledger` 实际支出账本及换币 `409` 乐观并发保护。
+- **`0.9.1-beta` – `0.9.2-beta`（PR #43 – #44）**：完成 Trips 同值 `PATCH` 微秒级 `updated_at` 防误过期、M1 已建旅行去假 stub 与无日期官方公告过滤、M3 跨目的地锁定冲突 `409` 拦截与显式确认 `POST /api/itinerary/{trip_id}/replan` 重排、M4 站点归属写前核验与关联状态投影（`current` / `historical` / `missing` / `unlinked`），以及共享持久化预算只读层（`savedBudget.ts`）与 M3 桌面双栏时间轴 UI。
+- **`0.9.3-beta` – `0.9.5-rc`（PR #42、#45、#46）**：M4 上线 5 版 AI 文案 `History` 与连续多次 `undoStack`、`Travel Moments` 公开社区（`/moments` 游客只读浏览、会员幂等点赞与评论）、按 MYT 日期分组的 `Share Entire Trip` 整趟相册（`0010`–`0012` 七张新表），无损融合三天并列 `TripOverviewPanel`、三口径独立预算卡与仅传 `order` 的安全排序，并完成全站 14 个共享原语组件及各模块桌面 MD3 统一（`1366×768`、`1920×1080` 及 `125%` DPI 零横向溢出）。
+- **`0.9.6-rc` – `1.0.0`（PR #47 – #52）**：M1 已保存行程页支持免二次填表一键检查目标、按需发起固定日期多目的地横向评分对比（`POST /api/destination/consult/compare`）及 MD3 模态框确认更换目的地；全栈通过 Oracle 11g Thick 双库（`TAOAS_TEST` + `TAOAS_DEV`）25 项 `P0` 终验后合入 `main` 并升级至 **`1.0.0`**。
+
+### `0.7.x-ea` 阶段（PR #25 – #31）：真实身份认证、独立顾问入口、MD3 设计规范与全仓对齐
 
 - **`0.7.0-ea`（PR #25）**：落地 `POST /api/users/login`、`/logout` 与 Material 3 风格 `/login` 页，采用加盐 PBKDF2-SHA256 密码哈希与签名 HttpOnly Cookie（`taoas_session`），补齐跨 `trips` / `destination` / `budget` / `itinerary` / `journal` 的多账号数据隔离测试，并同步更新 Windows 打包冒烟测试登录流程。
 - **`0.7.1-ea`（PR #26）**：新增两步式 `/register` 注册页与 `POST /api/users/register`（校验邮箱格式，注册后自动登录且不赋予管理员权限）；内置完整四名组员账号（Ji Tianjiao、Lin Huajian、Lin Genping 为管理员，Jin Leyan 为普通成员）与固定演示账号 `test@taoas.local`（ID=1，初始密码均为 `123456`）；**彻底移除 `FAKE_AUTH`**。
@@ -102,17 +121,17 @@
 
 ## 4. 模块与基础设施跨版本完成度矩阵
 
-| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `0.7.6-beta`（当前 `dev`） |
+| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `1.0.0`（当前 `main` & `dev`） |
 | --- | --- | --- | --- | --- | --- | --- |
-| **M1 目的地** | Stub 固定分数 | 新增 v1 目标契约 | DeepSeek 咨询/权重/翻译 + 实时天气与新闻接入 `/consult` | 同左 | `/analyze` 自然/人文因子接入 M3 真实景点目录评分 | 独立 `/destination` 页与顶栏导航（保存行程天气/新闻与持久化待实现） |
-| **M2 预算** | Stub 单价 + 真实合计 | 新增 v1 目标契约 | 同左 | 同左 | 同左 | 同左（待 `0008` 持久化与切换 v1 `BudgetEstimateSnapshot`） |
-| **M3 行程** | Stub 固定示例日程 | 新增 v1 目标契约 | 同左 | 同左 | **完整实现（v1 契约）**：`0007` 四张表、435 景点 / 95 目的地、版本与增删改、openrouteservice | 同左 + `v1/openapi.json` 完整导出手动增删活动端点 |
-| **M4 日志** | Stub 固定 ID 日志 | 新增 v1 目标契约 | 同左 | **完整持久化**：`0004`–`0006` 五张表、9 张 WebP 图、AI 文案、单帖快照分享、ZIP 下载 | 与 M3 `resolve_item_reference` 联动 | 同左 + 多账号严格隔离与运行契约完整归档 |
-| **Trips 共享行程** | 真实 CRUD（SQLite） | Oracle 11g + v1 快照 DTO | 实现 `get_trip_snapshot_for_user` | 同左 | 扩展至 95 个目的地时区解析 + `is_supported_destination` | 同左 |
-| **Users & 认证** | `FAKE_AUTH` 假登录 | Oracle 11g 支持 | 同左 | 同左 | 同左 | **真实认证**（#25–#26）：`/login`、`/register`、`/logout`，移除 `FAKE_AUTH`，`ADMIN_EMAILS` 鉴权 |
-| **Integrations & 数据源** | Open-Meteo 天气/地点；新闻/路线 Mock | Oracle 11g 支持 | 新增 DeepSeek、`gdelt`、`us-travel-advisories`、历史气候常态 | M4 复用 DeepSeek | 新增 `openrouteservice` 真实路线与 `test-ors.cmd` | 四类数据源均支持真实探测与文档对齐 |
-| **数据库与迁移** | 3 张表（`0001`–`0003`） | Oracle 11g 唯一开发库 + `start-dev.cmd` | 3 张表 | 8 张表（+`0004`–`0006`） | **12 张表**（+`0007`）+ `test-oracle.cmd` | 12 张表，迁移单链与设计文档完全同步 |
-| **前端与设计系统** | Apple HIG 风格 + 亮暗主题 | `target-schema.d.ts` + 本地化日期 (#19) | M1 顾问聊天交互 | M4 相册、文案与分享 UI | M3 景点选择、排程编辑与历史版本 UI | 登录/注册页 MD3 化，发布 **MD3 10-PR 全站迁移指南**（#28，代码自 PR 1 起实施） |
+| **M1 目的地** | Stub 固定分数 | 新增 v1 目标契约 | DeepSeek 咨询/权重/翻译 + 实时天气与新闻接入 `/consult` | 同左 | `/analyze` 自然/人文因子接入 M3 真实景点目录评分 | 桌面双入口首页 + 共享草稿 + 95 名称马来西亚目录、已建旅行免二次表单检查、固定日期多地对比与弹窗确认换地、无日期公告过滤（零假 stub） |
+| **M2 预算** | Stub 单价 + 真实合计 | 新增 v1 目标契约 | 同左 | 同左 | 同左 | **完整持久化**（`0008`–`0009` 三张表）：`/api/budget/v1/*` 交通住宿快照、分类预算、`Expense Ledger` 账本、换币 `409` 保护与 M3/M4 共享三口径摘要卡 |
+| **M3 行程** | Stub 固定示例日程 | 新增 v1 目标契约 | 同左 | 同左 | **完整实现（v1 契约）**：`0007` 四张表、435 景点 / 95 目的地、版本与增删改、openrouteservice | 同左 + 跨目的地锁定冲突拦截与 `POST /{trip_id}/replan` 显式释放恢复 + 桌面双栏互斥 MD3 工作台 |
+| **M4 日志** | Stub 固定 ID 日志 | 新增 v1 目标契约 | 同左 | **完整持久化**：`0004`–`0006` 五张表、9 张 WebP 图、AI 文案、单帖快照分享、ZIP 下载 | 与 M3 `resolve_item_reference` 联动 | **全功能闭环**（+`0010`–`0012` 共 12 张日志表）：三日并列总览、写前核验站点关联、5 版文案 History + 连续 `undoStack`、`Travel Moments` 社区、MYT 整趟相册与独立撤销 |
+| **Trips 共享行程** | 真实 CRUD（SQLite） | Oracle 11g + v1 快照 DTO | 实现 `get_trip_snapshot_for_user` | 同左 | 扩展至 95 个目的地时区解析 + `is_supported_destination` | 同左 + 同值 `PATCH` 微秒级 `updated_at` 不变保护（防误标下游过期） |
+| **Users & 认证** | `FAKE_AUTH` 假登录 | Oracle 11g 支持 | 同左 | 同左 | 同左 | **真实认证**（#25–#26）：`/login`、`/register`、`/logout`、`?next=` 回跳、移除 `FAKE_AUTH`、`ADMIN_EMAILS` 鉴权与 `optional_user` 公开社区支持 |
+| **Integrations & 数据源** | Open-Meteo 天气/地点；新闻/路线 Mock | Oracle 11g 支持 | 新增 DeepSeek、`gdelt`、`us-travel-advisories`、历史气候常态 | M4 复用 DeepSeek | 新增 `openrouteservice` 真实路线与 `test-ors.cmd` | 同左 + `DEEPSEEK_REASONING_EFFORT` 配置与 `TAOAS.exe` 启动前 DeepSeek 图形配置向导 |
+| **数据库与迁移** | 3 张表（`0001`–`0003`） | Oracle 11g 唯一开发库 + `start-dev.cmd` | 3 张表 | 8 张表（+`0004`–`0006`） | **12 张表**（+`0007`）+ `test-oracle.cmd` | **22 张业务表 + `alembic_version`（13 个 Oracle Sequence）**，单一 head `0012_journal_album`，通过 `TAOAS_TEST` 与 `TAOAS_DEV` 双库实机终验 |
+| **前端与设计系统** | Apple HIG 风格 + 亮暗主题 | `target-schema.d.ts` + 本地化日期 (#19) | M1 顾问聊天交互 | M4 相册、文案与分享 UI | M3 景点选择、排程编辑与历史版本 UI | **全站桌面 Material Design 3 统一完成**（日落橙 `#8B5000`、`--md-sys-*`、14 个共享原语组件去 HIG 化、`1366×768`/`1920×1080` 及 `125%` DPI 亮暗双主题） |
 
 ---
 
@@ -126,13 +145,17 @@
 | `0004_journal_posts` | `0.5.0-ea`（PR #21） | `journal` | `journal_book`, `journal_entry` | `journal_book_seq`, `journal_entry_seq` |
 | `0005_journal_photos` | `0.5.1-ea`（PR #22） | `journal` | `journal_photo` | 32 位十六进制字符串主键 |
 | `0006_journal_share_snapshots` | `0.5.1-ea`（PR #22） | `journal` | `journal_post_share`, `journal_shared_photo` | 43 位随机 `code` 主键 / `(share_code, position)` 复合主键 |
-| `0007_itinerary_snapshot` *(head)* | `0.6.0-ea`（PR #24） | `itinerary` | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `itin_itinerary_seq`, `itin_activity_seq`, `itin_version_seq`, `itin_version_item_seq` |
+| `0007_itinerary_snapshot` | `0.6.0-ea`（PR #24） | `itinerary` | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `itin_itinerary_seq`, `itin_activity_seq`, `itin_version_seq`, `itin_version_item_seq` |
+| `0008_budget_saved_estimates` | `0.9.0-beta`（PR #40） | `budget` | `budget_estimate_snapshot`, `budget_plan`, `budget_expense` | `budget_est_snap_seq`, `budget_plan_seq`, `budget_expense_seq` |
+| `0009_budget_currency` | `0.9.0-beta`（PR #40） | `budget` | *(为 `budget_plan` / `budget_expense` 增加原币种列)* | 复用 `0008` 序列 |
+| `0010_journal_moments` | `0.9.3-beta`（PR #42） | `journal` | `journal_moment`, `journal_like` | 外键 `entry_id` / `(entry_id, user_id)` 复合主键 |
+| `0011_journal_community` | `0.9.3-beta`（PR #42） | `journal` | `journal_public_moment`, `journal_comment` | `journal_comment_seq`（总第 13 个序列） |
+| `0012_journal_album` *(head)* | `0.9.3-beta`（PR #42） | `journal` | `journal_album`, `journal_album_post`, `journal_album_photo` | 高熵随机 `code` 主键与复合位置主键（共 22 张业务表 + `alembic_version`） |
 
 ---
 
-## 6. 后续版本演进方向（`0.8.x-ea` → `1.0.0`）
+## 6. `v1.0.0` 正式里程碑交付状态与工程范围说明
 
-1. **前端 Material Design 3 实施（`frontend/docs/md3-design.md` PR 1–9）**：依次落地 `--md-sys-*` Token、MD3 基础组件库、自适应底栏/侧边导航轨及各模块界面迁移。
-2. **M2 预算模块持久化与 v1 切换**：新增 `0008_budget_*` 迁移，实现 Decimal `ROUND_HALF_UP`、`rooms` 房间数、缺失价格 `unavailable` 语义及历史记录分页。
-3. **M1 已保存行程分析持久化**：为已保存行程的 `/analyze`、`/summary`、`/weather`、`/alternatives` 接入实时天气/新闻 provider 与 `dest_*` 快照存储。
-4. **新版本 Windows 安装包发布**：在里程碑合入 `main` 后创建新版本标签发布 GitHub Release，由 `windows-app.yml` 自动打包上传新版 `TAOAS-v<version>-windows-x64.zip`。
+1. **全站桌面 Material Design 3 已完成交付**：`--md-sys-*` 系统令牌、14 个共享原语组件、桌面顶栏与左侧行程导航轨，以及 M1–M4 全部桌面页面已完成统一改造并通过无硬编码色值与对比度自动化测试（`tokens.test.ts`、`noHardcodedColors.test.ts`）。
+2. **四大业务模块单一 `tripId` 闭环**：M1（双入口选地、多轮咨询、固定日期多地对比与换地确认）、M2（`/api/budget/v1/*` 持久化估算快照、分类预算、`Expense Ledger` 与换币保护）、M3（435 景点排程、SDG 12 提醒、版本历史与跨城冲突 `/replan`）及 M4（三日并列总览、写前核验按站日志、5 版 AI 文案连续 Undo、`Travel Moments` 公开社区与 MYT 整趟相册）已在 Oracle 11g Thick 环境下完成跨模块终验。
+3. **Windows 免安装单机包自动构建发布**：发布 `v1.0.0` GitHub Release 时，由 `.github/workflows/windows-app.yml` 自动构建、启动冒烟校验 `/health.version == "1.0.0"` 并挂载 `TAOAS-v1.0.0-windows-x64.zip`。

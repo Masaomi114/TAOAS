@@ -22,14 +22,18 @@ packaging; MySQL adaptation is cancelled.
 | journal | `journal_book`, `journal_entry` | `0004_journal_posts` |
 | journal | `journal_photo` | `0005_journal_photos` |
 | journal | `journal_post_share`, `journal_shared_photo` | `0006_journal_share_snapshots` |
-| itinerary | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `0007_itinerary_snapshot` (current head) |
+| itinerary | `itin_itinerary`, `itin_activity`, `itin_version`, `itin_version_item` | `0007_itinerary_snapshot` |
+| budget | `budget_estimate_snapshot`, `budget_plan`, `budget_expense` | `0008_budget_saved_estimates`, `0009_budget_currency` |
+| journal | `journal_moment`, `journal_like` | `0010_journal_moments` |
+| journal | `journal_public_moment`, `journal_comment` | `0011_journal_community` |
+| journal | `journal_album`, `journal_album_post`, `journal_album_photo` | `0012_journal_album` (current head) |
 
-These definitions live in their modules' `models.py`. Destination (`dest_`) and
-budget (`budget_`) currently have no tables; their target DTOs and OpenAPI do
-not create persistence. `trip_plan` still has no physical `timezone` column,
-while `app.trips.service.get_trip_snapshot_for_user()` is now implemented and
-resolves the destination's IANA timezone (`Asia/Kuala_Lumpur` or `Asia/Kuching`)
-through `app/trips/timezones.py`.
+These definitions live in their modules' `models.py` (22 application tables plus
+`alembic_version`, with 13 Oracle sequences). Destination (`dest_`) operates as a
+stateless consultation, comparison and live/catalog evaluation service without
+dedicated database tables. `trip_plan` has no physical `timezone` column;
+`app.trips.service.get_trip_snapshot_for_user()` resolves the destination's IANA
+timezone (`Asia/Kuala_Lumpur` or `Asia/Kuching`) through `app/trips/timezones.py`.
 
 ## Ownership and storage rules
 
@@ -59,9 +63,9 @@ through `app/trips/timezones.py`.
 
 ## Business storage status and requirements
 
-### Pending business storage (not implemented yet)
+### Optional future persistence (`dest_`)
 
-#### Destination (`dest_`)
+#### Destination (`dest_` — stateless in `v1.0.0`; optional v1 snapshot design)
 
 See [M1](../contracts/v1/destination.md).
 
@@ -82,25 +86,24 @@ Possible table families include `dest_analysis`, `dest_factor_score`,
 `dest_weather_day`, `dest_news_item`, candidate and comparison tables. These
 names do not define a complete physical schema.
 
-#### Budget (`budget_`)
-
-See [M2](../contracts/v1/budget.md).
-
-- Store each estimate's full trip/request snapshot and calculation version,
-  including rooms, original prices, transport mode and original currency.
-- Transport is the whole-party return total. Accommodation uses rounded
-  per-room nightly price × rooms × nights; rooms defaults to 1.
-- Costs, total, difference and over-budget may be NULL with their paired
-  statuses. Unknown transport cannot become zero or a fixed example fare.
-- Preserve source/time, quote units, currency and estimate flags. There is no
-  current fare, hotel or currency-exchange provider; do not infer a price from routes.
-- GET reads a saved estimate, never recalculates it. Sort history by
-  `(estimated_at DESC, estimate_id DESC)` with stable cursor bounds.
-
-A `budget_estimate` family may store structured snapshots and searchable keys;
-the module owner chooses normalization without changing the public DTO.
-
 ### Implemented business storage and v1 alignment notes
+
+#### Budget (`budget_` — implemented in `0008_budget_saved_estimates` & `0009_budget_currency`)
+
+See [running M2 contract](../contracts/budget.md) and [M2 v1 target](../contracts/v1/budget.md).
+
+- Implemented tables: `budget_estimate_snapshot` (`budget_est_snap_seq`),
+  `budget_plan` (`budget_plan_seq`), and `budget_expense` (`budget_expense_seq`).
+- Stores each estimate's full trip/request snapshot and calculation version under
+  `/api/budget/v1/*`, including `rooms`, original prices, `transport_mode`, and
+  original `currency` (guarded against concurrent currency changes with HTTP 409).
+- Transport is the whole-party return total; accommodation uses rounded per-room
+  nightly price × rooms × nights (`Decimal` `ROUND_HALF_UP`). Missing amounts
+  remain `NULL` with paired `"unavailable"` status—never fake demonstration fares.
+- `GET /api/budget/v1/{trip_id}` and `/estimates` read persisted immutable
+  snapshots sorted by `(estimated_at DESC, estimate_id DESC)`. Category plans
+  and `Expense Ledger` rows store their original currency and remain strictly
+  separated from transport/accommodation cost estimates.
 
 #### Itinerary (`itin_` — implemented in `0007_itinerary_snapshot`)
 
@@ -117,17 +120,27 @@ See [M3](../contracts/v1/itinerary.md) and the [running M3 contract](../contract
   by `expected_version`, locked items are preserved on regeneration, and
   historical responses never re-join mutable catalog or live route data.
 
-#### Journal (`journal_` — implemented in `0004`–`0006`; v1 target DTO cutover pending)
+#### Journal (`journal_` — implemented in `0004`–`0006` and `0010`–`0012`)
 
 See [running M4 contract](../contracts/journal.md) and [M4 v1 target](../contracts/v1/journal.md).
 
-- Currently persisted tables: `journal_book` (unique `trip_id`),
-  `journal_entry` (ordered posts with optional `place_name`, soft
-  `itinerary_item_id`, private `notes` and `photo_paths`), `journal_photo`
-  (private display-sized WebP bytes stored in `LargeBinary`), and
-  `journal_post_share` + `journal_shared_photo` (revocable single-post share
-  snapshots and isolated photo copies that omit `notes` and survive later edits
-  to the source post; `ON DELETE CASCADE` cleans rows on post or trip deletion).
+- Persisted tables (12 tables owned by `journal`):
+  - Core books, posts & private photos (`0004`–`0005`): `journal_book`
+    (`journal_book_seq`, unique `trip_id`), `journal_entry`
+    (`journal_entry_seq`, ordered posts with `place_name`, verified soft
+    `itinerary_item_id`, private `notes` and `photo_paths`), and `journal_photo`
+    (private display-sized WebP bytes in `LargeBinary`).
+  - Single-post share snapshots (`0006`): `journal_post_share` and
+    `journal_shared_photo` (revocable single-post HTML/WebP snapshots omitting
+    `notes` and surviving later edits to the source post).
+  - Travel Moments community (`0010`–`0011`): `journal_moment` (member feed
+    opt-in), `journal_public_moment` (public guest opt-in and optional
+    `sample_topic`), `journal_like` (composite `(entry_id, user_id)` likes), and
+    `journal_comment` (`journal_comment_seq` with `ix_journal_comment_entry_id`).
+  - Revocable trip albums (`0012`): `journal_album`, `journal_album_post`
+    (`ix_journal_album_post_code`), and `journal_album_photo` (`LargeBinary`
+    snapshot copies grouped by Malaysia Time posting dates, independent of
+    single-post links).
 - Additional target requirements if/when cutting over to the full
   [v1 journal DTOs](../contracts/v1/journal.md):
   - Multi-entry share management (`ShareSnapshotRead` / `PublicShareRead`),
@@ -164,8 +177,8 @@ Follow the [backend migration guide](../README.md#database-migrations).
 
 1. Fetch `origin` and start a feature/fix branch from `origin/dev`.
 2. Inspect the current Alembic head and choose the next unused module-prefixed
-   revision. At this revision `0001` through `0007` are occupied (`0007_itinerary_snapshot`
-   is the current head); `0008` is the next candidate, not a permanently reserved number.
+   revision. At `v1.0.0`, `0001` through `0012` are occupied (`0012_journal_album`
+   is the current head); `0013` is the next candidate.
 3. Add one migration for the database change; review Oracle sequence/type/DDL
    behavior. Target DTO-only changes do not require table migrations.
 4. Run regression tests and Oracle upgrade/downgrade/persistence acceptance on
