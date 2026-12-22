@@ -459,8 +459,10 @@ The ten merged Pull Requests on `dev` that built the `0.1.0-ea` foundation
 - **`0.0.2-ea`** (2026-10-29, PR [#2](https://github.com/Masaomi114/TAOAS/pull/2), `d7335d4`): Temporary fake authentication (`FAKE_AUTH`), `user_account` table (`0001`), `GET /api/users/me` and PostgreSQL CI coverage.
 - **`0.0.1-ea`** (2026-10-29, PR [#1](https://github.com/Masaomi114/TAOAS/pull/1), `b0d4f5a` & initial commit `2398517`): FastAPI backend skeleton and `AGENTS.md` Git workflow rules.
 
-[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/dev...HEAD
-[0.7.6-beta]: https://github.com/Masaomi114/TAOAS/compare/e0b3139...dev
+[Unreleased]: https://github.com/Masaomi114/TAOAS/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Masaomi114/TAOAS/releases/tag/v1.0.0
+[0.8.4-beta]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.8.4-beta
+[0.7.6-beta]: https://github.com/Masaomi114/TAOAS/compare/e0b3139...56957f0
 [0.7.5-beta]: https://github.com/Masaomi114/TAOAS/releases/tag/v0.2.0-beta
 [0.7.4-ea]: https://github.com/Masaomi114/TAOAS/compare/a6fae18...e70d01b
 [0.7.3-ea]: https://github.com/Masaomi114/TAOAS/compare/fc1c429...a6fae18

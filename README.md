@@ -83,8 +83,9 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
   mapping, and rules; [visual preview](frontend/docs/md3-preview.html).
 - [API contract index](backend/contracts/README.md): current running interfaces
   and the separate [target v1 design](backend/contracts/v1/README.md).
-- [Database design guide](backend/docs/database-design.md): existing tables and
-  storage requirements for the target contracts; proposed business tables are not implemented.
+- [Database design guide](backend/docs/database-design.md): implemented schema
+  across `0001_user_account`–`0012_journal_album` (22 application tables, 13
+  Oracle sequences) and alignment notes for the target v1 contracts.
 - [Documentation audit](docs/documentation-audit.md): historical 2026-11-14 audit (`1150c6c` baseline) and merged-branch cleanup record.
 - [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.
 - [Packaging](packaging/README.md): how the Windows app is built and released.

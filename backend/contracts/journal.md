@@ -29,6 +29,16 @@ the public snapshot routes under `/api/journal/shared/{code}` stay public.
 | `DELETE /api/journal/entries/{entry_id}/share-link` | none | 204 (revokes snapshot and photo copies); 404 if entry not found or not owned |
 | `GET /api/journal/shared/{code}` | none (public) | 200 read-only HTML page for an active 43-char share code; 404 if unknown or revoked |
 | `GET /api/journal/shared/{code}/photos/{position}` | none (public) | 200 `image/webp` bytes from the share snapshot; 404 if unknown or revoked |
+| `GET /api/journal/moments?page=` | query (optional login) | 200 paginated feed (24 visible posts/page; guests see `public_moment` posts, signed-in members also see member-only posts) |
+| `GET /api/journal/moments/{entry_id}/photos/{photo_id}` | none (optional login) | 200 `image/webp` bytes when visible to caller; 404 otherwise |
+| `PATCH /api/journal/moments/{entry_id}/like` | `LikeUpdate` (`liked`: bool) | 200 `{liked, like_count}` (signed-in members, idempotent); 401 without login; 404 if post not in Moments |
+| `GET /api/journal/moments/{entry_id}/comments` | none | 200 list of `CommentRead` (signed-in members); 401 without login; 404 if post not in Moments |
+| `POST /api/journal/moments/{entry_id}/comments` | `CommentCreate` (`text`: 1–500 chars) | 201 `CommentRead` (signed-in members); 401 without login; 422 invalid text |
+| `GET /api/journal/{journal_id}/album-link` | none | 200 `AlbumLink` (`url` or `null`); 404 if journal not found or not owned |
+| `POST /api/journal/{journal_id}/album-link` | `AlbumCreate` (`posts`: `[{entry_id, updated_at}]`) | 200/201 `AlbumLink`; 409 on stale/duplicate/missing entries or existing active link; 422 empty list |
+| `DELETE /api/journal/{journal_id}/album-link` | none | 204 (revokes trip album snapshot and photo copies independently of single-post links) |
+| `GET /api/journal/albums/{code}` | none (public) | 200 MYT-grouped read-only HTML album page; 404 if unknown or revoked |
+| `GET /api/journal/albums/{code}/photos/{post}/{position}` | none (public) | 200 `image/webp` bytes from the album snapshot; 404 if unknown or revoked |
 
 All schemas are in `app/journal/schemas.py`.
 Field-level descriptions and examples are also in [openapi.json](openapi.json)
@@ -43,11 +53,11 @@ and at `/docs`.
 
 `EntryCreate`: required `place_name` (1–200 characters after trimming whitespace), `text` (string), `notes` (string or `null`, default
 `null`), optional `photos` (up to 9 JPEG/PNG/WebP data URLs or existing private photo URLs), `itinerary_item_id` (the `item_id` of an itinerary item, or `null`;
-default `null`), `photo_paths` (list of strings, default `[]`), and optional `verify_itinerary_item` (boolean, default `false`; when `true`, rejects non-null `itinerary_item_id` values that do not resolve within this journal's trip with 422 before modifying photos).
+default `null`), `photo_paths` (list of strings, default `[]`), optional `in_moments` (boolean, default `false`), optional `public_moment` (boolean, default `false`), and optional `verify_itinerary_item` (boolean, default `false`; when `true`, rejects non-null `itinerary_item_id` values that do not resolve within this journal's trip with 422 before modifying photos).
 
 `EntryUpdate`: any subset of `place_name`, `text`, `notes`, `photos`, `itinerary_item_id`,
-`photo_paths`, `is_shared` (boolean), `order` (integer >= 1) and `verify_itinerary_item` (boolean, default `false`). Omitted
-fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_id` may be set to
+`photo_paths`, `is_shared` (boolean), `in_moments` (boolean), `public_moment` (boolean), `order` (integer >= 1) and `verify_itinerary_item` (boolean, default `false`). Omitted
+fields stay unchanged (all boolean control fields remain optional in OpenAPI / TypeScript). Only `notes`, `place_name`, `photos` and `itinerary_item_id` may be set to
 `null`; `null` for the other fields returns 422.
 
 `ShareRequest`: `entry_ids`, a non-empty list of entry IDs from this journal.
@@ -58,7 +68,7 @@ fields stay unchanged. Only `notes`, `place_name`, `photos` and `itinerary_item_
 `EntryRead`, sorted by `order`) and `created_at`.
 
 `EntryRead`: `entry_id`, `journal_id`, `text`, `notes`, `place_name`, `itinerary_item_id`, `itinerary_item_status` (`"current"`, `"historical"`, `"missing"`, `"unlinked"` or `null`, resolved only on owner reads via `app.itinerary.service.resolve_item_reference` deduplicated per distinct `item_id`, without reading itinerary tables directly, auto-rebinding historical links, or exposing link status in public shares),
-`photo_paths`, `is_shared` (false for a new entry), `share_link_active` (boolean,
+`photo_paths`, `is_shared` (false for a new entry), `in_moments` (boolean), `public_moment` (boolean), `share_link_active` (boolean,
 true when the post has an active public share link), `order` (1 = first), and
 `created_at` and `updated_at` (ISO 8601 datetimes).
 

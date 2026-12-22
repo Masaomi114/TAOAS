@@ -138,6 +138,6 @@ any real request fails the test, and every test starts with all services on
 
 ## DeepSeek language model
 
-The language provider uses DeepSeek's OpenAI-compatible Chat Completions API. Configure `DEEPSEEK_API_KEY` in the backend environment, with optional `DEEPSEEK_MODEL` (default `deepseek-flash`) and `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`). The key is server-side only and must never be sent to the browser, logged, or committed.
+The language provider uses DeepSeek's OpenAI-compatible Chat Completions API. Configure `DEEPSEEK_API_KEY` in the backend environment, with optional `DEEPSEEK_MODEL` (default `deepseek-flash`), `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`), and `DEEPSEEK_REASONING_EFFORT` (`none`, `low`, `high` or `max`; default `none`). The key is server-side only and must never be sent to the browser, logged, or committed.
 
 The DeepSeek API is stateless: callers must send the conversation history needed for each reply. The provider returns model text; modules must validate structured content before using it as application data.
