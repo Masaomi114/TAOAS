@@ -34,6 +34,7 @@ it('compares high scores on demand with the original inputs and shows ranked gai
   render(<DestinationComparison analysis={analysis} language="en" />)
   compare()
   expect(await screen.findByText('Long sandy beaches')).toBeInTheDocument()
+  expect(screen.queryByText('Choose Langkawi')).toBeNull()
   expect(apiPost).toHaveBeenCalledExactlyOnceWith('/api/destination/consult/compare', {
     trip_info: analysis.trip_info, goal_analyses: analysis.goal_analyses, factor_analyses: [],
     allow_destination_changes: true, language: 'en',

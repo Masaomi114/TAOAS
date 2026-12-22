@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { apiPost, type Schemas } from '../../api/client'
 import { Button, EstimatedBadge, SourceInfo, UnavailableValue } from '../../components'
 import styles from './DestinationChatPage.module.css'
@@ -7,10 +7,30 @@ type Result = Schemas['DestinationComparison']
 type Props = {
   analysis: Schemas['DestinationConsultResponse']
   language: 'en' | 'zh'
+  onApply?: (destination: string) => Promise<void>
 }
 
-/** This control belongs to one completed analysis and never changes the saved trip. */
-export function DestinationComparison({ analysis, language }: Props) {
+/** Comparing is read-only. Only a confirmed choice can update a saved trip. */
+export function DestinationComparison({ analysis, language, onApply }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const [choice, setChoice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function confirmChoice() {
+    if (!onApply || !choice || saving) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      await onApply(choice)
+      dialog.current?.close()
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
   const [state, setState] = useState<'idle' | 'kept' | 'loading' | 'failed' | 'results'>('idle')
   const [result, setResult] = useState<Result>()
   const t = (en: string, zh: string) => language === 'zh' ? zh : en
@@ -82,8 +102,29 @@ export function DestinationComparison({ analysis, language }: Props) {
                 <EstimatedBadge isEstimate={factor.is_estimate} source={factor.source} />
               </div>
             })}
+            {onApply && <div>
+              <Button variant="outlined" onClick={() => {
+                setChoice(row.destination)
+                setFailed(false)
+                dialog.current?.showModal()
+              }}>{t(`Choose ${row.destination}`, `选择 ${row.destination}`)}</Button>
+            </div>}
           </li>)}
         </ol>
+        {onApply && <dialog ref={dialog} aria-labelledby={titleId} className={styles.changeDialog}
+          onCancel={(event) => { if (saving) event.preventDefault() }}>
+          <h2 className="md-headline-small" id={titleId}>{t('Change destination?', '确认更换目的地？')}</h2>
+          <p className="md-title-medium">{trip.destination} → {choice}</p>
+          <p>{t('Dates, goals and budget limit stay the same. Recalculate any budget estimate and regenerate any existing itinerary.',
+            '日期、目标和预算上限不变。已有的预算估算需要重新计算，每日行程需要重新生成。')}</p>
+          {failed && <p role="alert">{t('Could not confirm the update. Please try again.', '未能确认更新，请重试。')}</p>}
+          <div className={styles.suggestionActions}>
+            <Button variant="text" disabled={saving} onClick={() => dialog.current?.close()}>{t('Cancel', '取消')}</Button>
+            <Button variant="filled" disabled={saving} loading={saving} onClick={() => void confirmChoice()}>
+              {t('Confirm change', '确认更换')}
+            </Button>
+          </div>
+        </dialog>}
         <div><EstimatedBadge isEstimate={result.is_estimate} source={result.source} />
           <SourceInfo source={result.source} retrievedAt={result.retrieved_at} />
         </div>

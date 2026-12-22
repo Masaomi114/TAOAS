@@ -407,6 +407,29 @@
   padding-left: var(--space-5);
 }
 
+.changeDialog {
+  margin: auto;
+  padding: var(--space-6);
+  width: min(var(--md-sys-layout-side-pane-width), 90vw);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-level3);
+}
+
+.changeDialog::backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+}
+
+.changeDialog > p {
+  margin-block: var(--space-4);
+}
+
+.changeDialog .suggestionActions {
+  justify-content: flex-end;
+}
+
 .scoreList.ranking {
   padding-inline-start: 0;
   list-style: none;

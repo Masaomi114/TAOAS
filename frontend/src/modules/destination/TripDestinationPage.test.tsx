@@ -69,6 +69,49 @@ describe('analyzeRequest', () => {
 })
 
 describe('TripDestinationPage', () => {
+  it('updates only the chosen destination after confirmation and allows retry', async () => {
+    const trip = makeTestTrip({ origin: 'China', request_text: 'Street food' })
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/consult') return ok({
+        reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 80,
+        goal_analyses: [{ goal: 'Food', status: 'scored', score: 80, explanation: 'Markets' }],
+        factor_analyses: [], trip_info: trip,
+      })()
+      if (path === '/api/destination/consult/compare') return ok({
+        original_score: 80, original_score_status: 'available', compared_count: 2, skipped_count: 0,
+        ranked: ['Langkawi', 'Kuching'].map((destination, i) => ({ destination, score: 95 - i, goals: [], factors: [] })),
+      })()
+      if (path === '/api/trips/7' && init?.method === 'PATCH') {
+        writes.push(JSON.parse(String(init.body)))
+        if (writes.length === 1) return new Response('{}', { status: 500 })
+        return ok({ ...trip, destination: 'Kuching' })()
+      }
+      return ok({ translations: [] })()
+    }))
+    renderInTripHost(<TripDestinationPage />, { section: 'destination', trip })
+    await userEvent.click(screen.getByText('Check trip goals'))
+    await userEvent.click(await screen.findByText('Compare destinations'))
+    const choose = await screen.findByText('Choose Langkawi')
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+    dialog.showModal = () => { dialog.open = true }
+    dialog.close = () => { dialog.open = false }
+    await userEvent.click(choose)
+    await userEvent.click(screen.getByText('Cancel'))
+    expect(dialog.open).toBe(false)
+    await userEvent.click(screen.getByText('Choose Kuching'))
+    expect(dialog).toHaveTextContent('Penang → Kuching')
+    expect(writes).toEqual([])
+    await userEvent.click(screen.getByText('Confirm change'))
+    expect(await screen.findByText(/Could not confirm/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Penang' })).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Confirm change'))
+    expect(await screen.findByText('Destination updated to Kuching.')).toBeInTheDocument()
+    expect(writes).toEqual([{ destination: 'Kuching' }, { destination: 'Kuching' }])
+    expect(screen.queryByText('Overall suitability')).toBeNull()
+    expect(screen.getByText('Check trip goals')).toBeInTheDocument()
+  })
+
   it('checks saved goals with the assistant without creating a second trip', async () => {
     const requests: RequestInit[] = []
     vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {

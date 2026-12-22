@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { CircleAlert, CircleCheck, Compass, MessageCircle } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
-import { ApiError, apiPost, type AnalyzeRequest, type AnalyzeResponse } from '../../api/client'
+import { ApiError, apiPatch, apiPost, type AnalyzeRequest, type AnalyzeResponse, type TripRead, type TripUpdate } from '../../api/client'
 import { Button, ButtonLink } from '../../components'
 import { countTripDays, formatDateRange, formatDateTime, pluralize } from '../../lib/format'
 import { findDestination, resolveDestination } from '../../lib/malaysiaDestinations'
-import { useCurrentTrip } from '../../pages/tripContext'
+import { useCurrentTrip, useUpdateCurrentTrip } from '../../pages/tripContext'
 import { wasTripJustCreated } from '../../pages/tripCreateOrigin'
 import { TripDraftProvider } from '../../pages/TripDraftProvider'
 import { ChatSessionProvider } from './AssistantLayout'
@@ -43,6 +43,8 @@ type Analysis =
  */
 export function TripDestinationPage() {
   const trip = useCurrentTrip()
+  const updateTrip = useUpdateCurrentTrip()
+  const [applied, setApplied] = useState<TripRead>()
   const location = useLocation()
   const navigate = useNavigate()
   const sliderId = useId()
@@ -58,6 +60,12 @@ export function TripDestinationPage() {
   }, [location.pathname, location.state, navigate])
 
   const catalogueName = resolveDestination(trip.destination)
+  async function applyDestination(destination: string) {
+    const updated = await apiPatch<TripRead, TripUpdate>(`/api/trips/${trip.id}`, { destination })
+    setAnalysis({ state: 'idle' })
+    setApplied(updated)
+    updateTrip(updated)
+  }
   const catalogueEntry = catalogueName ? findDestination(catalogueName) : undefined
   const dayCount = countTripDays(trip.start_date, trip.end_date)
   const savedChat = newChatValue(1)
@@ -74,7 +82,9 @@ export function TripDestinationPage() {
 
   async function checkDestination() {
     const requested = culture
-    setAnalysis({ state: 'loading', culture: requested })
+    // A previous destination can still have an in-flight check with the same slider value.
+    const pending: Analysis = { state: 'loading', culture: requested }
+    setAnalysis(pending)
     try {
       const result = await apiPost<AnalyzeResponse, AnalyzeRequest>(
         '/api/destination/analyze',
@@ -82,7 +92,7 @@ export function TripDestinationPage() {
       )
       // Only an answer for this trip and this request counts.
       setAnalysis((current) => {
-        if (current.state !== 'loading' || current.culture !== requested) return current
+        if (current !== pending) return current
         return result.trip_id === trip.id
           ? { state: 'done', culture: requested, result }
           : { state: 'error', culture: requested, message: 'The destination check gave an answer for another trip. Please try again.' }
@@ -93,7 +103,7 @@ export function TripDestinationPage() {
           ? 'The destination check does not support this destination.'
           : 'The destination check is not available right now. You can continue planning without it.'
       setAnalysis((current) =>
-        current.state === 'loading' && current.culture === requested
+        current === pending
           ? { state: 'error', culture: requested, message }
           : current,
       )
@@ -102,7 +112,7 @@ export function TripDestinationPage() {
 
   return (
     <div className={styles.page}>
-      {justCreated && (
+      {justCreated && !applied && (
         <p className={styles.saved} role="status">
           <CircleCheck size={20} strokeWidth={1.75} aria-hidden="true" />
           Trip saved. Next, work out the budget, or jump to any section on the left.
@@ -141,9 +151,15 @@ export function TripDestinationPage() {
       {catalogueName && (
         <section className={styles.card} aria-labelledby={`${sliderId}-goals`}>
           <h2 id={`${sliderId}-goals`} className="md-title-medium">Destination analysis</h2>
+          {applied?.id === trip.id && applied.updated_at === trip.updated_at && (
+            <p className={styles.saved} role="status">
+              <CircleCheck size={20} aria-hidden="true" />
+              Destination updated to {trip.destination}.
+            </p>
+          )}
           <TripDraftProvider key={JSON.stringify([trip.id, savedChat.context])}>
             <ChatSessionProvider initialChat={savedChat}>
-              <DestinationChat embedded />
+              <DestinationChat embedded savedTrip={{ destination: catalogueName, start: trip.start_date, end: trip.end_date, apply: applyDestination }} />
             </ChatSessionProvider>
           </TripDraftProvider>
         </section>
