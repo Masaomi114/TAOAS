@@ -9,6 +9,7 @@ import { tripInfoToDraftValues } from '../../lib/tripInfoDraft'
 import { newTripState } from '../../pages/tripCreateOrigin'
 import { useTripDraft } from '../../pages/tripDraftContext'
 import { ChatWelcome } from './ChatWelcome'
+import { DestinationComparison } from './DestinationComparison'
 import {
   OPTIONAL_FACTOR_NAMES,
   newChatValue,
@@ -225,12 +226,20 @@ export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
           language,
         },
       )
-      const assistant: Message = { id: user.id + 1, role: 'assistant', text: result.reply, goalStatus: result.goal_status, goals: result.goals, analysis: result }
+      // Freeze this turn's trip so a later conversation cannot change its comparison.
+      const tripInfo = mergeTripInfo(chat.tripInfo, result.trip_info)
+      if (embedded && !chat.tripInfo) {
+        tripInfo.origin = chat.context.originCountry
+        tripInfo.destination = chat.context.destination
+        tripInfo.start_date = chat.context.start
+        tripInfo.end_date = calculatedEndDate(chat.context.start, chat.context.duration)
+      }
+      const assistant: Message = { id: user.id + 1, role: 'assistant', text: result.reply, goalStatus: result.goal_status, goals: result.goals, analysis: { ...result, trip_info: tripInfo } }
       setChats((items) => items.map((item) => item.id === forChat
         ? { ...item,
           messages: [...item.messages.map((message) => message.id === user.id ? { ...message, failed: false } : message), assistant],
           goalsConfirmed: result.goal_status === 'confirmed' && result.analysis_status === 'complete',
-          tripInfo: mergeTripInfo(item.tripInfo, result.trip_info),
+          tripInfo,
         }
         : item))
       // Fill the chat's draft field by field: what the user typed or cleared wins.
@@ -432,7 +441,16 @@ export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
     const userText = localize(`I choose the proposed plan for ${plan.destination} (${plan.start_date ?? 'dates unchanged'} to ${plan.end_date ?? 'dates unchanged'}).`,`我选择前往${plan.destination}的方案（${plan.start_date ?? '日期不变'}至${plan.end_date ?? '日期不变'}）。`)
     const user: Message = { id: messageId, role: 'user', text: userText, displayText: userText, displayLanguage: language }
     const source = active.messages.filter((item) => item.analysis?.analysis_status === 'complete').at(-1)?.analysis
-    const analysis = source ? { ...source, goal_analyses: plan.goal_analyses, factor_analyses: plan.factor_analyses, overall_score: plan.overall_score } : undefined
+    const analysis = source ? {
+      ...source,
+      trip_info: {
+        ...source.trip_info,
+        destination: plan.destination,
+        start_date: plan.start_date ?? source.trip_info?.start_date,
+        end_date: plan.end_date ?? source.trip_info?.end_date,
+      },
+      goal_analyses: plan.goal_analyses, factor_analyses: plan.factor_analyses, overall_score: plan.overall_score,
+    } : undefined
     const assistant: Message = { id: messageId + 1, role: 'assistant', text: localize('Plan selected. Review the updated goal scores below before continuing; any goal still at 60 or lower needs another decision.','已选择该方案。前往模块二前请查看更新后的目标评分；仍不高于60分的目标需要再次处理。'), goalStatus: analysis ? 'confirmed' : undefined, goals: analysis?.goals, analysis }
     setMessageId((value) => value + 2)
     // The user picked this plan: its destination and dates become their own choice.
@@ -620,6 +638,7 @@ export function DestinationChat({ embedded = false }: { embedded?: boolean }) {
               <Button variant="filled" disabled={sending} onClick={() => keepLowScoringGoal(item, goal.goal)}>{singleLanguage('Keep and optimize / 保留并优化')}</Button>
             </div>}
           </div>)}
+          <DestinationComparison key={`${activeId}-${item.id}`} analysis={item.analysis} language={language} />
         </section> : <p className={styles.messageText}>{shown.text}</p>}
         {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button variant="tonal" disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
         {(item.alternativesPrompt || item.alternatives) && <div className={styles.suggestion} aria-label={localize('Alternative plan actions','替代方案操作')}>

@@ -627,6 +627,66 @@
         }
       }
     },
+    "/api/destination/consult/compare": {
+      "post": {
+        "tags": [
+          "destination"
+        ],
+        "summary": "Compare",
+        "description": "Compare destinations only when requested, without writing to the trip.",
+        "operationId": "compare_api_destination_consult_compare_post",
+        "parameters": [
+          {
+            "name": "taoas_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taoas Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationAlternativePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationComparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/destination/consult/alternatives": {
       "post": {
         "tags": [
@@ -6930,6 +6990,70 @@
         "title": "DestinationAlternativePlanResponse",
         "description": "Better complete plans, or a prompt to widen the search."
       },
+      "DestinationComparison": {
+        "properties": {
+          "original_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Score"
+          },
+          "original_score_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Original Score Status"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/RankedDestination"
+            },
+            "type": "array",
+            "title": "Ranked"
+          },
+          "compared_count": {
+            "type": "integer",
+            "title": "Compared Count"
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "is_estimate": {
+            "type": "boolean",
+            "title": "Is Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_score",
+          "original_score_status",
+          "ranked",
+          "compared_count",
+          "skipped_count",
+          "source",
+          "retrieved_at",
+          "is_estimate"
+        ],
+        "title": "DestinationComparison",
+        "description": "A fixed-date comparison against the original consultation."
+      },
       "DestinationConsultMessage": {
         "properties": {
           "role": {
@@ -9517,6 +9641,43 @@
         ],
         "title": "ProviderOption",
         "description": "One provider a service can use."
+      },
+      "RankedDestination": {
+        "properties": {
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationGoalAnalysis"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationFactorEvaluation"
+            },
+            "type": "array",
+            "title": "Factors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "destination",
+          "score",
+          "goals",
+          "factors"
+        ],
+        "title": "RankedDestination",
+        "description": "A strictly better alternative and the evidence behind the difference."
       },
       "RegisterRequest": {
         "properties": {

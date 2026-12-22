@@ -1,6 +1,7 @@
 """Tests for stateless, authenticated destination consultation."""
 
 import json
+import pytest
 
 from fastapi.testclient import TestClient
 
@@ -68,10 +69,16 @@ def test_consult_is_stateless_and_does_not_create_a_trip(
     assert client.get("/api/trips").json() == []
 
 
+@pytest.mark.parametrize("weather_available, expected", [(True, 69.13), (False, 72.17)])
 def test_goal_specific_weights_and_final_score_are_calculated_by_the_backend(
-    client: TestClient, monkeypatch
+    client: TestClient, monkeypatch, weather_available: bool, expected: float
 ) -> None:
     """Each goal has its own weights; standalone factors remain trip-wide."""
+    if weather_available:
+        monkeypatch.setattr(service, "_collect_consult_factor_evidence", lambda *_: (
+            {"weather": {"status": "available"}, "safety_news": {"status": "unavailable"}},
+            {"weather": {"source": "Open-Meteo", "retrieved_at": service.utc_now()}},
+        ))
     provider = FakeLanguageProvider(json.dumps({
         "reply": "以下是逐项目分析。",
         "goal_status": "confirmed",
@@ -102,7 +109,8 @@ def test_goal_specific_weights_and_final_score_are_calculated_by_the_backend(
     assert body["goal_analyses"][2]["score"] == 88.5
     assert body["goal_analyses"][0]["factor_weights"] == {"natural": 0.9, "cultural": 0.1}
     assert body["goal_analyses"][2]["factor_weights"] == {"natural": 0.1, "cultural": 0.9}
-    assert body["overall_score"] == 69.13
+    assert body["factor_analyses"][0]["score"] == (60 if weather_available else None)
+    assert body["overall_score"] == expected
     assert body["analysis_status"] == "complete"
     assert "selected standalone factors are: weather, safety_news" in provider.messages[0].content
     assert "Do not discuss rain, temperature" in provider.messages[0].content

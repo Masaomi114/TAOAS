@@ -6,12 +6,14 @@ from sqlmodel import Session
 from app.core.auth import get_current_user
 from app.core.db import get_session
 from app.destination import service
+from app.destination.comparison import compare_destinations
 from app.destination.schemas import (
     AlternativesRequest,
     AlternativesResponse,
     AnalyzeRequest,
     AnalyzeResponse,
     DestinationConsultRequest,
+    DestinationComparison,
     DestinationConsultResponse,
     DestinationTranslationRequest,
     DestinationTranslationResponse,
@@ -122,6 +124,21 @@ def recalculate_consultation(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
         )
+
+
+@router.post("/consult/compare", response_model=DestinationComparison)
+def compare(
+    data: DestinationAlternativePlanRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> DestinationComparison:
+    """Compare destinations only when requested, without writing to the trip."""
+    try:
+        return compare_destinations(session, data)
+    except ExternalServiceError as error:
+        raise HTTPException(status_code=503, detail=error.message)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
 
 
 @router.post("/consult/alternatives", response_model=DestinationAlternativePlanResponse)

@@ -19,6 +19,7 @@ returns 404 `{"detail": "Trip not found"}`. Without login they return 401.
 | `POST /api/destination/consult/alternatives` | `DestinationAlternativePlanRequest` | 200, only complete plans with a higher recalculated score; 401 unauthenticated; 422 inconsistent trip analysis; 503 language provider unavailable or invalid model output |
 | `POST /api/destination/analyze` | `AnalyzeRequest` | 200, `AnalyzeResponse`; 404 if trip not found; 422 for invalid weights or unsupported destination |
 | `POST /api/destination/alternatives` | `AlternativesRequest` | 200, `AlternativesResponse`; 404 if trip not found; 422 for unsupported destination |
+| `POST /api/destination/consult/compare` | `DestinationAlternativePlanRequest` | 200 `DestinationComparison`, 401 unauthenticated, 422 invalid trip, 503 provider failure |
 | `GET /api/destination/{trip_id}/summary` | none | 200, `DestinationSummary`; 404 if trip not found |
 
 The destination analysis module applies the shared TAOAS destination list
@@ -48,6 +49,8 @@ examples are also in [openapi.json](openapi.json) and at `/docs`.
 `AnalyzeRequest`: `trip_id` (integer) and `factors`, a non-empty list of
 `{name, weight}`. Each `weight` is between 0 and 1, and all weights must sum to
 1 with a tolerance of 0.01. Otherwise the API returns 422.
+
+**Optional destination comparison (5.2.5)** runs only on explicit request after a completed analysis, independent of low scores. Send the original trip, goal analyses, factor analyses and language. Date changes and focus filters do not apply. The service compares the other places in the eight-place M1 candidate list using the original dates, scored goals, natural/cultural weights and available standalone factors. Unscored goals and unavailable factors stay out of both averages. Candidates missing comparable evidence count as skipped. Only strictly higher estimates are returned, highest first, with component explanations and provenance. No trip is written. Zero comparable candidates with skipped entries indicates insufficient data. A perfect score cannot be improved.
 
 `AlternativesRequest`: `trip_id` (integer).
 
