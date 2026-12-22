@@ -4,6 +4,7 @@ import { Route, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnalyzeResponse } from '../../api/client'
 import { tripCreatedState } from '../../pages/tripCreateOrigin'
+import { useUpdateCurrentTrip } from '../../pages/tripContext'
 import { makeTestTrip, renderInTripHost } from '../../test/tripHost'
 import { analyzeRequest } from './destinationAnalysis'
 import { TripDestinationPage } from './TripDestinationPage'
@@ -82,23 +83,71 @@ describe('TripDestinationPage', () => {
             factor_analyses: [], trip_info: {} })()
     }))
     renderInTripHost(<TripDestinationPage />, {
-      section: 'destination', trip: makeTestTrip({ request_text: 'Street food' }),
+      section: 'destination', trip: makeTestTrip({ origin: 'China', request_text: 'Street food' }),
     })
     await userEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
-    expect(screen.getByLabelText(/Destination in Malaysia/)).toHaveValue('Penang')
-    expect(screen.getByLabelText(/Goals and preferences/)).toHaveValue('culture, nature, Street food')
-    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Malaysia' } })
-    expect(screen.getByLabelText(/Departure country/)).toHaveValue('Malaysia')
-    await userEvent.click(await screen.findByRole('button', { name: 'Check goals' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Confirm goals' }))
+    await screen.findByRole('button', { name: 'Confirm goals' })
+    expect(requests).toHaveLength(1)
+    expect(screen.queryByLabelText(/Nationality|Departure city|Departure country|Destination in Malaysia/)).toBeNull()
+    expect(screen.queryByText('Submitted trip details')).toBeNull()
+    const content = JSON.parse(String(requests[0].body)).messages[0].content
+    for (const value of ['China', 'Penang', '2026-12-18', '2026-12-20', 'culture, nature, Street food']) {
+      expect(content).toContain(value)
+    }
+    expect(content).not.toMatch(/Nationality|Origin city/)
+    await userEvent.click(screen.getByRole('button', { name: 'Modify goals' }))
+    expect(screen.getByLabelText('Goals')).toHaveValue('Street food')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm goals' }))
     expect(await screen.findByText('Overall suitability')).toBeInTheDocument()
     expect(requests).toHaveLength(2)
     for (const request of requests) {
+      expect(JSON.parse(String(request.body))).not.toHaveProperty('nationality_country')
       expect(JSON.parse(String(request.body))).toMatchObject({
-        mode: 'planning', nationality_country: 'Malaysia', selected_factors: ['weather', 'safety_news'],
+        mode: 'planning', selected_factors: ['weather', 'safety_news'],
       })
     }
     expect(screen.queryByText('Review trip details')).not.toBeInTheDocument()
+  })
+
+  it('waits for missing goals to be added in the trip without showing another form', () => {
+    const fetchMock = stubBackend(ok({}))
+    renderInTripHost(<TripDestinationPage />, {
+      section: 'destination', trip: makeTestTrip({ interests: [], request_text: null }),
+    })
+    expect(screen.getByText(/Complete the departure location/)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Check trip goals' })).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('discards previous goals and sends the latest details when the same trip changes', async () => {
+    function SaveTrip() {
+      const update = useUpdateCurrentTrip()
+      return <button onClick={() => update(makeTestTrip({
+        origin: 'China', destination: 'Langkawi', start_date: '2026-12-22', end_date: '2026-12-24',
+        interests: ['beach'], request_text: 'Island hopping, seafood',
+      }))}>Save trip</button>
+    }
+    const requests: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit) => {
+      expect(path).toBe('/api/destination/consult')
+      requests.push(String(init.body))
+      return ok({ reply: 'Confirm', goal_status: 'ready_for_confirmation', goals: ['Beach'], trip_info: {} })()
+    }))
+    renderInTripHost(<><SaveTrip /><TripDestinationPage /></>, { section: 'destination' })
+    await userEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
+    await screen.findByRole('button', { name: 'Confirm goals' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save trip' }))
+    expect(screen.queryByRole('button', { name: 'Confirm goals' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
+    await screen.findByRole('button', { name: 'Confirm goals' })
+    expect(requests).toHaveLength(2)
+    expect(JSON.parse(requests[1]).messages).toHaveLength(1)
+    for (const value of ['China', 'Langkawi', '2026-12-22', '2026-12-24', 'beach, Island hopping, seafood']) {
+      expect(requests[1]).toContain(value)
+    }
+    expect(requests[1]).not.toMatch(/Penang|Kuala Lumpur|nationality_country/)
   })
 
   it('shows the saved trip without calling any service', () => {

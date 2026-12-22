@@ -195,8 +195,7 @@ describe('DestinationPage chat prototype', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check goals' }))
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0)
     expect(postMock).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Singapore' } })
-    fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
+    fireEvent.change(screen.getByLabelText(/Departure country or region/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination in Malaysia/), { target: { value: 'Penang' } })
     enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
@@ -209,9 +208,7 @@ describe('DestinationPage chat prototype', () => {
   it('shows submitted details as an editable table and sends a concise seasonal-analysis request', async () => {
     renderChat()
     fireEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
-    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Departure country or region/), { target: { value: 'Singapore' } })
-    fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination in Malaysia/), { target: { value: 'Penang' } })
     enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
@@ -224,13 +221,12 @@ describe('DestinationPage chat prototype', () => {
       selected_factors: ['weather', 'safety_news'],
       language: 'en',
       mode: 'planning',
-      nationality_country: 'Singapore',
     })))
     expect(await screen.findByText('Try Penang in December.')).toBeInTheDocument()
     const sentFormMessage = postMock.mock.calls.find(([path]) => path === '/api/destination/consult')?.[1]?.messages[0].content as string
     expect(sentFormMessage).toContain('Departure country or region / 出发国家或地区: Singapore')
-    expect(sentFormMessage).toContain('Origin city / 出发城市: Singapore')
-    expect(screen.getAllByText('Singapore', { selector: 'td' })).toHaveLength(3)
+    expect(sentFormMessage).not.toMatch(/Nationality|Origin city/)
+    expect(screen.getAllByText('Singapore', { selector: 'td' })).toHaveLength(1)
     expect(sentFormMessage).toContain('Country or region / 国家或地区: Malaysia')
     expect(sentFormMessage).toContain('City or popular destination / 城市或热门目的地: Penang')
     expect(sentFormMessage).toContain('Interests and goals / 兴趣与目标: Nature and food')
@@ -243,9 +239,7 @@ describe('DestinationPage chat prototype', () => {
   it('edits an earlier form by appending a new user entry and keeping its original details', async () => {
     renderChat()
     fireEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
-    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Departure country or region/), { target: { value: 'Singapore' } })
-    fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination in Malaysia/), { target: { value: 'Penang' } })
     enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })
@@ -430,8 +424,7 @@ describe('Travel assistant and the trip draft (B02)', () => {
   it('refuses a destination outside Malaysia in the goal check without sending', () => {
     renderChat()
     fireEvent.click(screen.getByRole('button', { name: 'Check trip goals' }))
-    fireEvent.change(screen.getByLabelText(/Departure city/), { target: { value: 'Singapore' } })
-    fireEvent.change(screen.getByLabelText(/Nationality/), { target: { value: 'Singapore' } })
+    fireEvent.change(screen.getByLabelText(/Departure country or region/), { target: { value: 'Singapore' } })
     fireEvent.change(screen.getByLabelText(/Destination in Malaysia/), { target: { value: 'Russia' } })
     enterStartDate('2026-12-10')
     fireEvent.change(screen.getByLabelText(/Trip duration/), { target: { value: '3' } })

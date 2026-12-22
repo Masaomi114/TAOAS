@@ -174,10 +174,6 @@
   gap: var(--space-3);
 }
 
-.defaultedOrigin :global(input) {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 .factorGroups {
   display: grid;
   gap: var(--space-4);
