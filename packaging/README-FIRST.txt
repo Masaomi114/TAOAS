@@ -24,8 +24,8 @@ SIGN IN
   sees only its own trips.
 
 "WINDOWS PROTECTED YOUR PC"
-  This early version is not signed, so Windows SmartScreen may warn you the
-  first time. Click "More info", then "Run anyway".
+  This standalone build is not code-signed, so Windows SmartScreen may warn you
+  the first time. Click "More info", then "Run anyway".
 
 WHERE YOUR DATA IS STORED
   %LOCALAPPDATA%\TAOAS   (paste this into the File Explorer address bar)
@@ -55,11 +55,13 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-This is a beta release: Material Design 3 desktop shell, travel assistant with
-shared trip draft and Malaysian destination catalog (M1), itinerary planning
-(435 Malaysian attractions, saved versions and manual edits, M3) and the travel
-journal (posts, photos, share links and ZIP downloads, M4) are ready; budget
-(M2) still shows sample prices with real totals. AI features use the DeepSeek
-API key entered in the startup dialog (stored locally in
-%LOCALAPPDATA%\TAOAS\.env); real road travel times accept an openrouteservice
-key on Data Sources.
+TAOAS v1.0.0 includes the unified Desktop Material Design 3 interface across all
+four Malaysia travel planning modules: Destination consultation, Malaysia
+catalogue & multi-destination comparisons (M1); persisted transport &
+accommodation budget snapshots, category budgets & Expense Ledger (M2);
+435-attraction day-by-day itinerary scheduling, SDG 12 reminders & conflict
+replanning (M3); and 3-day trip overview, stop-linked journaling, 5-version AI
+caption history with multi-step Undo, public Travel Moments community &
+revocable trip albums (M4). AI features use the DeepSeek API key entered in the
+startup dialog (stored locally in %LOCALAPPDATA%\TAOAS\.env); road travel times
+accept an openrouteservice key on Data Sources.

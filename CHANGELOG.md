@@ -10,9 +10,72 @@ and the project uses [Semantic Versioning](https://semver.org/). Pre-release
 versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
 "v0.7.6 BETA" (or `0.1.0-ea` → "v0.1.0 EA"). Major capability/module PRs bump
 the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
-documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases currently carry tags `v0.1.0-ea` (PR #12),
-`v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`) and
-`v0.8.4-beta` (this release).
+documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases carry tags `v0.1.0-ea` (PR #12),
+`v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`),
+`v0.8.4-beta` (PR #37), and **`v1.0.0`** (this release).
+
+## [1.0.0] - 2026-12-22 – Full four-module framework integration, Travel Moments & Desktop MD3
+
+### Added
+
+- **M2 · Persisted budget snapshots, category budget planner & Expense Ledger**
+  (PR [#40](https://github.com/Masaomi114/TAOAS/pull/40), migrations
+  `0008_budget_saved_estimates` and `0009_budget_currency`): immutable transport
+  and accommodation cost snapshots (`POST /api/budget/v1/estimate`,
+  `GET /api/budget/v1/{trip_id}/estimates/{id}`), category budget allocation,
+  independent `Expense Ledger` (`POST /api/budget/v1/{trip_id}/expenses`), and
+  `expected_currency` `409` optimistic concurrency protection.
+- **M4 · Travel Moments community, MYT trip albums & 5-version caption history
+  with multi-step Undo** (PR [#42](https://github.com/Masaomi114/TAOAS/pull/42),
+  migrations `0010_journal_moments`, `0011_journal_community`, and
+  `0012_journal_album`): up to 5 AI caption drafts from original details with
+  `History` switching and continuous `undoStack` rollback; `Private / Public`
+  audience controls with withdrawal confirmation; public `/moments` feed (guest
+  read-only browsing, signed-in idempotent likes and comments); and **Share
+  Entire Trip** revocable photo/caption albums grouped by Malaysia Time (MYT),
+  independent of single-post share links.
+- **Cross-module itinerary conflict `/replan` & verified journal stop links**
+  (PR [#43](https://github.com/Masaomi114/TAOAS/pull/43)):
+  `POST /api/itinerary/{trip_id}/replan` for explicit user-confirmed lock
+  release after destination or date changes; `verify_itinerary_item` write-time
+  stop ownership validation and `itinerary_item_status` (`current`,
+  `historical`, `missing`, `unlinked`) projection on journal entries.
+- **Shared saved-budget applicability layer & M3 2-column desktop workspace**
+  (PR [#44](https://github.com/Masaomi114/TAOAS/pull/44)): `lib/savedBudget.ts`
+  and `useSavedTripBudget.ts` for read-only M2 budget consumption, plus M3
+  2-column desktop timeline, mutually exclusive work panels, top budget strip,
+  and conflict lock-release `replan` dialog.
+- **M4 3-day parallel `TripOverviewPanel` fused with Travel Moments & albums**
+  (PR [#45](https://github.com/Masaomi114/TAOAS/pull/45)): 3-column day-by-day
+  trip overview with `>3`-day group paging and day pills, separated 3-metric
+  budget cards (Trip Limit / Transport & Stay Estimate / Recorded Ledger
+  Expenses), stop-linked post creation & jump-back, and `order`-only post
+  reordering preserving public visibility and reactions.
+- **M1 saved-trip direct goal check, fixed-date multi-destination comparison &
+  confirmed destination switch** (PRs [#38](https://github.com/Masaomi114/TAOAS/pull/38),
+  [#47](https://github.com/Masaomi114/TAOAS/pull/47),
+  [#48](https://github.com/Masaomi114/TAOAS/pull/48), and
+  [#49](https://github.com/Masaomi114/TAOAS/pull/49)): check saved trip goals on
+  `/trips/:id/destination` without a duplicate destination form, request ranked
+  fixed-date Malaysian alternatives (`POST /api/destination/consult/compare`),
+  and confirm switching the saved trip's destination in an MD3 modal dialog.
+- Release notes [`docs/releases/v1.0.0.md`](docs/releases/v1.0.0.md).
+
+### Changed
+
+- **Full Desktop Material Design 3 unification** (PR [#46](https://github.com/Masaomi114/TAOAS/pull/46)):
+  migrated all 14 shared UI primitives, `NavBar`, `TripDetailPage`, M1 desktop
+  welcome panorama (`1366×768` above-the-fold fit), `MomentsPage` grid, and
+  `TripShare` off legacy Apple HIG tokens to `--md-sys-*` (`#8B5000` Sunset
+  Orange, Light & Dark modes, `125%` Windows DPI scaling).
+- `PATCH /api/trips/{id}` skips database writes and leaves `updated_at`
+  unchanged when submitted values match existing fields (`T10`, PR [#43](https://github.com/Masaomi114/TAOAS/pull/43)).
+- Saved-trip M1 `/api/destination/analyze` and `alternatives` removed synthetic
+  stub weather/news and skip undated advisories without fabricating timestamps
+  (PR [#43](https://github.com/Masaomi114/TAOAS/pull/43)).
+- Bumped application version to `1.0.0` across `backend/app/__init__.py`,
+  `frontend/package.json`, `frontend/package-lock.json`, and generated OpenAPI /
+  TypeScript contracts; merged milestone delivery into `main` (PR [#50](https://github.com/Masaomi114/TAOAS/pull/50)).
 
 ## [0.8.4-beta] - 2026-12-15 – MD3 desktop shell, travel assistant draft flow & DeepSeek startup setup
 

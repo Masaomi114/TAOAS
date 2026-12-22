@@ -8,38 +8,46 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current version on `dev`: v0.8.4 Beta (`0.8.4-beta`)**; **latest published
-GitHub Release zip: v0.8.4 Beta (`v0.8.4-beta`)**. The Material Design 3
-desktop shell, travel assistant with shared trip draft, Malaysian destination
-catalog, itinerary planning and travel journal now do real work; budget still
-uses example prices while M2 is being updated (full PR-by-PR version history
-from `0.0.1-ea` through `0.8.4-beta` is tracked in [Versions.md](Versions.md)):
+**Current release: TAOAS v1.0.0 (`1.0.0`)**; **latest published GitHub Release
+zip: `TAOAS-v1.0.0-windows-x64.zip`**. All four travel modules (M1 Destination,
+M2 Budget, M3 Itinerary, M4 Journal & Travel Moments) are integrated end-to-end
+around a single `tripId` on the unified Material Design 3 desktop interface
+(full PR-by-PR version history from `0.0.1-ea` through `1.0.0` is tracked in
+[Versions.md](Versions.md)):
 
-- **Itinerary (M3)** is complete: day-by-day plans from a Malaysia-wide
-  catalog of 435 attractions (100 on Penang Island) for 95 destination names
-  (states, federal territories, cities, islands and highlands, in English and
-  Malay), saved versions, manual edits, and real travel times from
-  openrouteservice once its API key is set (estimates otherwise).
-- **Journal (M4)** is complete: posts tied to a place, photos, AI captions,
-  revocable share links and ZIP photo downloads. AI features need a DeepSeek
-  API key (`DEEPSEEK_API_KEY`).
-- **Destination (M1)** has an AI travel consultant (DeepSeek) at
-  `/destination` (using live Open-Meteo forecasts or historical seasonal
-  climate normals and live GDELT / U.S. State Department travel advisories
-  when chosen on Data Sources), weight suggestions and attraction scores from
-  the itinerary catalog; saved-trip `/analyze` and `/{trip_id}/summary` still
-  use example weather, news and non-catalog factor scores.
-- Real sign-in and sign-up with per-user data (demo account
-  `test@taoas.local`, password `123456`), Oracle 11g support and the target
-  v1 contracts.
+- **Destination (M1)** is complete: AI travel consultant (DeepSeek) with shared
+  trip draft (`manual edits win`), searchable 16-state/territory Malaysian
+  destination catalog (67 standard names + 28 aliases), live Open-Meteo weather
+  or climate normals, GDELT / U.S. State Department advisories (skipping undated
+  records), saved-trip direct goal checks, fixed-date multi-destination
+  comparisons, and confirmed destination switching.
+- **Budget (M2)** is complete: immutable persisted transport + accommodation
+  cost snapshots (`POST /api/budget/v1/estimate`), category budget allocation,
+  independent **Expense Ledger** (`POST /api/budget/v1/{trip_id}/expenses`),
+  currency-change `409` concurrency guard, and read-only cross-module summary
+  cards in M3 and M4 separating Trip Limit, Estimate, and Recorded Expenses.
+- **Itinerary (M3)** is complete: 2-column desktop workspace, day-by-day plans
+  from a Malaysia-wide catalog of 435 attractions across 95 destination names,
+  priorities, SDG 12 responsible travel reminders, saved versions, per-stop
+  locking/edits, cross-destination conflict `replan`, and road travel times from
+  openrouteservice (or honest estimates when unconfigured).
+- **Journal & Community (M4)** is complete: 3-day parallel `TripOverviewPanel`
+  with `>3`-day group paging, verified stop-linked posts, WebP photos, 5-version
+  AI caption `History` with continuous multi-step `Undo`, public **Travel
+  Moments** feed (`/moments`, guest read-only + member likes & comments),
+  single-post share snapshots, and MYT-grouped **Share Entire Trip** albums with
+  independent revocation.
+- Real sign-in and sign-up with per-user data (built-in demo/admin account
+  `test@taoas.local`, password `123456`), Oracle 11g Thick support and the
+  target v1 contracts.
 
 See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
-[changelog](CHANGELOG.md) and the [v0.8.4 Beta release notes](docs/releases/v0.8.4-beta.md).
+[changelog](CHANGELOG.md) and the [v1.0.0 release notes](docs/releases/v1.0.0.md).
 
 ## Download the Windows app
 
 1. Open the project's **Releases** page on GitHub and download
-   `TAOAS-v0.8.4-beta-windows-x64.zip` from the latest release.
+   `TAOAS-v1.0.0-windows-x64.zip` from the latest release.
 2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
    A DeepSeek API setup dialog opens first so you can paste your API key (or
    skip to run without AI), and then your browser opens TAOAS. No Python,
@@ -55,16 +63,16 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Status in v0.2.0 Beta / `dev` (`v0.7.6 Beta`) | Owner |
+| Module | What it does | Status in v0.1.0 EA | Status in v1.0.0 (`main` & `dev`) | Owner |
 | --- | --- | --- | --- | --- |
-| Destination (`/api/destination`) | AI consultation, scores the destination, suggests alternatives | Stub | Partly real: DeepSeek consultation (with live Open-Meteo weather and GDELT / U.S. travel advisories when enabled), weight suggestions and attraction scores from the itinerary catalog; saved-trip `/analyze` and `/summary` weather, news and other factor scores are examples | M1–M4 teammates |
-| Budget (`/api/budget`) | Estimates transport, stay and daily costs | Stub prices, real totals | Unchanged: stub prices, real totals | M1–M4 teammates |
-| Itinerary (`/api/itinerary`) | Plans each day with travel times and conflicts | Stub | Real: 435 attractions for 95 destinations, priorities, saved versions, manual edits, travel times (openrouteservice or estimates) | M1–M4 teammates |
-| Journal (`/api/journal`) | Travel journal entries and sharing | Stub | Real: posts, photos, AI captions, share links, ZIP downloads | M1–M4 teammates |
-| Trips (`/api/trips`) | The shared trip data used by every module | Real | Real; also publishes the shared 95-name destination list | integration lead |
+| Destination (`/api/destination`) | AI consultation, scores the destination, compares alternatives | Stub | Real: DeepSeek consultation + shared draft, 95-key Malaysia catalog, Open-Meteo weather/climate normals, dated GDELT / U.S. advisories, saved-trip direct goal checks, fixed-date comparisons & confirmed switch | M1 teammate + integration lead |
+| Budget (`/api/budget/v1`) | Estimates transport & stay costs, category budgets & actual ledger | Stub prices, real totals | Real: persisted `BudgetEstimateSnapshot` (`0008`–`0009`), category budget plan, `Expense Ledger`, currency `409` guard & shared M3/M4 read-only cards | M2 teammate |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times, SDG 12 reminders & conflicts | Stub | Real: 435 attractions for 95 destinations, priorities, SDG 12 reminders, versions, manual edits/locks, cross-destination `/replan` & 2-column MD3 UI | integration lead (M3) |
+| Journal (`/api/journal`) | 3-day trip overview, journal posts, Travel Moments & trip albums | Stub | Real: 3-day `TripOverviewPanel`, stop-linked posts, WebP photos, 5-version AI caption history + multi-step Undo, `/moments` community & MYT trip albums (`0010`–`0012`) | M4 teammate + integration lead |
+| Trips (`/api/trips`) | The shared trip data used by every module | Real | Real; publishes the shared 95-name destination list and unchanged-`PATCH` microsecond `updated_at` guard | integration lead |
 | Users and login (`/api/users`) | Sign in, sign up, current user | Fake login | Real: password sign-in, sign-up, per-user data | integration lead |
 | Data sources and integrations | Weather, places, news, routes, language model through one layer | Real (news and routes mock) | Real: Open-Meteo weather (with historical climate normals) and places, GDELT and U.S. State Department news/advisories, openrouteservice routes (with an API key, otherwise mock), DeepSeek language model (`DEEPSEEK_API_KEY`) | integration lead |
-| Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real | Real (Material 3 migration in progress) | integration lead |
+| Frontend shell, Material 3 design system, Windows app | App layout, shared components, packaging | Real | Real (Complete Sunset-Orange `#8B5000` Desktop Material Design 3 light/dark system & `TAOAS.exe` launcher) | integration lead |
 
 ## Documentation
 
