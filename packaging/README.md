@@ -2,8 +2,8 @@
 
 This folder builds **`TAOAS.exe`**, one program that serves the backend and
 the built frontend together, and the download zip
-**`TAOAS-v<version>-windows-x64.zip`** (for 0.1.0 EA:
-`TAOAS-v0.1.0-ea-windows-x64.zip`).
+**`TAOAS-v<version>-windows-x64.zip`** (for `1.0.0`:
+`TAOAS-v1.0.0-windows-x64.zip`).
 
 The default SQLite bundle is retained for legacy demos and packaging regression
 checks. Backend feature development and database acceptance use Oracle 11g;
@@ -15,27 +15,28 @@ still needs a compatible, separately installed Oracle Client to use Oracle
 ## How it works
 
 ```
-TAOAS-v0.1.0-ea-windows-x64.zip
+TAOAS-v1.0.0-windows-x64.zip
 ├── README-FIRST.txt        start, data folder, reset, SmartScreen help
 └── TAOAS/
     ├── TAOAS.exe           packaging/taoas_main.py → backend/app/launcher.py
     └── _internal/          Python, the packages, and these data files:
         ├── frontend_dist/  the built frontend (frontend/dist)
-        ├── alembic/        the migrations
+        ├── alembic/        the migrations (0001..0012_journal_album)
         └── alembic.ini
 ```
 
-When `TAOAS.exe` starts, `backend/app/launcher.py`:
+When `TAOAS.exe` starts, `backend/app/launcher.py` (with `app/launcher_setup.py`):
 
 1. uses `%LOCALAPPDATA%\TAOAS` as the data folder (database `taoas.db`,
    settings `.env`, `logs\`);
 2. on the first run creates `.env` with mock data sources
    and a newly generated `SETTINGS_ENCRYPTION_KEY` (each computer gets its
-   own key);
+   own key), and opens the pre-launch **DeepSeek API Setup** dialog (unless
+   `--skip-setup`, `--no-browser`, or `TAOAS_SKIP_SETUP=1` is passed);
 3. loads that `.env` without overriding process environment variables; defaults
    `DATABASE_URL` to the data folder's SQLite file and `FRONTEND_DIST_DIR` to
    `_internal\frontend_dist` only when they are not already set;
-4. runs `alembic upgrade head`;
+4. runs `alembic upgrade head` (through `0012_journal_album`);
 5. starts the server on `127.0.0.1` (port 8000 or the next free one), prints
    the banner and opens the browser.
 
@@ -44,8 +45,9 @@ single-page-app fallback (see `backend/app/core/frontend.py`). Development
 with `uvicorn` and `npm run dev` never sets it, so nothing changes there.
 
 Options: `--no-browser`, `--port N`, `--seed-demo`, `--reset-data`,
-`--version`, `--help`. You can try the launcher from source on any system:
-build the frontend, then from `backend/` run `python -m app.launcher`.
+`--skip-setup`, `--setup-only`, `--version`, `--help`. You can try the launcher
+from source on any system: build the frontend, then from `backend/` run
+`python -m app.launcher`.
 
 `--reset-data` deletes the local TAOAS data folder after confirmation. It does
 not drop an external Oracle schema. Oracle connection settings must be supplied
@@ -101,7 +103,7 @@ requests, pushes to `feature/release-*` branches, manual runs
 3. uploads the zip as a workflow artifact (download it from the run's page);
 4. only when a release is **published**: attaches the zip to that release
    with `gh release upload` and the workflow's `GITHUB_TOKEN`. The release
-   tag must be `v` plus the app version (`v0.1.0-ea`), or the step fails.
+   tag must be `v` plus the app version (for example `v1.0.0`), or the step fails.
 
 ## Making a release
 

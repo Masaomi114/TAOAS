@@ -1,22 +1,25 @@
 # Demo setup on a fresh Windows computer
 
-How to prepare a Windows computer (for example the demo laptop) to show
-TAOAS. Path A runs the published **v0.2.0 Beta** release zip and needs nothing
-installed (recommended for a demo). Path B runs the current `dev` branch from
-source against Oracle 11g.
+How to prepare a Windows computer (for example the classroom presentation laptop)
+to demo TAOAS. Path A runs the published **TAOAS v1.0.0** standalone release zip
+and needs nothing installed (recommended for quick standalone demos). Path B runs
+the repository from source against **Oracle 11g** (`TAOAS_DEV`).
 
-## A. Windows app from the release (recommended)
+## A. Windows app from the release (standalone)
 
-1. Open the GitHub release **v0.2.0 Beta** and download
-   **`TAOAS-v0.2.0-beta-windows-x64.zip`** from its Assets.
+1. Open the GitHub release **TAOAS v1.0.0** and download
+   **`TAOAS-v1.0.0-windows-x64.zip`** from its Assets.
 2. Right-click the zip, choose **Extract All...**, and extract it somewhere
    permanent, for example `C:\TAOAS`. Do not run it from inside the zip.
 3. Open the extracted `TAOAS` folder and double-click **`TAOAS.exe`**.
    - If Windows shows **"Windows protected your PC"**: click **More info**,
-     then **Run anyway**. (The app is not code-signed yet.)
-   - A console window opens with the TAOAS banner, and the browser opens
-     the app at `http://127.0.0.1:8000`. If port 8000 is busy, the next
-     free port is used; the banner shows the address.
+     then **Run anyway**. (The standalone executable is not code-signed.)
+   - A **DeepSeek API Setup** dialog opens first so you can paste (or review)
+     your DeepSeek API key, model and reasoning effort, then click **Save &
+     Start TAOAS** — or click **Skip (Start without AI)** to run manual planning
+     without AI.
+   - A console window opens with the `TAOAS v1.0.0` banner, and the browser
+     opens the app at `http://127.0.0.1:8000` (or the next free port).
    - Closing the console window stops TAOAS.
 4. **Optional, demo trips:** close TAOAS, then in File Explorer click the
    address bar of the `TAOAS` folder, type `cmd` and press Enter. In the
@@ -31,13 +34,17 @@ source against Oracle 11g.
    and two days in Melaka, then starts TAOAS. Dates are counted from today,
    so run it again on the demo day to move them (it does not create
    duplicates).
-5. **Switch to real weather and places:** in the app, open the account menu
-   (top right), choose **Data Sources**, and set **Weather** and **Places**
-   (geocoding) to **Open-Meteo**. Press **Test connection** on each; both
-   should report success. Open-Meteo is free and needs no API key. This tests
-   the integration provider; the destination page still displays fixed stub
-   weather until its service is connected to that provider.
-6. Open the Langkawi trip and check that its pages load.
+5. **Switch to live external data sources (optional):** in the app, sign in as
+   `test@taoas.local` / `123456`, open the account menu (top right), choose
+   **Data Sources**, and set **Weather** and **Places** (geocoding) to
+   **Open-Meteo**, and **News** to **GDELT DOC API** or **U.S. Department of
+   State Advisories** (all free and keyless). Press **Test connection** on each.
+   When active, `/destination` consultations and saved-trip analyses use real
+   Open-Meteo forecasts / seasonal climate normals and dated news/advisories
+   with provenance (`Unavailable` when unconfigured—never fake stub weather).
+6. Open a trip (or register a normal account on `/register` and create a new
+   Malaysian trip) and verify all four sections (**Destination**, **Budget**,
+   **Itinerary**, **Journal**) plus **Travel Moments** (`/moments`).
 
 Data is stored in `%LOCALAPPDATA%\TAOAS` (`taoas.db`, `.env`, `logs\`). To
 start over, close TAOAS and run `TAOAS.exe --reset-data`, then type `YES`.
@@ -90,9 +97,8 @@ feature-development or acceptance environment.
 
 ## If the network blocks outside services
 
-Some campus or venue networks block Open-Meteo. Signs: **Test connection**
-fails. The current fixed-weather destination stub does not reflect provider
-failures; use the connection-test result to check connectivity.
+Some campus or venue networks block Open-Meteo or news endpoints. Signs:
+**Test connection** fails, and weather/news fields honestly report `Unavailable`.
 
 1. Open **Data Sources** and switch **Weather** and **Places** back to
    **Mock data**. The change applies at once, without restarting.
@@ -103,19 +109,25 @@ failures; use the connection-test result to check connectivity.
 ## Pre-demo checklist (one day before)
 
 - [ ] The demo computer has the latest release zip extracted (check the
-      version in the account menu: "TAOAS v0.2.0 BETA").
+      version in the account menu: `"TAOAS v1.0.0"`), or `start-dev.cmd`
+      connected to Oracle 11g `TAOAS_DEV` at head `0012_journal_album`.
 - [ ] `TAOAS.exe` starts with a double-click; SmartScreen was already
-      accepted once ("More info", "Run anyway").
-- [ ] Run `TAOAS.exe --seed-demo` on the demo day, or the day before, so
-      the trip dates are inside the 14-day weather window.
+      accepted once ("More info", "Run anyway"), and the DeepSeek API key is
+      saved (or skipped cleanly for offline manual demo).
+- [ ] If using demo trips, run `TAOAS.exe --seed-demo` (or `oracle_setup seed`
+      on demo-only data) on the demo day so trip dates sit inside the 14-day
+      forecast window.
 - [ ] Data Sources: Weather and Places set to Open-Meteo, **Test connection**
-      succeeds on the demo network (or both switched to Mock data).
-- [ ] The Langkawi trip opens and each tab (Destination, Budget, Itinerary,
-      Journal) loads.
-- [ ] Light and dark mode both look right (account menu, Appearance).
-- [ ] Once the Material 3 navigation is released: in a narrow window the
-      trip's four modules switch from the bottom navigation bar, and in a
-      wide window from the navigation rail on the left.
+      succeeds on the demo network (or switched back to Mock data).
+- [ ] A normal user account can create or open a Malaysian trip and walk
+      through **Destination**, **Budget** (estimate + Expense Ledger),
+      **Itinerary** (2-column timeline + locks), **Journal** (3-day overview +
+      posts), and **Travel Moments** (`/moments`).
+- [ ] Light and dark mode both look crisp (account menu → Appearance; prefer
+      Light mode if the classroom projector washes out dark surfaces).
+- [ ] Desktop navigation rail switches cleanly across Destination, Budget,
+      Itinerary and Journal at `1366×768` / `1920×1080` (including Windows
+      `125%` DPI scaling) with no horizontal scrollbar.
 - [ ] The browser's zoom and the screen resolution suit the projector.
 - [ ] Power settings: the laptop does not sleep during the demo.
 - [ ] Backup: the zip on a USB stick, and a few screenshots in case the

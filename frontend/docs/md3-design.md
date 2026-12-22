@@ -2,7 +2,7 @@
 
 > 适用对象：所有前端贡献者和编码代理（Claude、Codex 等）。
 > 负责人与最终决定：集成负责人。
-> 状态：迁移进行中，进度见[迁移时间线](#3-迁移时间线与状态)。
+> 状态：**已完成（`v1.0.0` 全站桌面 Material Design 3 统一交付）**，实施记录见[迁移时间线与落地状态](#3-迁移时间线与状态)。
 
 ## 1. 为什么要换
 
@@ -31,24 +31,18 @@
 
 ## 3. 迁移时间线与状态
 
-整个迁移拆成 10 个 PR，按顺序合并。每个 PR 都从最新的 `origin/dev` 开 `feature/md3-*` 分支，合并到 `dev`，Ubuntu 和 Windows 的 "Frontend checks" 全部通过后，由集成负责人合并。
+全站桌面 MD3 统一改造已按模块化集成节奏在 **`v1.0.0`** 全部合并完成，每个阶段均通过 GitHub Actions Ubuntu 与 Windows `"Frontend checks"` 双平台矩阵与对比度/禁硬编码色值回归测试：
 
-迁移期间新旧两套 token 和组件会同时存在，直到 PR 9 统一删除旧的。所以每个 PR 合并后，应用都能正常运行。
-
-| PR | 分支 | 内容 | 状态 |
+| 阶段 | 实际落地分支 / PR | 内容 | 状态 |
 | --- | --- | --- | --- |
-| 0 | `feature/md3-docs` | 本指南、预览页，以及 AGENTS.md 和各 README 的说明 | 已合并 (#28) |
-| 1 | `feature/md3-tokens` | `tokens.css` 新增完整的 `--md-sys-*` token、Roboto Flex、对比度测试；登录页的 `--m3-*` 改名为 `--md-sys-*` | 待合并（在 `feature/md3-trip-shell` 中完成；`--m3-*` 暂作别名，PR 9 删除） |
-| 2 | `feature/md3-components` | MD3 组件库和新的 `/design` 页面 | 未开始 |
-| 3 | `feature/md3-app-shell` | Top App Bar、账户菜单、Navigation Bar 和 Navigation Rail | 部分（Top App Bar 已合并；行程导航轨在 `feature/trip-routing`；账户菜单、底部 Navigation Bar 未做） |
-| 4 | `feature/md3-shared-pages` | My Trips、新建行程、行程详情、Data Sources、404、登录和注册页 | 未开始 |
-| 5 | `feature/md3-journal` | M4 日志 | 未开始 |
-| 6 | `feature/md3-budget` | M2 预算 | 未开始 |
-| 7 | `feature/md3-itinerary` | M3 行程 | 未开始 |
-| 8 | `feature/md3-destination` | M1 目的地（含聊天页） | 未开始 |
-| 9 | `feature/md3-cleanup` | 删除旧 token 和旧组件，加防回退测试，最终审计 | 未开始 |
-
-**每个 PR 合并时，都要在这张表里更新状态，并在 `CHANGELOG.md` 里补一条。**
+| 0 | `feature/md3-docs` ([#28](https://github.com/Masaomi114/TAOAS/pull/28)) | 本指南、预览页，以及 `AGENTS.md` 和各 `README` 的规范说明 | **已合并 (#28)** |
+| 1 | `feature/md3-trip-shell` ([#33](https://github.com/Masaomi114/TAOAS/pull/33)) | `tokens.css` 完整 `--md-sys-*` 日落橙 `#8B5000` 亮/暗角色、Roboto Flex、`PenangIllustration`、`/design` 与对比度单测 | **已合并 (#33)** |
+| 2 | `feature/trip-routing` ([#34](https://github.com/Masaomi114/TAOAS/pull/34))、`feature/trip-shared-state` ([#35](https://github.com/Masaomi114/TAOAS/pull/35)) | 64px Top App Bar、左侧行程四模块 Navigation Rail、单行行程摘要头与共享草稿/预算状态 | **已合并 (#34, #35)** |
+| 3 | `feature/destination-catalog` ([#36](https://github.com/Masaomi114/TAOAS/pull/36))、`fix/destination-analysis-parity` ([#38](https://github.com/Masaomi114/TAOAS/pull/38))、[#47](https://github.com/Masaomi114/TAOAS/pull/47)–[#49](https://github.com/Masaomi114/TAOAS/pull/49) | M1 旅游助手桌面双栏、马来西亚 95 名称目录、`/trips/new` 核对页及已建旅行分析/多地对比/换地确认 `<dialog>` | **已合并 (#36, #38, #47–#49)** |
+| 4 | `fix/pr39-budget-guardrails` ([#40](https://github.com/Masaomi114/TAOAS/pull/40)) | M2 预算试算快照、分类预算与 `Expense Ledger` 桌面 MD3 视图 | **已合并 (#40)** |
+| 5 | `feature/itinerary-desktop-replan-v7` ([#44](https://github.com/Masaomi114/TAOAS/pull/44)) | M3 桌面双栏时间轴、互斥工作面板、顶部共享预算摘要条与冲突锁释放 `replan` 面板（含 `125%` DPI 断点优化） | **已合并 (#44)** |
+| 6 | `feature/journal-community-sharing` ([#42](https://github.com/Masaomi114/TAOAS/pull/42))、`feature/journal-overview-integration-v7` ([#45](https://github.com/Masaomi114/TAOAS/pull/45)) | M4 三日并列 `TripOverviewPanel`、三口径预算卡、5 版文案 History + 连续 Undo、`Travel Moments` 社区与 `TripShare` 相册融合 | **已合并 (#42, #45)** |
+| 7 | `feature/md3-desktop-unification-v7` ([#46](https://github.com/Masaomi114/TAOAS/pull/46)) | 14 个共享原语组件（`Button`、`Card`、`Field`、`Badge`、`AccountMenu` 等）彻底清除旧 Apple HIG 变量与毛玻璃，统一 M1 `1366×768` 首屏全景密度及 M4 `Moments`/`TripShare` 网格，`noHardcodedColors` + `tokens` 全绿 | **已合并 (#46)** |
 
 ## 4. 队友须知（请务必读）
 

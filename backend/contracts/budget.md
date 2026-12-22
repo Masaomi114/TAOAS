@@ -1,6 +1,6 @@
 # Budget API contract
 
-> Current implementation reference. The [v1 contract](v1/budget.md) describes the persisted, currency-aware API.
+> Current implementation reference. In `v1.0.0`, the frontend Budget module and cross-module M3/M4 readers use the persisted `/api/budget/v1/*` endpoints documented in [Persisted snapshot & ledger API (`/api/budget/v1`)](#persisted-snapshot--ledger-api-apibudgetv1) below (`0008`–`0009` migrations) and [v1/budget.md](v1/budget.md); the unprefixed `/api/budget/*` endpoints remain stateless legacy compatibility routes.
 
 `/api/budget` estimates trip costs and compares them with the trip budget.
 Every endpoint below uses `Depends(get_current_user)` from `app.core.auth` and
@@ -65,7 +65,9 @@ The service must always follow these rules:
   characters, and prepends `[Module 3] ` afterward so stored/returned
   descriptions may exceed 1000 characters.
 
-## Stub status
+## Legacy compatibility route (`/api/budget/*`) status
+
+> Applies only to the unprefixed `/api/budget/estimate` and `GET /api/budget/{trip_id}` routes above. Persisted snapshots, category plans, and the Expense Ledger live under `/api/budget/v1/*` below.
 
 - **Real now:** login and trip checks (401/404), input validation (422), and
   all of the arithmetic above, including user-entered prices.
@@ -87,7 +89,7 @@ Use the [module target contract](v1/budget.md) for new implementation and
 acceptance; the runtime behavior described above remains unchanged until the
 coordinated endpoint transition.
 
-## Local snapshot API
+## Persisted snapshot & ledger API (`/api/budget/v1`)
 
 The additive snapshot implementation is currently available under the explicit
 `/api/budget/v1` prefix so existing clients keep their original response shape:

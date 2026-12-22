@@ -69,13 +69,21 @@
 | `0.0.2-ea` | v0.0.2 EA | 2026-10-29 | [#2](https://github.com/Masaomi114/TAOAS/pull/2) | `feature/fake-auth` | `d7335d4` | Masaomi114 | `0001`（1 张） | 临时假认证（`FAKE_AUTH`）、`0001_user_account` 建表、`GET /api/users/me` 与 PostgreSQL CI 测试 |
 | `0.0.1-ea` | v0.0.1 EA | 2026-10-29 | [#1](https://github.com/Masaomi114/TAOAS/pull/1) | `dev`（含初始提交 `2398517`） | `b0d4f5a` | JI TIANJIAO | 无表 | FastAPI 后端初始骨架（`/health`、各模块 `/ping`）与 `AGENTS.md` Git 分支协作规范 |
 
-> **发行包说明**：GitHub Releases 页面目前已发布两个预编译 Windows 安装包：`v0.1.0-ea`（PR #12）与最新的 **`v0.2.0-beta`**（`TAOAS-v0.2.0-beta-windows-x64.zip`，对应上表逐 PR 版本号 `0.7.5-beta` / PR #30）；当前 `dev` 代码版本号按逐 PR 台账推进至 **`0.7.6-beta`**。
+> **发行包说明**：GitHub Releases 历史与当前预编译 Windows 安装包包括：`v0.1.0-ea`（PR #12）、`v0.2.0-beta`（PR #30）、`v0.8.4-beta`（PR #37）与最新正式稳定版 **`v1.0.0`**（`TAOAS-v1.0.0-windows-x64.zip`，对应 PR #50+）；当前 `main` 与 `dev` 代码版本号统一为 **`1.0.0`**。
 
 ---
 
-## 3. 七大次版本阶段（`0.1` – `0.7`）核心里程碑详解
+## 3. 八大版本阶段（`0.1` – `1.0.0`）核心里程碑详解
 
-### `0.7.x-ea` 阶段（PR #25 – 本次 PR）：真实身份认证、独立顾问入口、MD3 设计规范与全仓对齐
+### `0.8.x-beta` – `1.0.0` 阶段（PR #32 – #52）：M2 预算持久化、M4 社区与相册、跨模块联调与全站桌面 MD3 统一
+
+- **`0.8.0-beta` – `0.8.5-beta`（PR #32 – #38）**：落地日落橙 `#8B5000` MD3 系统令牌、桌面侧边行程导航轨、共享旅行草稿（手改优先）、马来西亚 16 州/直辖区 67 标准名/28 别名选择器、`TAOAS.exe` 启动前独立 DeepSeek API 配置弹窗（`launcher_setup.py`，发布 `v0.8.4-beta`）及已建旅行目标咨询面板。
+- **`0.9.0-beta`（PR #40）**：M2 预算模块正式持久化（`0008_budget_saved_estimates` 与 `0009_budget_currency`），上线不可变交通+住宿成本快照、分类预算规划、独立 `Expense Ledger` 实际支出账本及换币 `409` 乐观并发保护。
+- **`0.9.1-beta` – `0.9.2-beta`（PR #43 – #44）**：完成 Trips 同值 `PATCH` 微秒级 `updated_at` 防误过期、M1 已建旅行去假 stub 与无日期官方公告过滤、M3 跨目的地锁定冲突 `409` 拦截与显式确认 `POST /api/itinerary/{trip_id}/replan` 重排、M4 站点归属写前核验与关联状态投影（`current` / `historical` / `missing` / `unlinked`），以及共享持久化预算只读层（`savedBudget.ts`）与 M3 桌面双栏时间轴 UI。
+- **`0.9.3-beta` – `0.9.5-rc`（PR #42、#45、#46）**：M4 上线 5 版 AI 文案 `History` 与连续多次 `undoStack`、`Travel Moments` 公开社区（`/moments` 游客只读浏览、会员幂等点赞与评论）、按 MYT 日期分组的 `Share Entire Trip` 整趟相册（`0010`–`0012` 七张新表），无损融合三天并列 `TripOverviewPanel`、三口径独立预算卡与仅传 `order` 的安全排序，并完成全站 14 个共享原语组件及各模块桌面 MD3 统一（`1366×768`、`1920×1080` 及 `125%` DPI 零横向溢出）。
+- **`0.9.6-rc` – `1.0.0`（PR #47 – #52）**：M1 已保存行程页支持免二次填表一键检查目标、按需发起固定日期多目的地横向评分对比（`POST /api/destination/consult/compare`）及 MD3 模态框确认更换目的地；全栈通过 Oracle 11g Thick 双库（`TAOAS_TEST` + `TAOAS_DEV`）25 项 `P0` 终验后合入 `main` 并升级至 **`1.0.0`**。
+
+### `0.7.x-ea` 阶段（PR #25 – #31）：真实身份认证、独立顾问入口、MD3 设计规范与全仓对齐
 
 - **`0.7.0-ea`（PR #25）**：落地 `POST /api/users/login`、`/logout` 与 Material 3 风格 `/login` 页，采用加盐 PBKDF2-SHA256 密码哈希与签名 HttpOnly Cookie（`taoas_session`），补齐跨 `trips` / `destination` / `budget` / `itinerary` / `journal` 的多账号数据隔离测试，并同步更新 Windows 打包冒烟测试登录流程。
 - **`0.7.1-ea`（PR #26）**：新增两步式 `/register` 注册页与 `POST /api/users/register`（校验邮箱格式，注册后自动登录且不赋予管理员权限）；内置完整四名组员账号（Ji Tianjiao、Lin Huajian、Lin Genping 为管理员，Jin Leyan 为普通成员）与固定演示账号 `test@taoas.local`（ID=1，初始密码均为 `123456`）；**彻底移除 `FAKE_AUTH`**。
@@ -113,17 +121,17 @@
 
 ## 4. 模块与基础设施跨版本完成度矩阵
 
-| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `0.7.6-beta`（当前 `dev`） |
+| 模块 / 基础设施 | `0.1.0-ea` (#12) | `0.2`–`0.3` (#13–#19) | `0.4.0-ea` (#20) | `0.5.1-ea` (#22) | `0.6.0-ea` (#24) | `1.0.0`（当前 `main` & `dev`） |
 | --- | --- | --- | --- | --- | --- | --- |
-| **M1 目的地** | Stub 固定分数 | 新增 v1 目标契约 | DeepSeek 咨询/权重/翻译 + 实时天气与新闻接入 `/consult` | 同左 | `/analyze` 自然/人文因子接入 M3 真实景点目录评分 | 独立 `/destination` 页与顶栏导航（保存行程天气/新闻与持久化待实现） |
-| **M2 预算** | Stub 单价 + 真实合计 | 新增 v1 目标契约 | 同左 | 同左 | 同左 | 同左（待 `0008` 持久化与切换 v1 `BudgetEstimateSnapshot`） |
-| **M3 行程** | Stub 固定示例日程 | 新增 v1 目标契约 | 同左 | 同左 | **完整实现（v1 契约）**：`0007` 四张表、435 景点 / 95 目的地、版本与增删改、openrouteservice | 同左 + `v1/openapi.json` 完整导出手动增删活动端点 |
-| **M4 日志** | Stub 固定 ID 日志 | 新增 v1 目标契约 | 同左 | **完整持久化**：`0004`–`0006` 五张表、9 张 WebP 图、AI 文案、单帖快照分享、ZIP 下载 | 与 M3 `resolve_item_reference` 联动 | 同左 + 多账号严格隔离与运行契约完整归档 |
-| **Trips 共享行程** | 真实 CRUD（SQLite） | Oracle 11g + v1 快照 DTO | 实现 `get_trip_snapshot_for_user` | 同左 | 扩展至 95 个目的地时区解析 + `is_supported_destination` | 同左 |
-| **Users & 认证** | `FAKE_AUTH` 假登录 | Oracle 11g 支持 | 同左 | 同左 | 同左 | **真实认证**（#25–#26）：`/login`、`/register`、`/logout`，移除 `FAKE_AUTH`，`ADMIN_EMAILS` 鉴权 |
-| **Integrations & 数据源** | Open-Meteo 天气/地点；新闻/路线 Mock | Oracle 11g 支持 | 新增 DeepSeek、`gdelt`、`us-travel-advisories`、历史气候常态 | M4 复用 DeepSeek | 新增 `openrouteservice` 真实路线与 `test-ors.cmd` | 四类数据源均支持真实探测与文档对齐 |
-| **数据库与迁移** | 3 张表（`0001`–`0003`） | Oracle 11g 唯一开发库 + `start-dev.cmd` | 3 张表 | 8 张表（+`0004`–`0006`） | **12 张表**（+`0007`）+ `test-oracle.cmd` | 12 张表，迁移单链与设计文档完全同步 |
-| **前端与设计系统** | Apple HIG 风格 + 亮暗主题 | `target-schema.d.ts` + 本地化日期 (#19) | M1 顾问聊天交互 | M4 相册、文案与分享 UI | M3 景点选择、排程编辑与历史版本 UI | 登录/注册页 MD3 化，发布 **MD3 10-PR 全站迁移指南**（#28，代码自 PR 1 起实施） |
+| **M1 目的地** | Stub 固定分数 | 新增 v1 目标契约 | DeepSeek 咨询/权重/翻译 + 实时天气与新闻接入 `/consult` | 同左 | `/analyze` 自然/人文因子接入 M3 真实景点目录评分 | 桌面双入口首页 + 共享草稿 + 95 名称马来西亚目录、已建旅行免二次表单检查、固定日期多地对比与弹窗确认换地、无日期公告过滤（零假 stub） |
+| **M2 预算** | Stub 单价 + 真实合计 | 新增 v1 目标契约 | 同左 | 同左 | 同左 | **完整持久化**（`0008`–`0009` 三张表）：`/api/budget/v1/*` 交通住宿快照、分类预算、`Expense Ledger` 账本、换币 `409` 保护与 M3/M4 共享三口径摘要卡 |
+| **M3 行程** | Stub 固定示例日程 | 新增 v1 目标契约 | 同左 | 同左 | **完整实现（v1 契约）**：`0007` 四张表、435 景点 / 95 目的地、版本与增删改、openrouteservice | 同左 + 跨目的地锁定冲突拦截与 `POST /{trip_id}/replan` 显式释放恢复 + 桌面双栏互斥 MD3 工作台 |
+| **M4 日志** | Stub 固定 ID 日志 | 新增 v1 目标契约 | 同左 | **完整持久化**：`0004`–`0006` 五张表、9 张 WebP 图、AI 文案、单帖快照分享、ZIP 下载 | 与 M3 `resolve_item_reference` 联动 | **全功能闭环**（+`0010`–`0012` 共 12 张日志表）：三日并列总览、写前核验站点关联、5 版文案 History + 连续 `undoStack`、`Travel Moments` 社区、MYT 整趟相册与独立撤销 |
+| **Trips 共享行程** | 真实 CRUD（SQLite） | Oracle 11g + v1 快照 DTO | 实现 `get_trip_snapshot_for_user` | 同左 | 扩展至 95 个目的地时区解析 + `is_supported_destination` | 同左 + 同值 `PATCH` 微秒级 `updated_at` 不变保护（防误标下游过期） |
+| **Users & 认证** | `FAKE_AUTH` 假登录 | Oracle 11g 支持 | 同左 | 同左 | 同左 | **真实认证**（#25–#26）：`/login`、`/register`、`/logout`、`?next=` 回跳、移除 `FAKE_AUTH`、`ADMIN_EMAILS` 鉴权与 `optional_user` 公开社区支持 |
+| **Integrations & 数据源** | Open-Meteo 天气/地点；新闻/路线 Mock | Oracle 11g 支持 | 新增 DeepSeek、`gdelt`、`us-travel-advisories`、历史气候常态 | M4 复用 DeepSeek | 新增 `openrouteservice` 真实路线与 `test-ors.cmd` | 同左 + `DEEPSEEK_REASONING_EFFORT` 配置与 `TAOAS.exe` 启动前 DeepSeek 图形配置向导 |
+| **数据库与迁移** | 3 张表（`0001`–`0003`） | Oracle 11g 唯一开发库 + `start-dev.cmd` | 3 张表 | 8 张表（+`0004`–`0006`） | **12 张表**（+`0007`）+ `test-oracle.cmd` | **22 张业务表 + `alembic_version`（13 个 Oracle Sequence）**，单一 head `0012_journal_album`，通过 `TAOAS_TEST` 与 `TAOAS_DEV` 双库实机终验 |
+| **前端与设计系统** | Apple HIG 风格 + 亮暗主题 | `target-schema.d.ts` + 本地化日期 (#19) | M1 顾问聊天交互 | M4 相册、文案与分享 UI | M3 景点选择、排程编辑与历史版本 UI | **全站桌面 Material Design 3 统一完成**（日落橙 `#8B5000`、`--md-sys-*`、14 个共享原语组件去 HIG 化、`1366×768`/`1920×1080` 及 `125%` DPI 亮暗双主题） |
 
 ---
 
@@ -146,9 +154,8 @@
 
 ---
 
-## 6. 后续版本演进方向（`0.8.x-ea` → `1.0.0`）
+## 6. `v1.0.0` 正式里程碑交付状态与工程范围说明
 
-1. **前端 Material Design 3 实施（`frontend/docs/md3-design.md` PR 1–9）**：依次落地 `--md-sys-*` Token、MD3 基础组件库、自适应底栏/侧边导航轨及各模块界面迁移。
-2. **M2 预算模块持久化与 v1 切换**：新增 `0008_budget_*` 迁移，实现 Decimal `ROUND_HALF_UP`、`rooms` 房间数、缺失价格 `unavailable` 语义及历史记录分页。
-3. **M1 已保存行程分析持久化**：为已保存行程的 `/analyze`、`/summary`、`/weather`、`/alternatives` 接入实时天气/新闻 provider 与 `dest_*` 快照存储。
-4. **新版本 Windows 安装包发布**：在里程碑合入 `main` 后创建新版本标签发布 GitHub Release，由 `windows-app.yml` 自动打包上传新版 `TAOAS-v<version>-windows-x64.zip`。
+1. **全站桌面 Material Design 3 已完成交付**：`--md-sys-*` 系统令牌、14 个共享原语组件、桌面顶栏与左侧行程导航轨，以及 M1–M4 全部桌面页面已完成统一改造并通过无硬编码色值与对比度自动化测试（`tokens.test.ts`、`noHardcodedColors.test.ts`）。
+2. **四大业务模块单一 `tripId` 闭环**：M1（双入口选地、多轮咨询、固定日期多地对比与换地确认）、M2（`/api/budget/v1/*` 持久化估算快照、分类预算、`Expense Ledger` 与换币保护）、M3（435 景点排程、SDG 12 提醒、版本历史与跨城冲突 `/replan`）及 M4（三日并列总览、写前核验按站日志、5 版 AI 文案连续 Undo、`Travel Moments` 公开社区与 MYT 整趟相册）已在 Oracle 11g Thick 环境下完成跨模块终验。
+3. **Windows 免安装单机包自动构建发布**：发布 `v1.0.0` GitHub Release 时，由 `.github/workflows/windows-app.yml` 自动构建、启动冒烟校验 `/health.version == "1.0.0"` 并挂载 `TAOAS-v1.0.0-windows-x64.zip`。
