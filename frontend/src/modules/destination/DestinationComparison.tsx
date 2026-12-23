@@ -65,6 +65,11 @@ export function DestinationComparison({ analysis, language, onApply }: Props) {
   }
 
   return <section className={styles.suggestion} aria-label={t('Destination comparison', '目的地比较')}>
+    {state === 'idle' && (analysis.overall_score <= 60 || goals.some((goal) =>
+      goal.status === 'scored' && goal.score != null && goal.score <= 60
+    )) && <strong className="md-title-medium">
+      {t('Keep your goals and compare other destinations?', '保留旅行目标，看看其他目的地吗？')}
+    </strong>}
     <div className={styles.suggestionActions}>
       <Button variant="tonal" disabled={busy || state === 'kept'} onClick={() => setState('kept')}>
         {t('Keep current plan', '保留当前方案')}
