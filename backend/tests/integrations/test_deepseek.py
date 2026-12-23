@@ -49,6 +49,14 @@ def test_sends_chat_request_to_deepseek_and_returns_assistant_text() -> None:
     }
 
 
+def test_deepseek_timeout_applies_to_both_attempts() -> None:
+    """Report the provider timeout and keep the shared single retry."""
+    handler = RecordingHandler([httpx.ReadTimeout("slow"), httpx.ReadTimeout("slow")])
+    with pytest.raises(ExternalServiceError, match="within 60 seconds.*tried 2 times"):
+        make_provider(handler).complete([ChatMessage(role="user", content="Hello")])
+    assert [request.extensions["timeout"]["read"] for request in handler.requests] == [60.0, 60.0]
+
+
 def test_can_request_json_output() -> None:
     handler = RecordingHandler([
         httpx.Response(

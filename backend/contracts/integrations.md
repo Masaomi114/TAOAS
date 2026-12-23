@@ -1,5 +1,8 @@
 # Integrations interface (Python)
 
+HTTP timeouts default to 10 seconds. DeepSeek chat completions use 60 seconds
+per HTTP operation on each attempt, with the same single retry as other providers.
+
 > Current implementation reference. The [agreed target contract](v1/shared.md) defines the implementation target alongside this runtime reference. Target HTTP operations still require implementation where marked.
 
 `app/integrations/` is the **only** way TAOAS reaches outside services (AGENTS.md

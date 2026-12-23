@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { apiPost, type Schemas } from '../../api/client'
 import { Button, EstimatedBadge, SourceInfo, UnavailableValue } from '../../components'
 import styles from './DestinationChatPage.module.css'
+import { AnalysisStatus } from './AnalysisStatus'
 
 type Result = Schemas['DestinationComparison']
 type Props = {
@@ -78,7 +79,9 @@ export function DestinationComparison({ analysis, language, onApply }: Props) {
         {state === 'failed' ? t('Retry comparison', '重新比较') : t('Compare destinations', '推荐其他目的地')}
       </Button>}
     </div>
-    {busy && <span role="status">{t('Comparing the same dates and goals…', '正在按原日期和目标比较…')}</span>}
+    {busy && (language === 'en'
+      ? <AnalysisStatus initial="Comparing the same dates and goals…" />
+      : <span role="status">正在按原日期和目标比较…</span>)}
     {state === 'failed' && <span role="alert">{t('Comparison failed. Your original analysis is unchanged.', '比较失败，已保留原分析。')}</span>}
     {state === 'results' && result && <>
       <div className={styles.scoreHeading}>
