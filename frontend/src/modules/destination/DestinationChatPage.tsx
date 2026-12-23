@@ -111,7 +111,12 @@ export function DestinationChatPage() {
 
 export function DestinationChat({ embedded = false, savedTrip }: {
   embedded?: boolean
-  savedTrip?: { destination: string, start: string, end: string, apply: (destination: string) => Promise<void> }
+  savedTrip?: {
+    destination: string
+    start: string
+    end: string
+    choose: (destination: string, start?: string | null, end?: string | null) => void
+  }
 }) {
   const language = initialDisplayLanguage()
   const isChinese = language === 'zh'
@@ -231,11 +236,11 @@ export function DestinationChat({ embedded = false, savedTrip }: {
       )
       // Freeze this turn's trip so a later conversation cannot change its comparison.
       const tripInfo = mergeTripInfo(chat.tripInfo, result.trip_info)
-      if (embedded && !chat.tripInfo) {
+      if (embedded && savedTrip) {
         tripInfo.origin = chat.context.originCountry
-        tripInfo.destination = chat.context.destination
-        tripInfo.start_date = chat.context.start
-        tripInfo.end_date = calculatedEndDate(chat.context.start, chat.context.duration)
+        tripInfo.destination = savedTrip.destination
+        tripInfo.start_date = savedTrip.start
+        tripInfo.end_date = savedTrip.end
       }
       const assistant: Message = { id: user.id + 1, role: 'assistant', text: result.reply, goalStatus: result.goal_status, goals: result.goals, analysis: { ...result, trip_info: tripInfo } }
       setChats((items) => items.map((item) => item.id === forChat
@@ -441,6 +446,10 @@ export function DestinationChat({ embedded = false, savedTrip }: {
     void send(revisedWording)
   }
   function chooseAlternativePlan(plan: Schemas['DestinationAlternativePlan']) {
+    if (savedTrip) {
+      savedTrip.choose(plan.destination, plan.start_date, plan.end_date)
+      return
+    }
     const userText = localize(`I choose the proposed plan for ${plan.destination} (${plan.start_date ?? 'dates unchanged'} to ${plan.end_date ?? 'dates unchanged'}).`,`我选择前往${plan.destination}的方案（${plan.start_date ?? '日期不变'}至${plan.end_date ?? '日期不变'}）。`)
     const user: Message = { id: messageId, role: 'user', text: userText, displayText: userText, displayLanguage: language }
     const source = active.messages.filter((item) => item.analysis?.analysis_status === 'complete').at(-1)?.analysis
@@ -642,10 +651,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
             </div>}
           </div>)}
           <DestinationComparison key={`${activeId}-${item.id}`} analysis={item.analysis} language={language}
-            onApply={savedTrip && !sending && itemIndex === active.messages.length - 1 &&
-              item.analysis.trip_info?.destination === savedTrip.destination &&
-              item.analysis.trip_info.start_date === savedTrip.start &&
-              item.analysis.trip_info.end_date === savedTrip.end ? savedTrip.apply : undefined} />
+            onChoose={!sending && itemIndex === active.messages.length - 1 ? savedTrip?.choose : undefined} />
         </section> : <p className={styles.messageText}>{shown.text}</p>}
         {item.failed && <div className={styles.suggestionActions}><span>{localize('Not sent to the assistant.','未发送给助手。')}</span><Button variant="tonal" disabled={sending} onClick={() => retry(item)}>{localize('Retry','重试')}</Button></div>}</>}
         {(item.alternativesPrompt || item.alternatives) && <div className={styles.suggestion} aria-label={localize('Alternative plan actions','替代方案操作')}>
@@ -681,7 +687,8 @@ export function DestinationChat({ embedded = false, savedTrip }: {
             {plan.factor_analyses.map((factor) => <p key={factor.name}><strong>{singleLanguage(factorLabels[factor.name])}: </strong>{factor.status === 'available' ? factor.explanation : `${localize('Unavailable','暂无可靠数据')} — ${factor.explanation}`}<SourceInfo source={factor.source} retrievedAt={factor.retrieved_at} /><EstimatedBadge isEstimate={factor.is_estimate} source={factor.source ?? undefined} /></p>)}
             {!!plan.improvements.length && <p><strong>{localize('Improved','加分')}：</strong>{plan.improvements.join(isChinese ? '；' : '; ')}</p>}
             {!!plan.tradeoffs.length && <p><strong>{localize('Tradeoffs','代价')}：</strong>{plan.tradeoffs.join(isChinese ? '；' : '; ')}</p>}
-            <Button variant="filled" onClick={() => chooseAlternativePlan(item.alternatives!.plans[planIndex])}>{localize('Use this plan','采用此方案')}</Button>
+            <Button variant="filled" disabled={sending || (!!savedTrip && itemIndex !== active.messages.length - 1)}
+              onClick={() => chooseAlternativePlan(plan)}>{localize('Use this plan','采用此方案')}</Button>
           </li>)}</ol></section>)}</>}
         </div>}
       </li>})}</ol>{active.mode === 'form' && editingFormMessageId === null && <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section>}{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="md-title-medium">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}

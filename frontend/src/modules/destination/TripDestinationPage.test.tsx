@@ -97,7 +97,7 @@ describe('TripDestinationPage', () => {
     dialog.showModal = () => { dialog.open = true }
     dialog.close = () => { dialog.open = false }
     await userEvent.click(choose)
-    await userEvent.click(screen.getByText('Cancel'))
+    await userEvent.click(screen.getByText('Cancel change'))
     expect(dialog.open).toBe(false)
     await userEvent.click(screen.getByText('Choose Kuching'))
     expect(dialog).toHaveTextContent('Penang → Kuching')
@@ -110,6 +110,44 @@ describe('TripDestinationPage', () => {
     expect(writes).toEqual([{ destination: 'Kuching' }, { destination: 'Kuching' }])
     expect(screen.queryByText('Overall suitability')).toBeNull()
     expect(screen.getByText('Check trip goals')).toBeInTheDocument()
+  })
+
+  it('saves the exact grouped optimization plan, including confirmed dates', async () => {
+    const trip = makeTestTrip()
+    const writes: unknown[] = []
+    const plans = ['Langkawi', 'Kuching'].map((destination, i) => ({
+      destination, focus_goal: ['Beach', 'Food'][i], overall_score: 90 - i,
+      start_date: '2027-01-01', end_date: '2027-01-03', changes: [], goal_score_changes: [],
+      factor_analyses: [], improvements: [], tradeoffs: [],
+    }))
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/consult') return ok({
+        reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 20,
+        goal_analyses: [{ goal: 'Beach', status: 'scored', score: 20, explanation: 'Limited' }],
+        factor_analyses: [], trip_info: trip,
+      })()
+      if (path.endsWith('/alternatives')) return ok({ plans, unresolved_low_score_goals: [] })()
+      if (path === '/api/trips/7' && init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        return ok({ ...trip, ...patch })()
+      }
+      return ok({ translations: [] })()
+    }))
+    renderInTripHost(<TripDestinationPage />, { section: 'destination', trip })
+    await userEvent.click(screen.getByText('Check trip goals'))
+    await userEvent.click(await screen.findByText('Keep and optimize'))
+    await userEvent.click(await screen.findByText('Suggest date changes'))
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+    dialog.showModal = () => { dialog.open = true }
+    dialog.close = () => { dialog.open = false }
+    await userEvent.click((await screen.findAllByText('Use this plan'))[1])
+    expect(dialog).toHaveTextContent('Penang → Kuching')
+    expect(dialog).toHaveTextContent('2027')
+    expect(writes).toEqual([])
+    await userEvent.click(screen.getByText('Confirm change'))
+    expect(await screen.findByText('Trip updated.')).toBeInTheDocument()
+    expect(writes).toEqual([{ destination: 'Kuching', start_date: '2027-01-01', end_date: '2027-01-03' }])
   })
 
   it('checks saved goals with the assistant without creating a second trip', async () => {
