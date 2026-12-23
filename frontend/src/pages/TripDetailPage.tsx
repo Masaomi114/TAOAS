@@ -120,7 +120,8 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
   const detailsId = useId()
   const location = useLocation()
   const next = nextSection(location.pathname)
-  const outletContext: TripOutletContext = { trip, budget, updateTrip }
+  const [editRevision, setEditRevision] = useState(0)
+  const outletContext: TripOutletContext = { trip, budget, updateTrip, editRevision }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".
@@ -172,6 +173,7 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
         onSaved={(updated) => {
           updateTrip(updated)
           setLastEdit(updated)
+          setEditRevision((revision) => revision + 1)
           setEditing(false)
         }} />}
       {lastEdit === trip && !editing && <span role="status" className="md-body-medium">Trip updated.</span>}

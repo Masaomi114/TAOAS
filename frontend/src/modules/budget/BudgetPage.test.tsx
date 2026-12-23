@@ -23,6 +23,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()), apiGet: api.get, apiPost: api.post,
 }))
 vi.mock('../../pages/tripContext', () => ({
+  useTripEditRevision: () => 0,
   useUpdateCurrentTrip: () => contextState.updateTrip,
   useCurrentTrip: () => contextState.trip,
 }))

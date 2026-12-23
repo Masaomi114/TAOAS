@@ -36,6 +36,7 @@ export interface TripBudgetApi {
 
 /** What TripDetailPage passes to the section page shown below it. */
 export interface TripOutletContext {
+  editRevision?: number
   trip: TripRead
   budget: TripBudgetApi
   updateTrip: (trip: TripRead) => void
@@ -53,6 +54,11 @@ export function useUpdateCurrentTrip(): (trip: TripRead) => void {
  */
 export function useCurrentTrip(): TripRead {
   return useOutletContext<TripOutletContext>().trip
+}
+
+/** Successful edits made through the shared trip header. */
+export function useTripEditRevision(): number {
+  return useOutletContext<TripOutletContext>().editRevision ?? 0
 }
 
 /**
