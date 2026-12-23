@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.integrations.base import ExternalServiceError, post_json
 
 DEEPSEEK_SERVICE = "DeepSeek"
+DEEPSEEK_TIMEOUT_SECONDS = 60.0
 
 # How much the model reasons before answering ("none" turns reasoning off).
 ReasoningEffort = Literal["none", "low", "high", "max"]
@@ -97,6 +98,7 @@ class DeepSeekProvider(LanguageProvider):
             request_body,
             headers={"Authorization": f"Bearer {self.api_key}"},
             client=self.http_client,
+            timeout_seconds=DEEPSEEK_TIMEOUT_SECONDS,
         )
         try:
             content = result["choices"][0]["message"]["content"]

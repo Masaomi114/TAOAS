@@ -22,6 +22,14 @@ def test_returns_json_and_sends_user_agent() -> None:
     assert data == {"hello": "world"}
     assert handler.requests[0].headers["User-Agent"] == "TAOAS/0.1 (university project)"
     assert handler.requests[0].url.params["q"] == "Penang"
+    assert handler.requests[0].extensions["timeout"]["read"] == 10.0
+
+
+def test_post_defaults_to_ten_seconds() -> None:
+    """POST providers must explicitly opt in to a longer timeout."""
+    handler = RecordingHandler([httpx.Response(200, json={})])
+    base.post_json("Example", URL, {}, client=client_for(handler))
+    assert handler.requests[0].extensions["timeout"]["read"] == 10.0
 
 
 def test_server_error_is_retried_once_then_succeeds() -> None:
