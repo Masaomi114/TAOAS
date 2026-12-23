@@ -615,7 +615,6 @@ export function DestinationChat({ embedded = false, savedTrip }: {
             <Button variant="tonal" disabled={sending} onClick={() => editGoalsBeforeConfirmation(item.id, itemIndex)}>{localize('Modify goals','修改目标')}</Button>
           </div>}
         </div> : item.goalStatus === 'confirmed' && item.analysis?.analysis_status === 'needs_goal_disposition' ? <section className={styles.analysis} aria-label={localize('Unanalyzable goal decision','无法分析的目标决策')}>
-          <p className={styles.messageText}>{shown.text}</p>
           {shown.analysis?.goal_analyses?.filter((goal) => goal.status === 'unanalyzable').map((goal) => <div className={styles.suggestion} key={`${item.id}-${goal.goal}`}>
             <strong>{singleLanguage('Cannot analyze / 暂时无法分析')}：{goal.goal}</strong><p>{goal.explanation}</p>
             <div className={styles.suggestionActions}><Button variant="tonal" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, true)}>{singleLanguage('Discard goal / 舍弃目标')}</Button><Button variant="filled" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, false)}>{singleLanguage('Keep without scoring / 保留但不评分')}</Button></div>

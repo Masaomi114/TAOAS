@@ -133,7 +133,7 @@ def compare_destinations(
     language = "Simplified Chinese" if data.language == "zh" else "English"
     response = service.get_language_provider().complete(
         [
-            ChatMessage(role="system", content=f"{PROMPT}\nWrite reasons in {language}."),
+            ChatMessage(role="system", content=f"{PROMPT}\n{service.GOAL_FIT_RULE}\nWrite reasons in {language}."),
             ChatMessage(role="user", content=json.dumps(context, ensure_ascii=False, default=str)),
         ],
         response_format="json_object", temperature=0.1, max_tokens=12000,

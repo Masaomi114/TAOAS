@@ -117,6 +117,102 @@ def test_goal_specific_weights_and_final_score_are_calculated_by_the_backend(
     assert "Analyze selected weather and current-affairs factors ONCE for the whole trip" in provider.messages[0].content
 
 
+@pytest.mark.parametrize("destination", [
+    "Kuala Lumpur", "KL", "Ipoh", "Cameron Highlands", "Kundasang", "Genting Highlands",
+])
+def test_local_mismatch_completes_the_analysis(client: TestClient, monkeypatch, destination) -> None:
+    """Explicit low component scores count alongside an independent food goal."""
+    goals = ["Enjoy a sunny beach", "Eat seafood", "Go island hopping"]
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "Done", "goal_status": "confirmed", "goals": goals,
+        "analysis_status": "complete",
+        "goal_analyses": [
+            {"goal": goals[0], "status": "scored", "natural_score": 8, "cultural_score": 28,
+             "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "This is an inland city."},
+            {"goal": goals[1], "status": "scored", "natural_score": 90, "cultural_score": 80,
+             "factor_weights": {"natural": 0.5, "cultural": 0.5}, "explanation": "Local restaurants."},
+            {"goal": goals[2], "status": "scored", "natural_score": 10, "cultural_score": 10,
+             "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "Not a recognized base for island hopping."},
+        ],
+        "factor_analyses": [{"name": "safety_news", "score": None, "status": "unavailable",
+                             "explanation": "No verified advisories."}],
+        "trip_info": {"origin": "China", "destination": destination,
+                      "start_date": "2026-12-24", "end_date": "2026-12-26"},
+    }))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "Confirmed"}],
+        "selected_factors": ["safety_news"], "language": "en",
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis_status"] == "complete"
+    assert body["overall_score"] == 35
+    assert [goal["score"] for goal in body["goal_analyses"]] == [10, 85, 10]
+    assert body["factor_analyses"][0]["score"] is None
+    assert "discard" not in response.text.lower()
+    assert "unscored" not in response.text.lower()
+
+
+def test_weather_pass_cannot_replace_goal_scores(client: TestClient, monkeypatch) -> None:
+    """The second completion may paraphrase a goal or incorrectly reopen it."""
+    first = {
+        "reply": "Done", "goal_status": "confirmed", "goals": ["跳岛"], "analysis_status": "complete",
+        "goal_analyses": [{"goal": "跳岛", "status": "scored", "natural_score": 10, "cultural_score": 10,
+                          "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "需要到外地出海。"}],
+        "factor_analyses": [{"name": "weather", "status": "unavailable", "explanation": "待核实"}],
+        "trip_info": {"destination": "Kuala Lumpur"},
+    }
+    second = {
+        **first, "goals": ["跳岛游"], "analysis_status": "needs_goal_disposition",
+        "goal_analyses": [{"goal": "跳岛游", "status": "unanalyzable", "explanation": "无法确认。"}],
+        "factor_analyses": [{"name": "weather", "status": "available", "score": 60, "explanation": "阵雨"}],
+    }
+    responses = iter([json.dumps(first), json.dumps(second)])
+    provider = FakeLanguageProvider("")
+    monkeypatch.setattr(provider, "complete", lambda *_args, **_kwargs: next(responses))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+    monkeypatch.setattr(service, "_collect_consult_factor_evidence", lambda *_: (
+        {"weather": {"status": "available"}},
+        {"weather": {"source": "Open-Meteo", "retrieved_at": service.utc_now()}},
+    ))
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "确认"}], "selected_factors": ["weather"],
+    })
+    assert response.status_code == 200
+    assert response.json()["goals"] == ["跳岛"]
+    assert response.json()["overall_score"] == 35
+
+
+@pytest.mark.parametrize("reason", [
+    "暂时无法判断音乐节是否不在行程日期内。",
+    "I cannot tell whether the festival falls outside the trip dates.",
+    "The concert schedule is not available locally.",
+    "Event data is not available locally.",
+])
+def test_missing_evidence_is_not_a_low_score(client: TestClient, monkeypatch, reason: str) -> None:
+    """Free text cannot supply a missing score, weights or a completion decision."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "Review the unresolved goals.", "goal_status": "confirmed",
+        "goals": ["Concert"], "analysis_status": "needs_goal_disposition",
+        "goal_analyses": [{"goal": "Concert", "status": "unanalyzable", "explanation": reason}],
+        "trip_info": {"destination": "Ipoh"},
+    }))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "Confirmed"}], "selected_factors": [],
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis_status"] == "needs_goal_disposition"
+    assert body["overall_score"] is None
+    goal = body["goal_analyses"][0]
+    assert goal["status"] == "unanalyzable"
+    assert goal["explanation"] == reason
+    for field in ("score", "natural_score", "cultural_score", "factor_weights"):
+        assert goal[field] is None
+
+
 def test_unanalyzable_goal_pauses_the_overall_score_until_user_decides(
     client: TestClient, monkeypatch
 ) -> None:
@@ -145,6 +241,7 @@ def test_unanalyzable_goal_pauses_the_overall_score_until_user_decides(
     assert body["analysis_status"] == "needs_goal_disposition"
     assert body["overall_score"] is None
     assert body["goal_analyses"][1]["status"] == "unanalyzable"
+    assert body["reply"] == "有一个目标暂时无法分析，请选择舍弃或保留为未评分。"
 
 
 def test_consult_requires_a_new_user_turn(client: TestClient) -> None:
