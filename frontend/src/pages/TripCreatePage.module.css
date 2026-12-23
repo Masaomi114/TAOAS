@@ -1,3 +1,38 @@
+.editor {
+  margin: auto;
+  width: min(96vw, var(--content-narrow-width));
+  max-height: 92dvh;
+  padding: var(--space-5) var(--space-5) 0;
+  scroll-padding-bottom: calc(var(--md-sys-touch-target) + var(--space-5));
+  border: none;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-level3);
+}
+
+.editor::backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+}
+
+.editForm {
+  margin-top: var(--space-4);
+}
+
+.editForm .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--md-sys-color-surface);
+  padding-block: var(--space-2);
+}
+
+.editForm .formError {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .page {
   max-width: 1120px;
 }

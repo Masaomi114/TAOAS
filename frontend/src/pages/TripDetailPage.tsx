@@ -13,7 +13,8 @@ import {
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { apiGet, type TripRead } from '../api/client'
 import { useApi } from '../api/useApi'
-import { ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { Button, ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { TripForm } from './TripCreatePage'
 import { useCurrentUser } from '../components/RequireAuth/currentUser'
 import { countTripDays, formatDateRange, formatMoney, pluralize } from '../lib/format'
 import { useTripBudgetState, type TripOutletContext } from './tripContext'
@@ -114,10 +115,13 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
   // sections and is dropped when the user leaves the trip.
   const budget = useTripBudgetState(ownerId, trip)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [lastEdit, setLastEdit] = useState<TripRead>()
   const detailsId = useId()
   const location = useLocation()
   const next = nextSection(location.pathname)
-  const outletContext: TripOutletContext = { trip, budget, updateTrip }
+  const [editRevision, setEditRevision] = useState(0)
+  const outletContext: TripOutletContext = { trip, budget, updateTrip, editRevision }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".
@@ -162,7 +166,17 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           />
           Trip details
         </button>
+        <Button variant="tonal" onClick={() => setEditing(true)}>Edit trip</Button>
       </header>
+
+      {editing && <TripForm mode="edit" trip={trip} onCancel={() => setEditing(false)}
+        onSaved={(updated) => {
+          updateTrip(updated)
+          setLastEdit(updated)
+          setEditRevision((revision) => revision + 1)
+          setEditing(false)
+        }} />}
+      {lastEdit === trip && !editing && <span role="status" className="md-body-medium">Trip updated.</span>}
 
       {detailsOpen && (
         <dl id={detailsId} className={styles.details}>
@@ -201,7 +215,9 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           </ul>
         </nav>
         <div className={styles.content}>
-          <Outlet context={outletContext} />
+          {/* Reload analyses cached by trip id after an edit. Keep journal and budget drafts mounted. */}
+          <Outlet context={outletContext} key={/\/(destination|itinerary)\/?$/.test(location.pathname)
+            ? lastEdit?.updated_at : undefined} />
           {/* A hint, not a gate: any section can be opened from the rail at any time. */}
           {next && (
             <p className={styles.continue}>
