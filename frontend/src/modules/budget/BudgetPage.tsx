@@ -6,7 +6,7 @@ import { useApi } from '../../api/useApi'
 import { Button, EstimatedBadge, LoadingState, Money, SourceInfo, UnavailableValue } from '../../components'
 import { BudgetNumberField as NumberField } from './BudgetFields'
 import { formatDateTime, pluralize } from '../../lib/format'
-import { useCurrentTrip, useTripEditRevision, useUpdateCurrentTrip } from '../../pages/tripContext'
+import { useCurrentTrip, useUpdateCurrentTrip } from '../../pages/tripContext'
 import styles from './BudgetPage.module.css'
 import { BudgetLedgerPanel } from './BudgetLedgerPanel'
 import { BudgetRecommendations } from './BudgetRecommendations'
@@ -127,11 +127,9 @@ function CostSnapshotForm({
 export function BudgetPage() {
   const trip = useCurrentTrip()
   const updateTrip = useUpdateCurrentTrip()
-  const editRevision = useTripEditRevision()
   const query = useApi('budget-v1-' + trip.id, () => apiGet<Estimate>(`/api/budget/v1/${trip.id}`))
   const tripScope = `${trip.id}:${trip.currency}`
   const [saved, setSaved] = useState<Estimate>()
-  const [generation, setGeneration] = useState(0)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [reloadingScope, setReloadingScope] = useState<string>()
   const [reloadErrorState, setReloadErrorState] = useState<{ scope: string; message: string }>()
@@ -208,18 +206,15 @@ export function BudgetPage() {
     <div role="tablist" aria-label="Budget pages" className={styles.tabs}>
       {(['recommendations', 'ledger'] as const).map((key) => <button key={key} id={key + '-tab'} type="button" role="tab"
         aria-controls={key + '-panel'} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
-        onKeyDown={onTabKey} onClick={() => changeTab(key)}>{key === 'ledger' ? 'Expense Ledger' : 'Recommendations'}</button>)}
+        onKeyDown={onTabKey} onClick={() => changeTab(key)}>{key === 'ledger' ? 'Expense Ledger' : 'Cost snapshot'}</button>)}
     </div>
     <div id="recommendations-panel" role="tabpanel" aria-labelledby="recommendations-tab" hidden={tab !== 'recommendations'} className={styles.panel}>
-      <TripSetupPanel key={trip.id} trip={trip} onSaved={(updated) => { updateTrip(updated); setGeneration((value) => value + 1) }} />
+      <TripSetupPanel key={trip.id} trip={trip} onSaved={updateTrip} />
       <CostSnapshotForm
         key={`${trip.id}:${trip.currency}:${reloadVersion}`}
         trip={trip}
         estimate={estimate}
-        onSaved={(created) => {
-          setSaved(created)
-          setGeneration((value) => value + 1)
-        }}
+        onSaved={setSaved}
         onReloadTrip={reloadTripAfterConflict}
         reloadingTrip={reloadingTrip}
         reloadError={reloadError}
@@ -252,13 +247,14 @@ export function BudgetPage() {
           <SourceInfo source={estimate.accommodation.source} retrievedAt={estimate.accommodation.retrieved_at} /></div></div>
         <p>Difference: <UnavailableValue value={estimate.difference} status={estimate.difference_status} format={(amount) => <Money amount={amount} currency={estimate.currency} showPlusSign />} /></p>
       </section>}
-      <BudgetRecommendations generationKey={generation + editRevision} tripInfo={trip} />
+      <details className={styles.extension}>
+        <summary>External fare and stay recommendations</summary>
+        <p className="md-body-medium">No commercial quote provider is connected. Enter manually researched prices in Cost snapshot above.</p>
+        <BudgetRecommendations tripInfo={trip} />
+      </details>
     </div>
     <div id="ledger-panel" role="tabpanel" aria-labelledby="ledger-tab" hidden={tab !== 'ledger'} className={styles.panel}>
-      <BudgetLedgerPanel
-        key={`${trip.id}:${trip.currency}`}
-        onBudgetPlanSaved={() => setGeneration((value) => value + 1)}
-      />
+      <BudgetLedgerPanel key={`${trip.id}:${trip.currency}`} />
     </div>
   </section>
 }

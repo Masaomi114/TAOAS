@@ -45,7 +45,7 @@ describe('TripSetupPanel', () => {
     const onSaved = vi.fn()
     render(<MemoryRouter><TripSetupPanel trip={trip} onSaved={onSaved} /></MemoryRouter>)
 
-    expect(screen.getByRole('link', { name: 'Create My Trip' })).toHaveAttribute('href', '/trips/new')
+    expect(screen.queryByRole('link', { name: 'Create My Trip' })).not.toBeInTheDocument()
     expect(screen.getByText('2026-12-05')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Departure date'), { target: { value: '2026-12-20' } })
     expect(screen.getByText('2026-12-24')).toBeInTheDocument()
