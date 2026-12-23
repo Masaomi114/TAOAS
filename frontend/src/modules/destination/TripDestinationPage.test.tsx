@@ -150,6 +150,41 @@ describe('TripDestinationPage', () => {
     expect(writes).toEqual([{ destination: 'Kuching', start_date: '2027-01-01', end_date: '2027-01-03' }])
   })
 
+  it.each([
+    { destination: 'Kuching', start_date: '2027-01-01', end_date: '2027-01-03' },
+    { destination: 'Kuching' },
+    { start_date: '2026-12-19' },
+    { end_date: '2026-12-25' },
+  ])('rejects a conflicting second turn before comparison and allows retry: %o', async (conflict) => {
+    const trip = makeTestTrip({ origin: 'China', request_text: 'Street food' })
+    let turn = 0
+    const unexpected: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/factors') return ok({ factors: [] })()
+      if (path === '/api/destination/translate') return ok({ translations: [] })()
+      if (path !== '/api/destination/consult') {
+        unexpected.push(`${init?.method} ${path}`)
+        throw new Error(path)
+      }
+      turn++
+      if (turn === 1) return ok({ reply: 'Confirm', goal_status: 'ready_for_confirmation',
+        goals: ['Street food'], trip_info: trip })()
+      return ok({ reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 85,
+        goal_analyses: [{ goal: 'Street food', status: 'scored', score: 85,
+          explanation: turn === 2 ? 'Wrong market' : 'Penang markets' }],
+        factor_analyses: [], trip_info: turn === 2 ? conflict : { ...trip, destination: 'Penang, Malaysia' } })()
+    }))
+    renderInTripHost(<TripDestinationPage />, { section: 'destination', trip })
+    await userEvent.click(screen.getByText('Check trip goals'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm goals' }))
+    expect(await screen.findByText(/does not match your saved destination/)).toBeInTheDocument()
+    expect(screen.queryByText('Overall suitability')).toBeNull()
+    expect(screen.queryByText('Compare destinations')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm goals' }))
+    expect(await screen.findByText('Compare destinations')).toBeInTheDocument()
+    expect(unexpected).toEqual([])
+  })
+
   it('checks saved goals with the assistant without creating a second trip', async () => {
     const requests: RequestInit[] = []
     vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {

@@ -237,6 +237,15 @@ export function DestinationChat({ embedded = false, savedTrip }: {
       // Freeze this turn's trip so a later conversation cannot change its comparison.
       const tripInfo = mergeTripInfo(chat.tripInfo, result.trip_info)
       if (embedded && savedTrip) {
+        // Fill gaps from the saved trip only after ruling out conflicting evidence.
+        if ((tripInfo.destination && resolveDestination(tripInfo.destination) !== savedTrip.destination)
+          || (tripInfo.start_date && tripInfo.start_date !== savedTrip.start)
+          || (tripInfo.end_date && tripInfo.end_date !== savedTrip.end)) {
+          throw new Error(localize(
+            'The analysis does not match your saved destination or dates. Please retry.',
+            '分析结果与已保存的目的地或日期不一致，请重试。',
+          ))
+        }
         tripInfo.origin = chat.context.originCountry
         tripInfo.destination = savedTrip.destination
         tripInfo.start_date = savedTrip.start
@@ -371,14 +380,14 @@ export function DestinationChat({ embedded = false, savedTrip }: {
   }
   async function requestAlternatives(prompt: Message, allowDestinationChanges: boolean) {
     const analysis = prompt.analysis
-    if (!analysis || !active.tripInfo) return
+    if (!analysis?.trip_info) return
     setError(''); setSending(true)
     try {
       const result = await apiPost<
         Schemas['DestinationAlternativePlanResponse'],
         Schemas['DestinationAlternativePlanRequest']
       >('/api/destination/consult/alternatives', {
-        trip_info: active.tripInfo,
+        trip_info: analysis.trip_info,
         goal_analyses: analysis.goal_analyses ?? [],
         factor_analyses: analysis.factor_analyses ?? [],
         allow_destination_changes: allowDestinationChanges,
