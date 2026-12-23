@@ -16,7 +16,6 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 import json
-import re
 
 from pydantic import ValidationError
 from sqlmodel import Session
@@ -770,7 +769,7 @@ def consult_destination(
         if data.language == "en"
         else "所有面向用户的字段都只用简体中文书写，不要附带英文翻译。"
         if data.language == "zh"
-        else ""
+        else "Use the language of the latest user message for all user-facing fields."
     )
     if data.mode == "conversation":
         system_prompt = (
@@ -905,7 +904,7 @@ def consult_destination(
 
         validate_destination(model_output.trip_info.destination or "")
         goal_evaluations = _apply_destination_goal_rules(
-            [_score_reported_mismatch(goal) for goal in model_output.goal_analyses],
+            model_output.goal_analyses,
             model_output.trip_info.destination,
             model_output.trip_info.start_date,
             model_output.trip_info.end_date,
@@ -928,24 +927,17 @@ def consult_destination(
         factors = _attach_factor_provenance(
             model_output.factor_analyses, external_evidence, factor_provenance
         )
-        pending = any(goal.status == "unanalyzable" for goal in goal_analyses)
         overall_score = (
             calculate_consultation_average(goal_analyses, factors)
-            if not pending
+            if model_output.analysis_status == "complete"
             else None
         )
-        reply = model_output.reply
-        if unresolved_goals:
-            if pending:
-                reply = "请确认未评分的目标。" if data.language == "zh" else "Review the unresolved goals."
-            else:
-                reply = "已完成目的地分析。" if data.language == "zh" else "Destination analysis complete."
         return DestinationConsultResponse(
-            reply=reply,
+            reply=model_output.reply,
             trip_info=model_output.trip_info,
             goal_status=model_output.goal_status,
             goals=model_output.goals,
-            analysis_status="needs_goal_disposition" if pending else "complete",
+            analysis_status=model_output.analysis_status,
             goal_analyses=goal_analyses,
             factor_analyses=factors,
             overall_score=overall_score,
@@ -987,44 +979,6 @@ def translate_destination_display(
         return DestinationTranslationResponse(translations=translations)
     except (json.JSONDecodeError, ValueError, ValidationError):
         raise ExternalServiceError("DeepSeek", "returned invalid translated display text")
-
-
-def _score_reported_mismatch(goal: DestinationGoalEvaluation) -> DestinationGoalEvaluation:
-    """Recover an explicit local conflict mislabeled as unknown by the provider."""
-    if goal.status != "unanalyzable":
-        return goal
-    # Keep only a factual constraint, never the old discard/keep question.
-    sentences = re.split(r"(?<=[。！？])|(?<=[.!?])\s+", goal.explanation)
-    for sentence in sentences:
-        reason = sentence.strip()
-        if not reason or "?" in reason or "？" in reason:
-            continue
-        text = reason.casefold()
-        if any(word in text for word in (
-            "data", "evidence", "information", "cannot verify", "unclear", "uncertain",
-            "数据", "资料", "信息", "无法核实", "不明确", "无法确认",
-        )):
-            continue
-        mismatch = any(phrase in text for phrase in (
-            "not a recognized base", "not a recognised base", "not a suitable base",
-            "requires travel to another", "requires leaving the destination",
-            "not available locally", "outside the trip dates", "no local access to",
-            "不是公认的", "并非公认的", "不适合开展", "需要前往其他", "当地无法开展", "不在行程日期内",
-        ))
-        coastal = any(word in goal.goal.casefold() for word in (
-            "beach", "island hopping", "island-hopping", "海滩", "沙滩", "跳岛",
-        ))
-        inland = "inland city" in text or "内陆城市" in text
-        if mismatch or (coastal and inland):
-            # Both dimensions use the same low band, so the weights affect only
-            # subsequent comparisons, never the recovered baseline.
-            natural = 0.9 if coastal else 0.5
-            return DestinationGoalEvaluation(
-                goal=goal.goal, status="scored", natural_score=10, cultural_score=10,
-                factor_weights=DestinationFactorWeights(natural=natural, cultural=round(1 - natural, 1)),
-                explanation=reason,
-            )
-    return goal
 
 
 def _apply_destination_goal_rules(

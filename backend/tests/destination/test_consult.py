@@ -121,18 +121,18 @@ def test_goal_specific_weights_and_final_score_are_calculated_by_the_backend(
     "Kuala Lumpur", "KL", "Ipoh", "Cameron Highlands", "Kundasang", "Genting Highlands",
 ])
 def test_local_mismatch_completes_the_analysis(client: TestClient, monkeypatch, destination) -> None:
-    """Replay the old discard question alongside a feasible, independent food goal."""
+    """Explicit low component scores count alongside an independent food goal."""
     goals = ["Enjoy a sunny beach", "Eat seafood", "Go island hopping"]
     provider = FakeLanguageProvider(json.dumps({
-        "reply": "**Discard or keep unscored?**", "goal_status": "confirmed", "goals": goals,
-        "analysis_status": "needs_goal_disposition",
+        "reply": "Done", "goal_status": "confirmed", "goals": goals,
+        "analysis_status": "complete",
         "goal_analyses": [
-            {"goal": goals[0], "status": "unanalyzable",
-             "explanation": "This is an inland city. Would you like to discard it?"},
+            {"goal": goals[0], "status": "scored", "natural_score": 8, "cultural_score": 28,
+             "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "This is an inland city."},
             {"goal": goals[1], "status": "scored", "natural_score": 90, "cultural_score": 80,
              "factor_weights": {"natural": 0.5, "cultural": 0.5}, "explanation": "Local restaurants."},
-            {"goal": goals[2], "status": "unanalyzable",
-             "explanation": "Not a recognized base for island hopping. Keep it unscored?"},
+            {"goal": goals[2], "status": "scored", "natural_score": 10, "cultural_score": 10,
+             "factor_weights": {"natural": 0.9, "cultural": 0.1}, "explanation": "Not a recognized base for island hopping."},
         ],
         "factor_analyses": [{"name": "safety_news", "score": None, "status": "unavailable",
                              "explanation": "No verified advisories."}],
@@ -184,11 +184,33 @@ def test_weather_pass_cannot_replace_goal_scores(client: TestClient, monkeypatch
     assert response.json()["overall_score"] == 35
 
 
-def test_missing_evidence_is_not_a_low_score() -> None:
-    goal = service.DestinationGoalEvaluation(
-        goal="Attend a concert", status="unanalyzable", explanation="Event data is not available locally.",
-    )
-    assert service._score_reported_mismatch(goal) == goal
+@pytest.mark.parametrize("reason", [
+    "暂时无法判断音乐节是否不在行程日期内。",
+    "I cannot tell whether the festival falls outside the trip dates.",
+    "The concert schedule is not available locally.",
+    "Event data is not available locally.",
+])
+def test_missing_evidence_is_not_a_low_score(client: TestClient, monkeypatch, reason: str) -> None:
+    """Free text cannot supply a missing score, weights or a completion decision."""
+    provider = FakeLanguageProvider(json.dumps({
+        "reply": "Review the unresolved goals.", "goal_status": "confirmed",
+        "goals": ["Concert"], "analysis_status": "needs_goal_disposition",
+        "goal_analyses": [{"goal": "Concert", "status": "unanalyzable", "explanation": reason}],
+        "trip_info": {"destination": "Ipoh"},
+    }))
+    monkeypatch.setattr(service, "get_language_provider", lambda: provider)
+    response = client.post("/api/destination/consult", json={
+        "messages": [{"role": "user", "content": "Confirmed"}], "selected_factors": [],
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analysis_status"] == "needs_goal_disposition"
+    assert body["overall_score"] is None
+    goal = body["goal_analyses"][0]
+    assert goal["status"] == "unanalyzable"
+    assert goal["explanation"] == reason
+    for field in ("score", "natural_score", "cultural_score", "factor_weights"):
+        assert goal[field] is None
 
 
 def test_unanalyzable_goal_pauses_the_overall_score_until_user_decides(
@@ -219,6 +241,7 @@ def test_unanalyzable_goal_pauses_the_overall_score_until_user_decides(
     assert body["analysis_status"] == "needs_goal_disposition"
     assert body["overall_score"] is None
     assert body["goal_analyses"][1]["status"] == "unanalyzable"
+    assert body["reply"] == "有一个目标暂时无法分析，请选择舍弃或保留为未评分。"
 
 
 def test_consult_requires_a_new_user_turn(client: TestClient) -> None:
