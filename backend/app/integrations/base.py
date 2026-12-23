@@ -2,7 +2,7 @@
 
 Rules this file enforces, so providers do not have to remember them:
 
-- Every request has a 10 second timeout and the User-Agent
+- Requests default to a 10-second timeout and use the User-Agent
   "TAOAS/0.1 (university project)".
 - A network error or a 5xx answer is retried once, after waiting 0.5 seconds.
 - Every problem becomes an ExternalServiceError with a readable message.
@@ -92,16 +92,18 @@ def post_json(
     body: dict[str, Any],
     headers: dict[str, str] | None = None,
     client: httpx.Client | None = None,
+    *,
+    timeout_seconds: float = TIMEOUT_SECONDS,
 ) -> Any:
-    """Send a JSON POST using the shared timeout and error rules.
+    """Send a JSON POST with the same timeout on each attempt.
 
     Sensitive headers such as Authorization are never logged or included in
     errors. A client argument lets tests use MockTransport without the network.
     """
     if client is not None:
-        return _post_json_with_retry(service, url, body, headers or {}, client)
+        return _post_json_with_retry(service, url, body, headers or {}, client, timeout_seconds)
     with make_client() as own_client:
-        return _post_json_with_retry(service, url, body, headers or {}, own_client)
+        return _post_json_with_retry(service, url, body, headers or {}, own_client, timeout_seconds)
 
 
 def _get_json_with_retry(
@@ -154,6 +156,7 @@ def _post_json_with_retry(
     body: dict[str, Any],
     headers: dict[str, str],
     client: httpx.Client,
+    timeout_seconds: float,
 ) -> Any:
     """Send a POST, retrying once after a network error or a 5xx answer."""
     error_message = "could not be reached"
@@ -170,10 +173,10 @@ def _post_json_with_retry(
                 url,
                 json=body,
                 headers=request_headers,
-                timeout=TIMEOUT_SECONDS,
+                timeout=timeout_seconds,
             )
         except httpx.TimeoutException:
-            error_message = f"did not answer within {TIMEOUT_SECONDS:.0f} seconds"
+            error_message = f"did not answer within {timeout_seconds:.0f} seconds"
             logger.warning("%s timed out (attempt %d): %s", service, attempt, safe_url(url))
             continue
         except httpx.TransportError:

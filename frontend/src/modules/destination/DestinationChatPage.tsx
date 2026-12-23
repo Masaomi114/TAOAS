@@ -10,6 +10,7 @@ import { newTripState } from '../../pages/tripCreateOrigin'
 import { useTripDraft } from '../../pages/tripDraftContext'
 import { ChatWelcome } from './ChatWelcome'
 import { DestinationComparison } from './DestinationComparison'
+import { AnalysisStatus } from './AnalysisStatus'
 import {
   OPTIONAL_FACTOR_NAMES,
   newChatValue,
@@ -135,7 +136,8 @@ export function DestinationChat({ embedded = false, savedTrip }: {
   const [renameId, setRenameId] = useState<number | null>(null)
   const [renameText, setRenameText] = useState('')
   const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
+  const [pendingChat, setPendingChat] = useState<number | null>(null)
+  const sending = pendingChat !== null
   const navigate = useNavigate()
   const active = chats.find((chat) => chat.id === activeId) ?? chats[0]
 
@@ -224,7 +226,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
     const chat = chats.find((item) => item.id === forChat) ?? active
     const draftId = chat.draftId
     const sentAtRevision = draftId ? draft.getDraft(draftId)?.revision ?? 0 : 0
-    setSending(true)
+    setPendingChat(forChat)
     try {
       const result = await apiPost<Schemas['DestinationConsultResponse'], Schemas['DestinationConsultRequest']>(
         '/api/destination/consult',
@@ -271,7 +273,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
           ? item.messages.filter((message) => message.id !== user.id)
           : item.messages.map((message) => message.id === user.id ? { ...message, failed: true } : message) }
         : item))
-    } finally { setSending(false) }
+    } finally { setPendingChat(null) }
   }
 
   /** Send a failed message again without adding it twice. */
@@ -381,7 +383,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
   async function requestAlternatives(prompt: Message, allowDestinationChanges: boolean) {
     const analysis = prompt.analysis
     if (!analysis?.trip_info) return
-    setError(''); setSending(true)
+    setError(''); setPendingChat(activeId)
     try {
       const result = await apiPost<
         Schemas['DestinationAlternativePlanResponse'],
@@ -417,7 +419,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
       } : chat))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : localize('Could not generate alternatives.','无法生成替代方案。'))
-    } finally { setSending(false) }
+    } finally { setPendingChat(null) }
   }
   function declineAlternatives(prompt: Message) {
     setChats((items) => items.map((chat) => chat.id === activeId ? {
@@ -496,7 +498,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
     const excludedGoals = [goalToRemove]
     if (!excludedGoals.length) return
 
-    setError(''); setSending(true)
+    setError(''); setPendingChat(activeId)
     try {
       const result = await apiPost<
         Schemas['DestinationScoreRecalculationResponse'],
@@ -533,7 +535,7 @@ export function DestinationChat({ embedded = false, savedTrip }: {
         : chat))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : localize('Could not recalculate the score.','无法重新计算评分。'))
-    } finally { setSending(false) }
+    } finally { setPendingChat(null) }
   }
 
   const formPanel = <div className={styles.form}>
@@ -633,7 +635,6 @@ export function DestinationChat({ embedded = false, savedTrip }: {
             <Button variant="tonal" disabled={sending} onClick={() => editGoalsBeforeConfirmation(item.id, itemIndex)}>{localize('Modify goals','修改目标')}</Button>
           </div>}
         </div> : item.goalStatus === 'confirmed' && item.analysis?.analysis_status === 'needs_goal_disposition' ? <section className={styles.analysis} aria-label={localize('Unanalyzable goal decision','无法分析的目标决策')}>
-          <p className={styles.messageText}>{shown.text}</p>
           {shown.analysis?.goal_analyses?.filter((goal) => goal.status === 'unanalyzable').map((goal) => <div className={styles.suggestion} key={`${item.id}-${goal.goal}`}>
             <strong>{singleLanguage('Cannot analyze / 暂时无法分析')}：{goal.goal}</strong><p>{goal.explanation}</p>
             <div className={styles.suggestionActions}><Button variant="tonal" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, true)}>{singleLanguage('Discard goal / 舍弃目标')}</Button><Button variant="filled" disabled={sending} onClick={() => chooseGoalDisposition(goal.goal, false)}>{singleLanguage('Keep without scoring / 保留但不评分')}</Button></div>
@@ -702,7 +703,9 @@ export function DestinationChat({ embedded = false, savedTrip }: {
         </div>}
       </li>})}</ol>{active.mode === 'form' && editingFormMessageId === null && <section aria-label={localize('Check trip goals','检查行程目标')}>{formPanel}</section>}{editingFormMessageId !== null && <section aria-label={localize('Edit submitted trip information','修改已提交的行程信息')}><h2 className="md-title-medium">{localize('Edit trip information','修改行程信息')}</h2>{formPanel}</section>}</>}
       </div>
-      {embedded && sending && <p role="status">{localize('Checking trip goals…','正在检查旅行目标…')}</p>}
+      {pendingChat === activeId && (isChinese
+        ? embedded && <p role="status">正在检查旅行目标…</p>
+        : <AnalysisStatus initial={embedded ? 'Checking trip goals…' : ''} />)}
       <footer className={styles.footer}>
         {!embedded && <div className={styles.toolbar}>
           <Button variant="text" aria-expanded={active.mode === 'form'} onClick={() => updateActive((chat) => ({ ...chat, mode: chat.mode === 'form' ? (chat.messages.some((entry) => entry.formContext) ? 'planning' : 'conversation') : 'form' }))}>{active.mode === 'form' ? localize('Hide goal check','收起目标检查') : localize('Check trip goals','检查行程目标')}</Button>

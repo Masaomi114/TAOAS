@@ -19,6 +19,15 @@ const result = {
 const compare = () => fireEvent.click(screen.getByRole('button', { name: 'Compare destinations' }))
 beforeEach(() => vi.resetAllMocks())
 
+it('offers a comparison for a poor fit without starting a search', () => {
+  const low = { ...analysis, overall_score: 49, goal_analyses: [{ ...analysis.goal_analyses![0], score: 10 }] }
+  render(<DestinationComparison analysis={low} language="en" />)
+  expect(screen.getByText('Keep your goals and compare other destinations?')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep current plan' }))
+  expect(screen.queryByText('Keep your goals and compare other destinations?')).toBeNull()
+  expect(apiPost).not.toHaveBeenCalled()
+})
+
 it('does not request or rank anything when the original plan is kept', () => {
   render(<DestinationComparison analysis={analysis} language="en" />)
   fireEvent.click(screen.getByRole('button', { name: 'Keep current plan' }))
