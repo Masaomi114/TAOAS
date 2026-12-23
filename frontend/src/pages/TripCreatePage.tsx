@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, CircleAlert, MapPin } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
-import { ApiError, FORM_ERROR_KEY, apiPost, type FieldErrors, type TripCreate, type TripRead } from '../api/client'
+import { ApiError, FORM_ERROR_KEY, apiPatch, apiPost, type FieldErrors, type TripCreate, type TripRead, type TripUpdate } from '../api/client'
 import {
   Button,
   DateField,
@@ -13,7 +13,7 @@ import {
 } from '../components'
 import { countTripDays, formatDateRange, pluralize } from '../lib/format'
 import { resolveDestination } from '../lib/malaysiaDestinations'
-import { DEFAULT_DRAFT_VALUES, type DraftField, type DraftValues } from '../lib/tripDraft'
+import { DEFAULT_DRAFT_VALUES, DRAFT_FIELDS, type DraftField, type DraftValues } from '../lib/tripDraft'
 import { tripInfoToDraftValues } from '../lib/tripInfoDraft'
 import {
   newTripState,
@@ -121,15 +121,6 @@ export function TripCreatePage() {
   const from = tripCreateFrom(location.state)
   // Back and Cancel return to the assistant or to My trips, whichever opened this form.
   const returnTo = tripCreateReturn(location.state)
-  const values = draft.fields
-  const selected = draft.selectedDestination
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [formError, setFormError] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [changingDestination, setChangingDestination] = useState(false)
-  const [preferencesOpen, setPreferencesOpen] = useState(() => values.interests !== '' || values.request_text !== '')
-  // A ref, not state: two clicks in the same frame both see it at once.
-  const savingRef = useRef(false)
   const setUpRef = useRef(false)
 
   // Once per visit: pick the draft to review and take in an older hand-over.
@@ -169,14 +160,61 @@ export function TripCreatePage() {
     }
   }, [draft, from, location.pathname, location.state, navigate])
 
+  return <div className={styles.page}>
+    <LargeTitleHeader title="Check your trip" subtitle="Nothing is saved until you create the trip." back={returnTo} />
+    <TripForm mode="create" draft={draft} browse={from === 'trips'} onCancel={() => navigate(returnTo.to)}
+      onSaved={(trip) => navigate(`/trips/${trip.id}/destination`, { replace: true, state: tripCreatedState() })} />
+  </div>
+}
+
+function savedValues(trip: TripRead): DraftValues {
+  return {
+    origin: trip.origin, destination: trip.destination,
+    start_date: trip.start_date, end_date: trip.end_date,
+    travellers: String(trip.travellers), budget: String(trip.budget), currency: trip.currency,
+    interests: trip.interests.join(', '), request_text: trip.request_text ?? '',
+  }
+}
+
+type TripFormProps = {
+  onSaved: (trip: TripRead) => void
+  onCancel: () => void
+} & (
+  | { mode: 'create', draft: ReturnType<typeof useTripDraft>, browse: boolean }
+  | { mode: 'edit', trip: TripRead }
+)
+
+/** Saved trips use isolated values. Editing never consumes the assistant's draft. */
+export function TripForm(props: TripFormProps) {
+  const editing = props.mode === 'edit'
+  const [initial] = useState(() => editing ? savedValues(props.trip) : DEFAULT_DRAFT_VALUES)
+  const [edited, setEdited] = useState(initial)
+  const values = editing ? edited : props.draft.fields
+  const selected = editing ? edited.destination || null : props.draft.selectedDestination
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [changingDestination, setChangingDestination] = useState(false)
+  const [preferencesOpen, setPreferencesOpen] = useState(() => values.interests !== '' || values.request_text !== '')
+  const savingRef = useRef(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current
+    node?.showModal()
+    return () => node?.close()
+  }, [])
+
   /** Update one field and clear its error. */
   function setField(field: DraftField, value: string) {
-    draft.setManual(field, value)
+    if (editing) setFormError(null)
+    if (editing) setEdited((current) => ({ ...current, [field]: value }))
+    else props.draft.setManual(field, value)
     setFieldErrors((current) => ({ ...current, [field]: [] }))
   }
 
   function chooseDestination(name: string | null) {
-    draft.selectDestination(name)
+    if (editing) setField('destination', name ?? '')
+    else props.draft.selectDestination(name)
     setFieldErrors((current) => ({ ...current, destination: [] }))
     setChangingDestination(false)
   }
@@ -198,15 +236,19 @@ export function TripCreatePage() {
 
     savingRef.current = true
     setIsSaving(true)
-    const draftId = draft.activeId
+    const body = toTripCreate({ ...values, destination: selected ?? '' })
     try {
-      const trip = await apiPost<TripRead, TripCreate>(
-        '/api/trips',
-        toTripCreate({ ...values, destination: selected ?? '' }),
-      )
-      if (draftId) draft.consume(draftId)
-      // replace: Back from the new trip never lands on a filled-in form again.
-      navigate(`/trips/${trip.id}/destination`, { replace: true, state: tripCreatedState() })
+      if (editing) {
+        const changed = DRAFT_FIELDS.filter((field) => values[field] !== initial[field])
+        if (!changed.length) return props.onCancel()
+        const patch: TripUpdate = Object.fromEntries(changed.map((field) => [field, body[field]]))
+        props.onSaved(await apiPatch<TripRead, TripUpdate>(`/api/trips/${props.trip.id}`, patch))
+      } else {
+        const draftId = props.draft.activeId
+        const trip = await apiPost<TripRead, TripCreate>('/api/trips', body)
+        if (draftId) props.draft.consume(draftId)
+        props.onSaved(trip)
+      }
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'validation') {
         const placed = placeFormErrors(error.fieldErrors)
@@ -214,11 +256,12 @@ export function TripCreatePage() {
         setFormError(placed[FORM_ERROR_KEY]?.join(' ') ?? 'Please fix the highlighted fields.')
       } else if (error instanceof ApiError && error.kind === 'network') {
         // The trip may or may not exist now: say so, and never resend by ourselves.
-        setFormError(
-          'We could not reach TAOAS, so we do not know whether the trip was created. Check My trips before trying again.',
+        setFormError(editing
+          ? 'Could not confirm the update. Check your connection and try again.'
+          : 'We could not reach TAOAS, so we do not know whether the trip was created. Check My trips before trying again.',
         )
       } else {
-        setFormError(error instanceof Error ? error.message : 'Could not create the trip.')
+        setFormError(error instanceof Error ? error.message : 'Could not save the trip.')
       }
       savingRef.current = false
       setIsSaving(false)
@@ -232,11 +275,8 @@ export function TripCreatePage() {
       ? countTripDays(values.start_date, values.end_date)
       : null
 
-  return (
-    <div className={styles.page}>
-      <LargeTitleHeader title="Check your trip" subtitle="Nothing is saved until you create the trip." back={returnTo} />
-
-      <form className={styles.layout} onSubmit={handleSubmit} noValidate>
+  const form = (
+      <form className={editing ? styles.editForm : styles.layout} onSubmit={handleSubmit} noValidate>
         <div className={styles.form}>
           {formError && (
             <div className={styles.formError} role="alert">
@@ -245,7 +285,7 @@ export function TripCreatePage() {
             </div>
           )}
 
-          <DraftSuggestions />
+          {!editing && <DraftSuggestions />}
 
           <section className={styles.section} aria-labelledby="trip-where">
             <h2 id="trip-where" className="md-title-medium">
@@ -297,7 +337,7 @@ export function TripCreatePage() {
                   onSelect={chooseDestination}
                   onClear={() => chooseDestination(null)}
                   onCancel={() => setChangingDestination(false)}
-                  view={from === 'trips' && selected === null && values.destination === '' ? 'browse' : 'compact'}
+                  view={!editing && props.browse && selected === null && values.destination === '' ? 'browse' : 'compact'}
                   label="Search a destination in Malaysia"
                 />
               )}
@@ -400,18 +440,19 @@ export function TripCreatePage() {
             )}
           </section>
 
+          {editing && <p className="md-body-small">Changes may require a new budget estimate and itinerary.</p>}
           <div className={styles.actions}>
-            <Button variant="text" onClick={() => navigate(returnTo.to)}>
+            <Button variant="text" disabled={isSaving} onClick={props.onCancel}>
               Cancel
             </Button>
-            <Button type="submit" variant="filled" loading={isSaving}>
-              Create trip
+            <Button type="submit" variant="filled" loading={isSaving} disabled={editing && changingDestination}>
+              {editing ? 'Save changes' : 'Create trip'}
             </Button>
           </div>
         </div>
 
         {/* Read-only preview, derived from the same draft values. */}
-        <aside className={styles.preview} aria-label="Trip preview">
+        {!editing && <aside className={styles.preview} aria-label="Trip preview">
           <h2 className="md-title-medium">Trip preview</h2>
           <dl>
             <div>
@@ -440,8 +481,13 @@ export function TripCreatePage() {
           <p className={styles.previewNote}>
             Transport and hotel prices come later, on the trip&apos;s Budget section.
           </p>
-        </aside>
+        </aside>}
       </form>
-    </div>
   )
+  if (!editing) return form
+  return <dialog ref={dialog} className={styles.editor} aria-labelledby="edit-trip-title"
+    onCancel={(event) => { event.preventDefault(); if (!savingRef.current) props.onCancel() }}>
+    <h2 id="edit-trip-title" className="md-headline-small">Edit trip</h2>
+    {form}
+  </dialog>
 }

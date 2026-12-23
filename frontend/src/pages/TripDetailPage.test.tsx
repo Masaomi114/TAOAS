@@ -160,6 +160,56 @@ afterEach(() => {
 })
 
 describe('TripDetailPage', () => {
+  it('edits only the end date on the current trip, with validation, cancel and retry', async () => {
+    const trip = { ...PENANG, user_id: TEST_USER.id }
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        if (writes.length === 1) return new Response('{}', { status: 500 })
+        return new Response(JSON.stringify({ ...trip, ...patch }))
+      }
+      return new Response(JSON.stringify(trip))
+    }))
+    const proto = HTMLDialogElement.prototype
+    const originalShow = proto.showModal
+    const originalClose = proto.close
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/budget')
+      const edit = await screen.findByRole('button', { name: 'Edit trip' })
+      await userEvent.click(edit)
+      expect(screen.getByLabelText('Interests')).toHaveValue('food, heritage walks')
+      await userEvent.clear(screen.getByLabelText('From'))
+      await userEvent.click(screen.getByText('Cancel'))
+      await userEvent.click(edit)
+      expect(screen.getByLabelText('From')).toHaveValue('Kuala Lumpur')
+      const end = screen.getByLabelText('End date')
+      const save = screen.getByText('Save changes')
+      await userEvent.clear(end)
+      await userEvent.type(end, '17/12/2026')
+      await userEvent.click(save)
+      expect(end).toHaveAccessibleDescription(/on or after the start date/)
+      expect(writes).toEqual([])
+      await userEvent.clear(end)
+      await userEvent.type(end, '25/12/2026')
+      await userEvent.click(save)
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      expect(end).toHaveValue('25/12/2026')
+      await userEvent.click(save)
+      expect(writes).toEqual([{ end_date: '2026-12-25' }, { end_date: '2026-12-25' }])
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByRole('list', { name: 'Trip summary' })).toHaveTextContent('25 Dec')
+      expect(screen.getByText('Budget of trip 7')).toBeInTheDocument()
+    } finally {
+      proto.showModal = originalShow
+      proto.close = originalClose
+    }
+  })
+
   it('shows a one-line summary and hides interests until Trip details is opened', async () => {
     stubTrips()
     renderAt('/trips/7/budget')
