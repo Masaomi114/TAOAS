@@ -211,7 +211,7 @@ export function BudgetPage() {
         onKeyDown={onTabKey} onClick={() => changeTab(key)}>{key === 'ledger' ? 'Expense Ledger' : 'Recommendations'}</button>)}
     </div>
     <div id="recommendations-panel" role="tabpanel" aria-labelledby="recommendations-tab" hidden={tab !== 'recommendations'} className={styles.panel}>
-      <TripSetupPanel key={editRevision} trip={trip} onSaved={(updated) => { updateTrip(updated); setGeneration((value) => value + 1) }} />
+      <TripSetupPanel key={trip.id} trip={trip} onSaved={(updated) => { updateTrip(updated); setGeneration((value) => value + 1) }} />
       <CostSnapshotForm
         key={`${trip.id}:${trip.currency}:${reloadVersion}`}
         trip={trip}

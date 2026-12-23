@@ -9,6 +9,7 @@ import { calculateReturnDate, inclusiveTripDays } from './tripDates'
 
 /** Edit trip basics through the shared trips HTTP API, never through trip tables. */
 export function TripSetupPanel({ trip, onSaved }: { trip: TripRead; onSaved: (trip: TripRead) => void }) {
+  const [previousTrip, setPreviousTrip] = useState(trip)
   const [origin, setOrigin] = useState(trip.origin)
   const [destination, setDestination] = useState<string | null>(() => resolveDestination(trip.destination))
   const [choosingDestination, setChoosingDestination] = useState(false)
@@ -17,6 +18,20 @@ export function TripSetupPanel({ trip, onSaved }: { trip: TripRead; onSaved: (tr
   const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  // Only replace drafts whose saved values changed. Duration depends on both dates.
+  if (previousTrip !== trip) {
+    setPreviousTrip(trip)
+    if (previousTrip.origin !== trip.origin) setOrigin(trip.origin)
+    if (previousTrip.destination !== trip.destination) {
+      setDestination(resolveDestination(trip.destination))
+      setChoosingDestination(false)
+    }
+    if (previousTrip.start_date !== trip.start_date || previousTrip.end_date !== trip.end_date) {
+      setStartDate(trip.start_date)
+      setDuration(String(inclusiveTripDays(trip.start_date, trip.end_date)))
+    }
+  }
 
   const returnDate = calculateReturnDate(startDate, Number(duration))
 

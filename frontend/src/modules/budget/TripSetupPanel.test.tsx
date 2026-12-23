@@ -25,6 +25,21 @@ describe('TripSetupPanel', () => {
     }))
   })
 
+  it('keeps draft dates across unrelated saves and accepts a newly saved origin', () => {
+    const panel = (saved: TripRead) => <MemoryRouter><TripSetupPanel trip={saved} onSaved={vi.fn()} /></MemoryRouter>
+    const { rerender } = render(panel(trip))
+    fireEvent.change(screen.getByLabelText('Origin'), { target: { value: 'Johor Bahru' } })
+    fireEvent.change(screen.getByLabelText('Departure date'), { target: { value: '2026-12-20' } })
+    fireEvent.change(screen.getByLabelText('Trip duration (days)'), { target: { value: '7' } })
+    rerender(panel({ ...trip, budget: 1800 }))
+    expect(screen.getByLabelText('Origin')).toHaveValue('Johor Bahru')
+    expect(screen.getByText('2026-12-26')).toBeInTheDocument()
+    rerender(panel({ ...trip, budget: 1800, origin: 'Ipoh', destination: 'Langkawi' }))
+    expect(screen.getByLabelText('Origin')).toHaveValue('Ipoh')
+    expect(screen.getByText('Langkawi')).toBeInTheDocument()
+    expect(screen.getByText('2026-12-26')).toBeInTheDocument()
+  })
+
   it('calculates the return date from departure date and inclusive trip duration', async () => {
     const user = userEvent.setup()
     const onSaved = vi.fn()

@@ -161,7 +161,10 @@ afterEach(() => {
 })
 
 describe('TripDetailPage', () => {
-  it('refreshes Budget dates and recommendations without losing an unsaved fare', async () => {
+  it.each([
+    { field: 'Budget limit', value: '1800', patch: { budget: 1800 }, days: 3, end: '2026-12-20' },
+    { field: 'End date', value: '25/12/2026', patch: { end_date: '2026-12-25' }, days: 8, end: '2026-12-25' },
+  ])('refreshes Budget after editing $field without losing unrelated drafts', async ({ field, value, patch, days, end }) => {
     const trip = { ...PENANG, user_id: TEST_USER.id }
     const writes: Partial<TripRead>[] = []
     const searches: string[] = []
@@ -183,17 +186,22 @@ describe('TripDetailPage', () => {
       renderAt('/trips/7/budget', { realBudget: true })
       const fare = await screen.findByLabelText('Return fare for everyone')
       await userEvent.type(fare, '240')
+      const origin = screen.getByLabelText('Origin')
+      await userEvent.clear(origin)
+      await userEvent.type(origin, 'Johor Bahru')
       await userEvent.click(screen.getByRole('button', { name: 'Edit trip' }))
-      const end = screen.getByLabelText('End date')
-      await userEvent.clear(end)
-      await userEvent.type(end, '25/12/2026')
+      const input = within(screen.getByRole('dialog')).getByLabelText(field)
+      await userEvent.clear(input)
+      await userEvent.type(input, value)
       await userEvent.click(screen.getByText('Save changes'))
-      expect(screen.getByLabelText('Trip duration (days)')).toHaveValue(8)
+      expect(writes).toEqual([patch])
+      expect(screen.getByLabelText('Origin')).toHaveValue('Johor Bahru')
+      expect(screen.getByLabelText('Trip duration (days)')).toHaveValue(days)
       expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(240)
       expect(searches).toEqual(expect.arrayContaining(['/api/budget/v1/recommendations/transport',
         '/api/budget/v1/recommendations/accommodation']))
       await userEvent.click(screen.getByText('Save trip details'))
-      expect(writes).toEqual([{ end_date: '2026-12-25' }, expect.objectContaining({ end_date: '2026-12-25' })])
+      expect(writes).toEqual([patch, expect.objectContaining({ origin: 'Johor Bahru', end_date: end })])
     } finally {
       proto.showModal = showModal
       proto.close = close
