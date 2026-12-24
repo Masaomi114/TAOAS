@@ -16,7 +16,7 @@ type Method = 'flight' | 'train'
 interface Selection { id: string; category: 'travel' | 'accommodation'; label: string; amount: string; currency: string }
 
 /** Independent searches with stale-response protection and explicit expense confirmation. */
-export function BudgetRecommendations({ generationKey = 0, tripInfo }: { generationKey?: number; tripInfo?: TripRead }) {
+export function BudgetRecommendations({ tripInfo, tripEditRevision = 0 }: { tripInfo?: TripRead; tripEditRevision?: number }) {
   const contextTrip = useCurrentTrip()
   const trip = tripInfo ?? contextTrip
   const [transport, setTransport] = useState<Transport>()
@@ -59,12 +59,18 @@ export function BudgetRecommendations({ generationKey = 0, tripInfo }: { generat
     } finally { if (request === stayRequest.current) setStayBusy(false) }
   }
 
-  const refresh = useEffectEvent(() => { setSelection(undefined); void searchTransport(); void searchStay() })
+  // The shared trip editor can change dates or budget independently of snapshots.
+  // Refresh its recommendation data while keeping the section collapsed.
+  const refreshTripRecommendations = useEffectEvent(() => {
+    setSelection(undefined)
+    void searchTransport()
+    void searchStay()
+  })
   useEffect(() => {
     let current = true
-    if (generationKey > 0) void Promise.resolve().then(() => { if (current) refresh() })
+    if (tripEditRevision > 0) void Promise.resolve().then(() => { if (current) refreshTripRecommendations() })
     return () => { current = false }
-  }, [generationKey])
+  }, [tripEditRevision])
   useEffect(() => () => { transportRequest.current++; stayRequest.current++ }, [])
 
   function toggleMethod(method: Method) {
