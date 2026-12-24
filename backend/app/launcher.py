@@ -11,7 +11,8 @@ What it does, in order:
    the database (taoas.db), the settings file (.env) and the logs/ folder.
 2. On the first run, creates that .env with the default data
    sources and a newly generated SETTINGS_ENCRYPTION_KEY (one key per computer).
-3. Loads the .env into the environment, then runs the Alembic migrations.
+3. Loads the .env into the environment, runs the Alembic migrations, and
+   installs the 20 preset Travel Moments stories when not already present.
 4. Starts the web server on 127.0.0.1 (this computer only), port 8000 or the
    next free one, and opens the default browser.
 
@@ -224,6 +225,16 @@ def run_migrations(bundle_dir: Path) -> None:
     config = Config(str(bundle_dir / "alembic.ini"))
     config.set_main_option("script_location", str(bundle_dir / "alembic"))
     command.upgrade(config, "head")
+
+
+def ensure_preset_moments() -> int:
+    """Install the 20 preset Travel Moments stories when not already present."""
+    from scripts import seed_moments
+
+    added = seed_moments.run()
+    if added:
+        print(f"Added {added} preset Travel Moments stories.")
+    return added
 
 
 def seed_demo_data() -> None:
@@ -484,6 +495,7 @@ def start(args: argparse.Namespace, data_dir: Path) -> None:
 
     print("Preparing the database...")
     run_migrations(bundle_dir)
+    ensure_preset_moments()
     if args.seed_demo:
         seed_demo_data()
 

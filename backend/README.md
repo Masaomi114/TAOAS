@@ -798,11 +798,13 @@ in `ADMIN_EMAILS` (by default `jitianjiao`, `linhuajian` and `lingenping`
 `@student.usm.my`, and `test@taoas.local`);
 everyone else sees that they have no access.
 
-## Optional Travel Moments demo
+## Preset Travel Moments collection
 
-In a **demo database only**, use the same backend environment and DATABASE_URL as
-the app. For Oracle, migrate the demo schema to the current head first. In the
-backend directory run:
+Both `TAOAS.exe` (`app.launcher`) and `start-dev.cmd` (`scripts.dev`), as well
+as `scripts.seed_demo`, automatically install the 20 preset Malaysia Travel
+Moments stories when they are not already present. To install them manually in
+a database configured via `DATABASE_URL` (for Oracle, migrate to head first),
+run in `backend/`:
 
 ```bash
 python -m scripts.seed_moments
@@ -811,7 +813,7 @@ python -m scripts.seed_moments
 Open `/moments` and select **All**. Guests can browse 20 sample stories in
 Malaysia (10 English, 10 Chinese). Sign in to like or comment. This offline
 command adds eight fictional authors with random passwords, their sample trips,
-photos and simulated interactions. It is never run at startup. If sample posts
+photos and simulated interactions. If sample posts
 are already present, the import does nothing. Existing posts receive no demo
 likes or comments. A failed import rolls back the sample data.
 

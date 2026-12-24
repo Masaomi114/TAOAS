@@ -103,9 +103,12 @@ def test_main_prints_a_summary_and_keeps_other_users_trips(
     output = capsys.readouterr().out
     assert "Created 3 trip(s)" in output
     assert "George Town -> Langkawi" in output
+    assert "Added 20 preset Travel Moments post(s)." in output
     with Session(test_engine) as session:
         other = session.exec(select(User).where(User.email == "other@example.com")).one()
         assert get_trip_for_user(session, other_users_trip_id, user_id=other.id) is not None
 
     assert seed_demo.main([]) == 0
-    assert "Created 0 trip(s), refreshed 3" in capsys.readouterr().out
+    second_output = capsys.readouterr().out
+    assert "Created 0 trip(s), refreshed 3" in second_output
+    assert "Preset Travel Moments posts: 20 already present." in second_output

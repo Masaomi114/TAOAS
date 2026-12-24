@@ -1,8 +1,9 @@
-"""Install the optional Malaysia Travel Moments collection in a demo database."""
+"""Install the preset Malaysia Travel Moments collection idempotently."""
 
 import base64
 import json
 import secrets
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,9 +15,20 @@ from app.journal.schemas import EntryCreate, JournalCreate
 from app.journal.service import add_entry, create_journal
 from app.trips.schemas import TripCreate
 from app.trips.service import create_trip
-from app.users.service import ensure_test_user, get_user, register_user
+from app.users.service import ensure_builtin_accounts, register_user
 
-DATA = Path(__file__).with_name("moments_data")
+
+def get_moments_data_dir() -> Path:
+    """Return the bundled or source folder containing stories.json and photos."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        bundled = Path(bundle) / "scripts" / "moments_data"
+        if bundled.is_dir():
+            return bundled
+    return Path(__file__).with_name("moments_data")
+
+
+DATA = get_moments_data_dir()
 
 
 def create_author(session: Session, name: str) -> tuple[int, int]:
@@ -38,16 +50,16 @@ def install(session: Session) -> int:
     )).first() is not None:
         return 0
 
-    stories = json.loads((DATA / "stories.json").read_text(encoding="utf-8"))
-    if get_user(session, 1) is None:
-        ensure_test_user(session)
+    data_dir = get_moments_data_dir()
+    stories = json.loads((data_dir / "stories.json").read_text(encoding="utf-8"))
+    ensure_builtin_accounts(session)
     authors = dict.fromkeys(story["author"] for story in stories)
     books = {name: create_author(session, name) for name in authors}
     now = datetime.now(timezone.utc)
     for index, story in enumerate(stories):
         name = story["author"]
         user_id, book_id = books[name]
-        image = base64.b64encode((DATA / story["image"]).read_bytes()).decode("ascii")
+        image = base64.b64encode((data_dir / story["image"]).read_bytes()).decode("ascii")
         entry = add_entry(session, user_id, book_id, EntryCreate(
             place_name=story["place"], text=story["title"] + "\n" + story["body"],
             photos=["data:image/jpeg;base64," + image], in_moments=True, public_moment=True,

@@ -97,6 +97,20 @@ def test_migration_failure_does_not_start_servers(monkeypatch: pytest.MonkeyPatc
     assert dev.run_services({}, "node", Path("vite.js")) == 1
 
 
+def test_preset_moments_seeding_failure_does_not_start_servers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop cleanly if preset moments seeding fails after migrations succeed."""
+    steps = []
+
+    def run_step(arguments, **kwargs):
+        steps.append(arguments[1:])
+        return SimpleNamespace(returncode=0 if "alembic" in arguments else 2)
+
+    monkeypatch.setattr(dev.subprocess, "run", run_step)
+    monkeypatch.setattr(dev.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("Seeding failed"))
+    assert dev.run_services({}, "node", Path("vite.js")) == 2
+    assert steps == [["-m", "alembic", "upgrade", "head"], ["-m", "scripts.seed_moments"]]
+
+
 def test_ctrl_c_stops_both_owned_children(monkeypatch: pytest.MonkeyPatch) -> None:
     """Backend reload and Vite children are tracked and stopped on interruption."""
     calls = []

@@ -37,16 +37,17 @@ data_files = [
     (str(FRONTEND_DIST_DIR), "frontend_dist"),
     (str(BACKEND_DIR / "alembic.ini"), "."),
     (str(BACKEND_DIR / "alembic"), "alembic"),
+    (str(BACKEND_DIR / "scripts" / "moments_data"), "scripts/moments_data"),
     (str(Path(SPECPATH) / "taoas.ico"), "."),
 ]
 
 # Modules that are imported by name at run time, which PyInstaller cannot see:
 # - every app module (alembic/env.py and the migrations import them while running),
-# - the demo seeding script used by --seed-demo,
+# - the preset Travel Moments and demo seeding scripts,
 # - uvicorn's protocol and event-loop choices ("auto" picks one at start-up).
 hidden_imports = (
     collect_submodules("app")
-    + ["scripts", "scripts.seed_demo"]
+    + ["scripts", "scripts.seed_demo", "scripts.seed_moments"]
     + collect_submodules("uvicorn")
 )
 

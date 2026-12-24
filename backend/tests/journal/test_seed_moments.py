@@ -1,9 +1,16 @@
 """Exercise the offline demo pack without reading any personal database."""
 
+from pathlib import Path
+import sys
+
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
 import pytest
+from sqlalchemy.engine import Engine
+from sqlmodel import Session, select
 
+from app.users.builtin_accounts import BUILTIN_ACCOUNTS
+from app.users.models import User
 from scripts import seed_moments
 
 
@@ -39,3 +46,21 @@ def test_failed_import_rolls_back(monkeypatch: MonkeyPatch) -> None:
             seed_moments.run()
     assert seed_moments.run() == 20
     assert seed_moments.run() == 0
+
+
+def test_empty_database_keeps_builtin_accounts_first(test_engine: Engine) -> None:
+    """Seeding before the server boots still reserves the built-in accounts in order."""
+    assert seed_moments.run() == 20
+    with Session(test_engine) as session:
+        users = session.exec(select(User).order_by(User.id)).all()
+    builtin_emails = [account.email for account in BUILTIN_ACCOUNTS]
+    assert [user.email for user in users[: len(builtin_emails)]] == builtin_emails
+    assert users[0].id == 1
+
+
+def test_bundled_moments_data_dir_is_preferred(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    """Inside PyInstaller, stories and images are loaded from sys._MEIPASS/scripts/moments_data."""
+    bundled = tmp_path / "scripts" / "moments_data"
+    bundled.mkdir(parents=True)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert seed_moments.get_moments_data_dir() == bundled

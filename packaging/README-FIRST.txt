@@ -35,7 +35,9 @@ WHERE YOUR DATA IS STORED
   Deleting or replacing the TAOAS program folder does not delete this data.
 
 DEMO DATA
-  To add three demo trips (Penang to Langkawi, Ipoh, Melaka), open a
+  20 preset Malaysia Travel Moments stories are installed automatically on the
+  first start (open /moments to browse them).
+  To also add three demo trips (Penang to Langkawi, Ipoh, Melaka), open a
   Command Prompt in the TAOAS folder and run:
     TAOAS.exe --seed-demo
   Running it again does not create duplicates.
