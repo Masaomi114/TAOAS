@@ -12,7 +12,68 @@ versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
 the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
 documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases carry tags `v0.1.0-ea` (PR #12),
 `v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`),
-`v0.8.4-beta` (PR #37), and **`v1.0.0`** (this release).
+`v0.8.4-beta` (PR #37), `v1.0.0` (PR #52), and **`v1.0.1`** (this release).
+
+## [1.0.1] - 2026-12-25 – In-place trip editing, independent M3 ledger expenses, M4 manual-edit Undo grouping & out-of-catalog destination guidance
+
+### Added
+
+- **Trips · In-place editing of saved trips from the shared trip header**
+  (PR [#57](https://github.com/Masaomi114/TAOAS/pull/57)): click **Edit trip**
+  on `/trips/:id/*` to update origin, destination, dates, travellers, budget
+  limit, currency, interests or special requests in an MD3 modal dialog via
+  partial `PATCH /api/trips/{id}`, keeping the same `tripId`, refreshing M1/M3
+  downstream views when trip inputs change, and preserving unrelated M2 budget
+  drafts across header edits.
+- **M3 · Independent `Recorded expenses` display in `ItineraryBudgetStrip` (`TC-09`)**:
+  `ItineraryPage` now reads `/api/budget/v1/{trip_id}/summary` through the
+  shared `useSavedTripBudget(trip, { includeLedgerSummary: true })` hook and
+  renders actual **Recorded expenses** separately alongside **Trip limit** and
+  **Transport & stay estimate** (with distinct loading, `0.00`, excluded
+  foreign-currency, and retryable error states, plus live refresh on
+  `budget-ledger-updated`), without ever merging ledger expenses into the
+  cost-snapshot remaining difference.
+- **Shared Core · Out-of-catalog destination notice & one-click repair entry (`TC-03`)**:
+  saved trips with free-text destinations outside the 95-key Malaysian catalog
+  now display an explicit MD3 boundary notice in the shared `TripDetailPage`
+  header, M1 `TripDestinationPage`, M2 `TripSetupPanel`, and `TripForm`
+  explaining which catalog-dependent operations return HTTP `422` (destination
+  analysis, cost snapshots, itinerary generation) versus which remain usable
+  (category budget plans, expense ledger, journal posts), with a one-click
+  **Choose Malaysian destination** repair action while preserving `/api/trips`
+  API compatibility and supported catalog aliases (such as `Pulau Pinang`).
+- Release notes [`docs/releases/v1.0.1.md`](docs/releases/v1.0.1.md).
+
+### Changed
+
+- **M4 · Manual-edit Undo grouping in the journal composer (`TC-14`)**:
+  entering a contiguous manual edit session after an AI or `History` draft
+  pushes the pre-edit text onto `undoStack` once and coalesces consecutive
+  keystrokes, resetting the group on `Generate`/`Regenerate`, `History`
+  selection, `Undo`, or post switching so `D0 → V1 → M1 → V2` unwinds step by
+  step as `M1 → V1 → D0`.
+- **M1 · Destination goal mismatch scoring, grouped plan confirmation & 60-second
+  DeepSeek timeout** (PRs [#54](https://github.com/Masaomi114/TAOAS/pull/54),
+  [#55](https://github.com/Masaomi114/TAOAS/pull/55), and
+  [#56](https://github.com/Masaomi114/TAOAS/pull/56)): preserve unresolved goals
+  and reply language without inferring numeric scores from prose (`#54`), confirm
+  and persist selected grouped destination + date plans on saved trips while
+  rejecting mismatched trip analyses (`#56`), and allow 60 seconds per DeepSeek
+  attempt (up to 2 attempts; 10 seconds default for other external HTTP calls)
+  with a 10-second delayed English waiting status in M1 (`#55`).
+- **M2 · Simplified `Cost snapshot` workspace without live quote providers**
+  (PR [#58](https://github.com/Masaomi114/TAOAS/pull/58)): renamed the primary
+  M2 tab to **Cost snapshot**, collapsed external fare and stay recommendations
+  by default (honestly reporting `unavailable` when no commercial provider is
+  connected), removed the duplicate trip-creation link, and stopped automatic
+  quote searches after saving snapshots or category budgets.
+- Clarified `--reset-data` documentation across `packaging/README-FIRST.txt`,
+  `packaging/README.md`, and `docs/demo-setup.md` (confirming `YES` deletes the
+  entire local `%LOCALAPPDATA%\TAOAS` directory including SQLite database, `.env`
+  settings, saved API keys, encryption key, and logs).
+- Bumped application version to `1.0.1` across `backend/app/__init__.py`,
+  `frontend/package.json`, `frontend/package-lock.json`, and generated OpenAPI /
+  TypeScript contracts.
 
 ## [1.0.0] - 2026-12-22 – Full four-module framework integration, Travel Moments & Desktop MD3
 

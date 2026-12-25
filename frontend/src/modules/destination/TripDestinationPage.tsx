@@ -228,8 +228,9 @@ export function TripDestinationPage() {
           <div className={styles.notice} role="note">
             <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
             <p>
-              “{trip.destination}” is not in the Malaysian destination list, so it cannot be checked. This trip
-              stays as it is; you can still plan its budget, itinerary and journal.
+              “{trip.destination}” is not in the Malaysian destination list, so destination analysis, cost snapshots,
+              and itinerary generation are unavailable until you choose a listed Malaysian destination. Category budget
+              plans, expense ledger entries, and journal posts remain available.
             </p>
           </div>
         ) : (

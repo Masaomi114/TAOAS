@@ -56,4 +56,24 @@ describe('TripSetupPanel', () => {
     }))
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ end_date: '2026-12-24' }))
   })
+
+  it('warns when a saved trip destination is outside Malaysia and repairs it via DestinationPicker (TC-03)', async () => {
+    const user = userEvent.setup()
+    const onSaved = vi.fn()
+    const unsupportedTrip: TripRead = { ...trip, destination: 'Russia' }
+    api.patch.mockImplementationOnce(async (_path: string, body: { destination: string }) => ({
+      ...unsupportedTrip, destination: body.destination,
+    }))
+    render(<MemoryRouter><TripSetupPanel trip={unsupportedTrip} onSaved={onSaved} /></MemoryRouter>)
+
+    expect(screen.getByRole('note')).toHaveTextContent('“Russia” is not in the Malaysian destination list.')
+    await user.type(screen.getByRole('combobox'), 'Penang')
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Save trip details' }))
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/api/trips/7', expect.objectContaining({
+      destination: 'Penang',
+    })))
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ destination: 'Penang' }))
+  })
 })

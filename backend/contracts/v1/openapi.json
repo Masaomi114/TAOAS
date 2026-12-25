@@ -7772,7 +7772,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "1.0.0"
+            "default": "1.0.1"
           }
         },
         "type": "object",

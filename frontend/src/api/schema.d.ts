@@ -3122,7 +3122,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.0
+             * @default 1.0.1
              */
             version: string;
         };

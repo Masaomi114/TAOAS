@@ -66,6 +66,13 @@ export function TripSetupPanel({ trip, onSaved }: { trip: TripRead; onSaved: (tr
         <h3 className="md-title-medium">My Trip details</h3>
         <p className="md-body-medium">Edit the route and enter a departure date plus trip duration.</p>
       </div>
+      {!resolveDestination(trip.destination) && (
+        <p className={styles.notice} role="note">
+          “{trip.destination}” is not in the Malaysian destination list. Choose a Malaysian destination below and save
+          trip details to enable cost snapshots, destination analysis, and itinerary generation; category budget plans
+          and the expense ledger remain available.
+        </p>
+      )}
       <div className={styles.formGrid}>
         <OutlinedTextField type="text" autoComplete="off" label="Origin" value={origin} onChange={setOrigin} />
         {choosingDestination || !destination ? <DestinationPicker value={destination}
