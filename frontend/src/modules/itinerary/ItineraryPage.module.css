@@ -105,6 +105,13 @@
   line-height: var(--md-sys-typescale-body-small-line);
 }
 
+.budgetActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, min(40%, var(--md-sys-layout-side-pane-width)));

@@ -181,7 +181,7 @@ type TripFormProps = {
   onCancel: () => void
 } & (
   | { mode: 'create', draft: ReturnType<typeof useTripDraft>, browse: boolean }
-  | { mode: 'edit', trip: TripRead }
+  | { mode: 'edit', trip: TripRead, focusDestination?: boolean }
 )
 
 /** Saved trips use isolated values. Editing never consumes the assistant's draft. */
@@ -190,17 +190,23 @@ export function TripForm(props: TripFormProps) {
   const [initial] = useState(() => editing ? savedValues(props.trip) : DEFAULT_DRAFT_VALUES)
   const [edited, setEdited] = useState(initial)
   const values = editing ? edited : props.draft.fields
-  const selected = editing ? edited.destination || null : props.draft.selectedDestination
+  const selected = editing ? resolveDestination(edited.destination) : props.draft.selectedDestination
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [changingDestination, setChangingDestination] = useState(false)
+  const [changingDestination, setChangingDestination] = useState(() => editing && Boolean(props.focusDestination))
   const [preferencesOpen, setPreferencesOpen] = useState(() => values.interests !== '' || values.request_text !== '')
   const savingRef = useRef(false)
+  const initialFocusDestinationRef = useRef(editing && (Boolean(props.focusDestination) || selected === null))
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = dialog.current
     node?.showModal()
+    if (initialFocusDestinationRef.current) {
+      queueMicrotask(() => {
+        node?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
+      })
+    }
     return () => node?.close()
   }, [])
 
@@ -236,7 +242,12 @@ export function TripForm(props: TripFormProps) {
 
     savingRef.current = true
     setIsSaving(true)
-    const body = toTripCreate({ ...values, destination: selected ?? '' })
+    const body = toTripCreate({
+      ...values,
+      destination: editing && values.destination === initial.destination
+        ? values.destination
+        : (selected ?? ''),
+    })
     try {
       if (editing) {
         const changed = DRAFT_FIELDS.filter((field) => values[field] !== initial[field])
@@ -327,7 +338,11 @@ export function TripForm(props: TripFormProps) {
                       </Button>
                     </>
                   ) : (
-                    <span>“{values.destination}” is not in the Malaysian destination list. Choose one below.</span>
+                    <span>
+                      “{values.destination}” is not in the Malaysian destination list. Destination analysis, cost
+                      snapshots, and itinerary generation require a listed Malaysian destination (category budget plans,
+                      expense ledger entries, and journal posts remain available). Choose one below.
+                    </span>
                   )}
                 </div>
               )}

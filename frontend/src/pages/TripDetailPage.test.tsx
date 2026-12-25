@@ -416,6 +416,83 @@ describe('TripDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Back to My trips' })).toHaveAttribute('href', '/trips')
     expect(screen.queryByRole('navigation', { name: 'Trip sections' })).not.toBeInTheDocument()
   })
+
+  it('warns on out-of-catalog saved destinations and repairs them in place via Choose Malaysian destination (TC-03)', async () => {
+    const trip = makeTrip(7, 'Russia', { user_id: TEST_USER.id })
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        Object.assign(trip, patch, { updated_at: '2026-12-16T00:00:00Z' })
+      }
+      return new Response(JSON.stringify(trip), { status: 200 })
+    }))
+    const proto = HTMLDialogElement.prototype
+    const { showModal, close } = proto
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/destination')
+      const banner = await screen.findByRole('region', { name: 'Unsupported destination notice' })
+      expect(banner).toHaveTextContent('“Russia” is outside the Malaysian destination catalog.')
+      expect(banner).toHaveTextContent('category budget plans, expense ledger entries, and journal posts remain available')
+
+      await userEvent.click(within(banner).getByRole('button', { name: 'Choose Malaysian destination' }))
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toHaveTextContent('“Russia” is not in the Malaysian destination list.')
+
+      // Attempting to save without selecting a Malaysian destination is blocked client-side
+      const combobox = within(dialog).getByRole('combobox', { name: 'Search a destination in Malaysia' })
+      await userEvent.type(combobox, 'Penang')
+      await userEvent.keyboard('{Enter}')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(writes).toEqual([{ destination: 'Penang' }])
+      expect(screen.getByRole('heading', { name: 'Penang' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Unsupported destination notice' })).toBeNull()
+    } finally {
+      proto.showModal = showModal
+      proto.close = close
+    }
+  })
+
+  it('treats catalog aliases like Pulau Pinang as supported and preserves them on non-destination edits (TC-03)', async () => {
+    const trip = makeTrip(7, 'Pulau Pinang', { user_id: TEST_USER.id })
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        Object.assign(trip, patch, { updated_at: '2026-12-16T00:00:00Z' })
+      }
+      return new Response(JSON.stringify(trip), { status: 200 })
+    }))
+    const proto = HTMLDialogElement.prototype
+    const { showModal, close } = proto
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/budget')
+      expect(await screen.findByRole('heading', { name: 'Pulau Pinang' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Unsupported destination notice' })).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit trip' }))
+      const dialog = screen.getByRole('dialog')
+      const budgetInput = within(dialog).getByLabelText('Budget limit')
+      await userEvent.clear(budgetInput)
+      await userEvent.type(budgetInput, '1800')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(writes).toEqual([{ budget: 1800 }])
+      expect(screen.getByRole('heading', { name: 'Pulau Pinang' })).toBeInTheDocument()
+    } finally {
+      proto.showModal = showModal
+      proto.close = close
+    }
+  })
 })
 
 /** Test helper: a button that moves to another trip's budget. */

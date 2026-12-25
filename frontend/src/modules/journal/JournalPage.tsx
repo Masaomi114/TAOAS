@@ -92,6 +92,8 @@ function TripJournal({ trip }: { trip: TripRead }) {
   const lastTriggerRef = useRef<HTMLElement | null>(null)
   // Monotonic draft session token so late async caption responses never leak across editing sessions.
   const draftSessionRef = useRef(0)
+  // Coalesce contiguous manual keystrokes after an AI/history draft into one Undo step (TC-14).
+  const manualEditGroupedRef = useRef(false)
 
   const [activeView, setActiveView] = useState<'overview' | 'write' | 'posts'>('overview')
   const [highlightedItemId, setHighlightedItemId] = useState<number | null>(null)
@@ -133,6 +135,7 @@ function TripJournal({ trip }: { trip: TripRead }) {
   /** Clear caption generation history, multi-step undo stack, and invalidate any in-flight caption request. */
   function clearCaptionSession() {
     draftSessionRef.current += 1
+    manualEditGroupedRef.current = false
     setGenerating(false)
     setOriginal(null)
     setCaptions([])
@@ -292,8 +295,19 @@ function TripJournal({ trip }: { trip: TripRead }) {
     }
   }
 
+  /** Save pre-edit AI/history text once when entering a contiguous manual edit session, coalescing keystrokes. */
+  function handlePostTextChange(nextText: string) {
+    if (original !== null && !manualEditGroupedRef.current && nextText !== text) {
+      manualEditGroupedRef.current = true
+      setUndoStack((previous) => [...previous, text])
+    }
+    setText(nextText)
+    setSaveError('')
+  }
+
   /** Switch Post text to a generated or historical version and push previous text onto multi-step undoStack. */
   function applyCaption(next: string) {
+    manualEditGroupedRef.current = false
     if (next !== text) setUndoStack((previous) => [...previous, text])
     setText(next)
     setSaveError('')
@@ -312,6 +326,7 @@ function TripJournal({ trip }: { trip: TripRead }) {
         { place: place.trim(), details },
       )
       if (draftSessionRef.current !== requestSession) return
+      manualEditGroupedRef.current = false
       setOriginal(capturedOriginal ?? capturedText)
       setCaptions((current) => [...current, draft.caption])
       if (draft.caption !== capturedText) {
@@ -522,7 +537,7 @@ function TripJournal({ trip }: { trip: TripRead }) {
                   label="Post"
                   hint="Write your post here, or enter a place and describe your trip in up to 2,000 characters to generate a caption."
                   value={text}
-                  onChange={setText}
+                  onChange={handlePostTextChange}
                   maxLength={50000}
                   disabled={busy}
                 />
@@ -545,6 +560,7 @@ function TripJournal({ trip }: { trip: TripRead }) {
                       disabled={busy}
                       aria-label="Undo caption generation"
                       onClick={() => {
+                        manualEditGroupedRef.current = false
                         setText(undoStack[undoStack.length - 1])
                         setUndoStack((previous) => previous.slice(0, -1))
                         setSaveError('')

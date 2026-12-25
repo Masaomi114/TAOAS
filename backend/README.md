@@ -378,7 +378,7 @@ The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok","version":"1.0.0"}` |
+| `GET /health` | `{"status":"ok","version":"1.0.1"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips (unchanged `PATCH` preserves microsecond `updated_at`); see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
@@ -443,8 +443,8 @@ The Oracle helper deliberately does not expose that reset option.
 
 ## Version and production mode (the Windows app)
 
-The release version is `__version__` in `app/__init__.py` (`1.0.0`, shown to
-people as `"v1.0.0"`). It must equal `version` in `frontend/package.json`;
+The release version is `__version__` in `app/__init__.py` (`1.0.1`, shown to
+people as `"v1.0.1"`). It must equal `version` in `frontend/package.json`;
 `tests/core/test_version.py` checks this. `/health` and `/docs` show it. See
 [Versions.md](../Versions.md) and [CHANGELOG.md](../CHANGELOG.md) for the
 PR-by-PR milestone history.
