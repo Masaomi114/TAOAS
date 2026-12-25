@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronDown,
+  CircleAlert,
   Compass,
   Route,
   Users,
@@ -13,9 +14,11 @@ import {
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { apiGet, type TripRead } from '../api/client'
 import { useApi } from '../api/useApi'
-import { ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { Button, ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWideLayout } from '../components'
+import { TripForm } from './TripCreatePage'
 import { useCurrentUser } from '../components/RequireAuth/currentUser'
 import { countTripDays, formatDateRange, formatMoney, pluralize } from '../lib/format'
+import { resolveDestination } from '../lib/malaysiaDestinations'
 import { useTripBudgetState, type TripOutletContext } from './tripContext'
 import styles from './TripDetailPage.module.css'
 
@@ -114,11 +117,16 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
   // sections and is dropped when the user leaves the trip.
   const budget = useTripBudgetState(ownerId, trip)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [focusDestinationOnEdit, setFocusDestinationOnEdit] = useState(false)
+  const [lastEdit, setLastEdit] = useState<TripRead>()
   const detailsId = useId()
   const location = useLocation()
   const next = nextSection(location.pathname)
-  const outletContext: TripOutletContext = { trip, budget, updateTrip }
+  const [editRevision, setEditRevision] = useState(0)
+  const outletContext: TripOutletContext = { trip, budget, updateTrip, editRevision }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
+  const supportedDestination = resolveDestination(trip.destination) !== null
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".
   useEffect(() => {
@@ -162,7 +170,56 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           />
           Trip details
         </button>
+        <Button
+          variant="tonal"
+          onClick={() => {
+            setFocusDestinationOnEdit(false)
+            setEditing(true)
+          }}
+        >
+          Edit trip
+        </Button>
       </header>
+
+      {!supportedDestination && (
+        <div className={styles.unsupportedBanner} role="region" aria-label="Unsupported destination notice">
+          <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
+          <p className={styles.unsupportedText}>
+            “{trip.destination}” is outside the Malaysian destination catalog. Destination analysis, cost snapshots,
+            and itinerary generation require a listed Malaysian destination; category budget plans, expense ledger
+            entries, and journal posts remain available.
+          </p>
+          <Button
+            variant="tonal"
+            onClick={() => {
+              setFocusDestinationOnEdit(true)
+              setEditing(true)
+            }}
+          >
+            Choose Malaysian destination
+          </Button>
+        </div>
+      )}
+
+      {editing && (
+        <TripForm
+          mode="edit"
+          trip={trip}
+          focusDestination={focusDestinationOnEdit}
+          onCancel={() => {
+            setFocusDestinationOnEdit(false)
+            setEditing(false)
+          }}
+          onSaved={(updated) => {
+            updateTrip(updated)
+            setLastEdit(updated)
+            setEditRevision((revision) => revision + 1)
+            setFocusDestinationOnEdit(false)
+            setEditing(false)
+          }}
+        />
+      )}
+      {lastEdit === trip && !editing && <span role="status" className="md-body-medium">Trip updated.</span>}
 
       {detailsOpen && (
         <dl id={detailsId} className={styles.details}>
@@ -201,7 +258,9 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           </ul>
         </nav>
         <div className={styles.content}>
-          <Outlet context={outletContext} />
+          {/* Reload analyses cached by trip id after an edit. Keep journal and budget drafts mounted. */}
+          <Outlet context={outletContext} key={/\/(destination|itinerary)\/?$/.test(location.pathname)
+            ? lastEdit?.updated_at : undefined} />
           {/* A hint, not a gate: any section can be opened from the rail at any time. */}
           {next && (
             <p className={styles.continue}>

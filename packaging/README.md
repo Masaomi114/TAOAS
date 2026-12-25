@@ -2,8 +2,8 @@
 
 This folder builds **`TAOAS.exe`**, one program that serves the backend and
 the built frontend together, and the download zip
-**`TAOAS-v<version>-windows-x64.zip`** (for `1.0.0`:
-`TAOAS-v1.0.0-windows-x64.zip`).
+**`TAOAS-v<version>-windows-x64.zip`** (for `1.0.1`:
+`TAOAS-v1.0.1-windows-x64.zip`).
 
 The default SQLite bundle is retained for legacy demos and packaging regression
 checks. Backend feature development and database acceptance use Oracle 11g;
@@ -15,7 +15,7 @@ still needs a compatible, separately installed Oracle Client to use Oracle
 ## How it works
 
 ```
-TAOAS-v1.0.0-windows-x64.zip
+TAOAS-v1.0.1-windows-x64.zip
 ├── README-FIRST.txt        start, data folder, reset, SmartScreen help
 └── TAOAS/
     ├── TAOAS.exe           packaging/taoas_main.py → backend/app/launcher.py
@@ -49,7 +49,9 @@ Options: `--no-browser`, `--port N`, `--seed-demo`, `--reset-data`,
 from source on any system: build the frontend, then from `backend/` run
 `python -m app.launcher`.
 
-`--reset-data` deletes the local TAOAS data folder after confirmation. It does
+`--reset-data` deletes the entire local TAOAS data folder (`%LOCALAPPDATA%\TAOAS`
+— SQLite database, `.env` settings, saved API keys, encryption key, and logs)
+after `YES` confirmation; back up the folder before use. It does
 not drop an external Oracle schema. Oracle connection settings must be supplied
 explicitly through the process environment or the launcher's data-folder `.env`;
 do not assume it selects the database from `backend/.env`.

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BudgetEstimate, TripRead, UserRead } from '../api/client'
 import { CurrentUserContext } from '../components/RequireAuth/currentUser'
 import type { BudgetTicket } from '../lib/tripBudget'
+import { BudgetPage } from '../modules/budget/BudgetPage'
 import { OTHER_TEST_USER, TEST_USER } from '../test/tripHost'
 import { useCurrentTrip, useTripBudget } from './tripContext'
 import { TripDetailPage } from './TripDetailPage'
@@ -131,7 +132,7 @@ function stubTrips(held: Record<string, Pending> = {}) {
   return fetchMock
 }
 
-function renderAt(path: string, { liveSections = false } = {}) {
+function renderAt(path: string, { liveSections = false, realBudget = false } = {}) {
   return render(
     <AccountHost>
       <MemoryRouter initialEntries={[path]}>
@@ -140,7 +141,7 @@ function renderAt(path: string, { liveSections = false } = {}) {
           <Route path="/trips/:tripId" element={<TripDetailPage />}>
             <Route index element={<p>Index redirect placeholder</p>} />
             <Route path="destination" element={<SectionPage name="Destination" />} />
-            <Route path="budget" element={liveSections ? <BudgetSection /> : <SectionPage name="Budget" />} />
+            <Route path="budget" element={realBudget ? <BudgetPage /> : liveSections ? <BudgetSection /> : <SectionPage name="Budget" />} />
             <Route path="itinerary" element={<SectionPage name="Itinerary" />} />
             <Route path="journal" element={liveSections ? <JournalSection /> : <SectionPage name="Journal" />} />
           </Route>
@@ -160,6 +161,103 @@ afterEach(() => {
 })
 
 describe('TripDetailPage', () => {
+  it.each([
+    { field: 'Budget limit', value: '1800', patch: { budget: 1800 }, days: 3, end: '2026-12-20' },
+    { field: 'End date', value: '25/12/2026', patch: { end_date: '2026-12-25' }, days: 8, end: '2026-12-25' },
+  ])('refreshes Budget after editing $field without losing unrelated drafts', async ({ field, value, patch, days, end }) => {
+    const trip = { ...PENANG, user_id: TEST_USER.id }
+    const writes: Partial<TripRead>[] = []
+    const searches: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.startsWith('/api/budget/v1/recommendations/')) searches.push(path)
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        Object.assign(trip, patch)
+      }
+      return new Response(JSON.stringify(trip))
+    }))
+    const proto = HTMLDialogElement.prototype
+    const { showModal, close } = proto
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/budget', { realBudget: true })
+      const fare = await screen.findByLabelText('Return fare for everyone')
+      await userEvent.type(fare, '240')
+      const origin = screen.getByLabelText('Origin')
+      await userEvent.clear(origin)
+      await userEvent.type(origin, 'Johor Bahru')
+      await userEvent.click(screen.getByRole('button', { name: 'Edit trip' }))
+      const input = within(screen.getByRole('dialog')).getByLabelText(field)
+      await userEvent.clear(input)
+      await userEvent.type(input, value)
+      await userEvent.click(screen.getByText('Save changes'))
+      expect(writes).toEqual([patch])
+      expect(screen.getByLabelText('Origin')).toHaveValue('Johor Bahru')
+      expect(screen.getByLabelText('Trip duration (days)')).toHaveValue(days)
+      expect(screen.getByLabelText('Return fare for everyone')).toHaveValue(240)
+      expect(searches).toEqual(expect.arrayContaining(['/api/budget/v1/recommendations/transport',
+        '/api/budget/v1/recommendations/accommodation']))
+      await userEvent.click(screen.getByText('Save trip details'))
+      expect(writes).toEqual([patch, expect.objectContaining({ origin: 'Johor Bahru', end_date: end })])
+    } finally {
+      proto.showModal = showModal
+      proto.close = close
+    }
+  })
+
+  it('edits only the end date on the current trip, with validation, cancel and retry', async () => {
+    const trip = { ...PENANG, user_id: TEST_USER.id }
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        if (writes.length === 1) return new Response('{}', { status: 500 })
+        return new Response(JSON.stringify({ ...trip, ...patch }))
+      }
+      return new Response(JSON.stringify(trip))
+    }))
+    const proto = HTMLDialogElement.prototype
+    const originalShow = proto.showModal
+    const originalClose = proto.close
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/budget')
+      const edit = await screen.findByRole('button', { name: 'Edit trip' })
+      await userEvent.click(edit)
+      expect(screen.getByLabelText('Interests')).toHaveValue('food, heritage walks')
+      await userEvent.clear(screen.getByLabelText('From'))
+      await userEvent.click(screen.getByText('Cancel'))
+      await userEvent.click(edit)
+      expect(screen.getByLabelText('From')).toHaveValue('Kuala Lumpur')
+      const end = screen.getByLabelText('End date')
+      const save = screen.getByText('Save changes')
+      await userEvent.clear(end)
+      await userEvent.type(end, '17/12/2026')
+      await userEvent.click(save)
+      expect(end).toHaveAccessibleDescription(/on or after the start date/)
+      expect(writes).toEqual([])
+      await userEvent.clear(end)
+      await userEvent.type(end, '25/12/2026')
+      await userEvent.click(save)
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      expect(end).toHaveValue('25/12/2026')
+      await userEvent.click(save)
+      expect(writes).toEqual([{ end_date: '2026-12-25' }, { end_date: '2026-12-25' }])
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByRole('list', { name: 'Trip summary' })).toHaveTextContent('25 Dec')
+      expect(screen.getByText('Budget of trip 7')).toBeInTheDocument()
+    } finally {
+      proto.showModal = originalShow
+      proto.close = originalClose
+    }
+  })
+
   it('shows a one-line summary and hides interests until Trip details is opened', async () => {
     stubTrips()
     renderAt('/trips/7/budget')
@@ -317,6 +415,83 @@ describe('TripDetailPage', () => {
     expect(await screen.findByText('Trip not found')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to My trips' })).toHaveAttribute('href', '/trips')
     expect(screen.queryByRole('navigation', { name: 'Trip sections' })).not.toBeInTheDocument()
+  })
+
+  it('warns on out-of-catalog saved destinations and repairs them in place via Choose Malaysian destination (TC-03)', async () => {
+    const trip = makeTrip(7, 'Russia', { user_id: TEST_USER.id })
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        Object.assign(trip, patch, { updated_at: '2026-12-16T00:00:00Z' })
+      }
+      return new Response(JSON.stringify(trip), { status: 200 })
+    }))
+    const proto = HTMLDialogElement.prototype
+    const { showModal, close } = proto
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/destination')
+      const banner = await screen.findByRole('region', { name: 'Unsupported destination notice' })
+      expect(banner).toHaveTextContent('“Russia” is outside the Malaysian destination catalog.')
+      expect(banner).toHaveTextContent('category budget plans, expense ledger entries, and journal posts remain available')
+
+      await userEvent.click(within(banner).getByRole('button', { name: 'Choose Malaysian destination' }))
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toHaveTextContent('“Russia” is not in the Malaysian destination list.')
+
+      // Attempting to save without selecting a Malaysian destination is blocked client-side
+      const combobox = within(dialog).getByRole('combobox', { name: 'Search a destination in Malaysia' })
+      await userEvent.type(combobox, 'Penang')
+      await userEvent.keyboard('{Enter}')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(writes).toEqual([{ destination: 'Penang' }])
+      expect(screen.getByRole('heading', { name: 'Penang' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Unsupported destination notice' })).toBeNull()
+    } finally {
+      proto.showModal = showModal
+      proto.close = close
+    }
+  })
+
+  it('treats catalog aliases like Pulau Pinang as supported and preserves them on non-destination edits (TC-03)', async () => {
+    const trip = makeTrip(7, 'Pulau Pinang', { user_id: TEST_USER.id })
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== '/api/trips/7') return new Response('{}', { status: 404 })
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        Object.assign(trip, patch, { updated_at: '2026-12-16T00:00:00Z' })
+      }
+      return new Response(JSON.stringify(trip), { status: 200 })
+    }))
+    const proto = HTMLDialogElement.prototype
+    const { showModal, close } = proto
+    proto.showModal = function () { this.open = true }
+    proto.close = function () { this.open = false }
+    try {
+      renderAt('/trips/7/budget')
+      expect(await screen.findByRole('heading', { name: 'Pulau Pinang' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Unsupported destination notice' })).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit trip' }))
+      const dialog = screen.getByRole('dialog')
+      const budgetInput = within(dialog).getByLabelText('Budget limit')
+      await userEvent.clear(budgetInput)
+      await userEvent.type(budgetInput, '1800')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      expect(writes).toEqual([{ budget: 1800 }])
+      expect(screen.getByRole('heading', { name: 'Pulau Pinang' })).toBeInTheDocument()
+    } finally {
+      proto.showModal = showModal
+      proto.close = close
+    }
   })
 })
 

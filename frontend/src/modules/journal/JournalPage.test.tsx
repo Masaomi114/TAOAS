@@ -743,4 +743,80 @@ describe('JournalPage (Trip Overview + #42 Community, Trip Album & Multi-Step Un
     await waitFor(() => expect(screen.getByText('Kek Lok Si Temple')).toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Write about Kek Lok Si Temple' })).toHaveFocus()
   })
+
+  it('coalesces contiguous manual edits into one Undo step so D0 -> V1 -> M1 -> V2 unwinds cleanly as M1 -> V1 -> D0 (TC-14)', async () => {
+    const trip = { id: 7, destination: 'Penang' } as TripRead
+    const captionPayloads: unknown[] = []
+    let generationIndex = 0
+
+    vi.stubGlobal('fetch', vi.fn(async (path: string, request?: RequestInit) => {
+      const method = request?.method ?? 'GET'
+      if (path === '/api/journal/trip/7' && method === 'GET') {
+        return Response.json({ detail: 'Journal not found' }, { status: 404 })
+      }
+      if (path === '/api/itinerary/7') {
+        return Response.json(makeOverviewItinerary())
+      }
+      if (path === '/api/journal/trip/7/caption' && method === 'POST') {
+        const body = JSON.parse(String(request?.body))
+        captionPayloads.push(body)
+        generationIndex += 1
+        return Response.json({ caption: `AI Draft V${generationIndex}` })
+      }
+      throw new Error(`Unexpected ${method} ${path}`)
+    }))
+
+    renderWithTrip(trip)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Write about Khoo Kongsi' }))
+    const post = screen.getByLabelText('Post')
+    const notesField = screen.getByLabelText('Private notes (optional)')
+
+    // Step 1: Enter D0 and private note
+    await user.type(post, 'D0 heritage courtyard')
+    await user.type(notesField, 'PRIVATE_NOTE_NEVER_SENT_771')
+    expect(screen.queryByRole('button', { name: 'Undo caption generation' })).toBeNull()
+
+    // Step 2: Generate V1
+    await user.click(screen.getByRole('button', { name: 'Generate from details' }))
+    await waitFor(() => expect(post).toHaveValue('AI Draft V1'))
+    expect(screen.getByText('1/5 generated')).toBeInTheDocument()
+
+    // Step 3: Multi-keystroke manual edit from V1 into M1 (coalesced into a single Undo checkpoint)
+    await user.clear(post)
+    await user.type(post, 'M1 custom traveller edit')
+    expect(post).toHaveValue('M1 custom traveller edit')
+
+    // Step 4: Regenerate V2 (still uses original D0 details, never private notes)
+    await user.click(screen.getByRole('button', { name: 'Regenerate' }))
+    await waitFor(() => expect(post).toHaveValue('AI Draft V2'))
+    expect(screen.getByText('2/5 generated')).toBeInTheDocument()
+    expect(captionPayloads).toEqual([
+      { place: 'Khoo Kongsi', details: 'D0 heritage courtyard' },
+      { place: 'Khoo Kongsi', details: 'D0 heritage courtyard' },
+    ])
+
+    // Step 5: Three consecutive Undo clicks restore M1 -> V1 -> D0 in exact order!
+    await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
+    expect(post).toHaveValue('M1 custom traveller edit')
+
+    await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
+    expect(post).toHaveValue('AI Draft V1')
+
+    await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
+    expect(post).toHaveValue('D0 heritage courtyard')
+    expect(screen.queryByRole('button', { name: 'Undo caption generation' })).toBeNull()
+
+    // Step 6: Manual edit after Undo / History selection also starts a fresh single Undo group
+    await user.click(screen.getByText('History (2)'))
+    await user.click(screen.getByRole('button', { name: 'Use Version 2' }))
+    expect(post).toHaveValue('AI Draft V2')
+    await user.type(post, ' + M2')
+    expect(post).toHaveValue('AI Draft V2 + M2')
+    await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
+    expect(post).toHaveValue('AI Draft V2')
+    await user.click(screen.getByRole('button', { name: 'Undo caption generation' }))
+    expect(post).toHaveValue('D0 heritage courtyard')
+  })
 })

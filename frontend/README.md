@@ -93,8 +93,8 @@ npm run build         # type check and production build
 All three must pass before you open a pull request; GitHub runs them too
 ("Frontend checks", on Ubuntu and Windows).
 
-The app version shown in the account menu (`"TAOAS v1.0.0"`) comes from
-`version` in `package.json` (`1.0.0`), read by `vite.config.ts` at build
+The app version shown in the account menu (`"TAOAS v1.0.1"`) comes from
+`version` in `package.json` (`1.0.1`), read by `vite.config.ts` at build
 time and formatted by `src/lib/version.ts`. It must match the backend's
 version in `backend/app/__init__.py`; `backend/tests/core/test_version.py` checks this.
 

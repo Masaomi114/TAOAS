@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, Compass, MessageCircle } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError, apiPatch, apiPost, type AnalyzeRequest, type AnalyzeResponse, type TripRead, type TripUpdate } from '../../api/client'
@@ -13,6 +13,7 @@ import { newChatValue } from './chatSession'
 import { DestinationChat } from './DestinationChatPage'
 import { analyzeRequest } from './destinationAnalysis'
 import styles from './TripDestinationPage.module.css'
+import chatStyles from './DestinationChatPage.module.css'
 
 /** The two factors scored from the attraction catalogue (the others are still examples). */
 const FACTOR_LABELS: Record<string, string> = {
@@ -44,7 +45,7 @@ type Analysis =
 export function TripDestinationPage() {
   const trip = useCurrentTrip()
   const updateTrip = useUpdateCurrentTrip()
-  const [applied, setApplied] = useState<TripRead>()
+  const [applied, setApplied] = useState<{ trip: TripRead, message: string }>()
   const location = useLocation()
   const navigate = useNavigate()
   const sliderId = useId()
@@ -60,11 +61,39 @@ export function TripDestinationPage() {
   }, [location.pathname, location.state, navigate])
 
   const catalogueName = resolveDestination(trip.destination)
-  async function applyDestination(destination: string) {
-    const updated = await apiPatch<TripRead, TripUpdate>(`/api/trips/${trip.id}`, { destination })
-    setAnalysis({ state: 'idle' })
-    setApplied(updated)
-    updateTrip(updated)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [changes, setChanges] = useState<TripUpdate>({})
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const datesChanged = !!(changes.start_date || changes.end_date)
+
+  function choosePlan(destination: string, start?: string | null, end?: string | null) {
+    const name = resolveDestination(destination)
+    const patch: TripUpdate = {}
+    if (name && name !== catalogueName) patch.destination = name
+    if (name && start && start !== trip.start_date) patch.start_date = start
+    if (name && end && end !== trip.end_date) patch.end_date = end
+    setChanges(patch)
+    setSaveError(name ? '' : 'This destination is outside the supported catalogue.')
+    dialog.current?.showModal()
+  }
+
+  async function confirmPlan() {
+    if (saving || !Object.keys(changes).length) return
+    setSaving(true)
+    setSaveError('')
+    try {
+      const updated = await apiPatch<TripRead, TripUpdate>(`/api/trips/${trip.id}`, changes)
+      setAnalysis({ state: 'idle' })
+      setApplied({ trip: updated, message: datesChanged ? 'Trip updated.' : `Destination updated to ${updated.destination}.` })
+      setChanges({})
+      updateTrip(updated)
+      dialog.current?.close()
+    } catch {
+      setSaveError('Could not confirm the update. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
   const catalogueEntry = catalogueName ? findDestination(catalogueName) : undefined
   const dayCount = countTripDays(trip.start_date, trip.end_date)
@@ -151,17 +180,33 @@ export function TripDestinationPage() {
       {catalogueName && (
         <section className={styles.card} aria-labelledby={`${sliderId}-goals`}>
           <h2 id={`${sliderId}-goals`} className="md-title-medium">Destination analysis</h2>
-          {applied?.id === trip.id && applied.updated_at === trip.updated_at && (
+          {applied?.trip.id === trip.id && applied.trip.updated_at === trip.updated_at && (
             <p className={styles.saved} role="status">
               <CircleCheck size={20} aria-hidden="true" />
-              Destination updated to {trip.destination}.
+              {applied.message}
             </p>
           )}
           <TripDraftProvider key={JSON.stringify([trip.id, savedChat.context])}>
             <ChatSessionProvider initialChat={savedChat}>
-              <DestinationChat embedded savedTrip={{ destination: catalogueName, start: trip.start_date, end: trip.end_date, apply: applyDestination }} />
+              <DestinationChat embedded savedTrip={{ destination: catalogueName, start: trip.start_date, end: trip.end_date, choose: choosePlan }} />
             </ChatSessionProvider>
           </TripDraftProvider>
+          <dialog ref={dialog} aria-labelledby={`${sliderId}-change`} className={chatStyles.changeDialog}
+            onCancel={(event) => { if (saving) event.preventDefault() }}>
+            <h2 className="md-headline-small" id={`${sliderId}-change`}>Update this trip?</h2>
+            {changes.destination && <p className="md-title-medium">{trip.destination} → {changes.destination}</p>}
+            {datesChanged && <p>{formatDateRange(trip.start_date, trip.end_date)} → {formatDateRange(
+              changes.start_date ?? trip.start_date, changes.end_date ?? trip.end_date,
+            )}</p>}
+            {!saveError && !Object.keys(changes).length && <p>This plan already matches your trip.</p>}
+            <p>Goals and budget limit stay the same. Recalculate any budget estimate and regenerate any existing itinerary.</p>
+            {saveError && <p role="alert">{saveError}</p>}
+            <div className={chatStyles.suggestionActions}>
+              <Button variant="text" disabled={saving} onClick={() => dialog.current?.close()}>Cancel change</Button>
+              <Button variant="filled" disabled={saving || !Object.keys(changes).length} loading={saving}
+                onClick={() => void confirmPlan()}>Confirm change</Button>
+            </div>
+          </dialog>
         </section>
       )}
 
@@ -183,8 +228,9 @@ export function TripDestinationPage() {
           <div className={styles.notice} role="note">
             <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
             <p>
-              “{trip.destination}” is not in the Malaysian destination list, so it cannot be checked. This trip
-              stays as it is; you can still plan its budget, itinerary and journal.
+              “{trip.destination}” is not in the Malaysian destination list, so destination analysis, cost snapshots,
+              and itinerary generation are unavailable until you choose a listed Malaysian destination. Category budget
+              plans, expense ledger entries, and journal posts remain available.
             </p>
           </div>
         ) : (

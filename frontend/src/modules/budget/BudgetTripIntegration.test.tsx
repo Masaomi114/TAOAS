@@ -460,14 +460,14 @@ describe('budget in the trip route', () => {
     await user.type(screen.getByLabelText('Description'), 'Taxi')
 
     // Same-currency tab round-trip keeps the unsaved draft with zero writes.
-    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('tab', { name: 'Cost snapshot' }))
     await user.click(screen.getByRole('tab', { name: 'Expense Ledger' }))
     expect(screen.getByLabelText('Amount (MYR)')).toHaveValue(125)
     expect(screen.getByLabelText('Description')).toHaveValue('Taxi')
     expect(expensePostBodies).toHaveLength(0)
 
     // Switch back to Recommendations; another session changes the trip currency to USD.
-    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('tab', { name: 'Cost snapshot' }))
     serverTrip = { ...original, currency: 'USD', updated_at: '2026-12-16T15:00:00Z' }
     await user.type(screen.getByLabelText('Return fare for everyone'), '240')
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
@@ -570,7 +570,7 @@ describe('budget in the trip route', () => {
     delayNextMyrSummary = true
     window.dispatchEvent(new Event('budget-ledger-updated'))
 
-    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('tab', { name: 'Cost snapshot' }))
     serverTrip = { ...original, currency: 'USD', updated_at: '2026-12-16T15:00:00Z' }
     await user.type(screen.getByLabelText('Return fare for everyone'), '300')
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
@@ -590,7 +590,7 @@ describe('budget in the trip route', () => {
 
     // Retry reload succeeds: new USD forms are clean and late MYR response cannot overwrite USD summary.
     failTripReload = false
-    await user.click(screen.getByRole('tab', { name: 'Recommendations' }))
+    await user.click(screen.getByRole('tab', { name: 'Cost snapshot' }))
     await user.click(screen.getByRole('button', { name: 'Reload trip' }))
     const tripSummary = screen.getByRole('list', { name: 'Trip summary' })
     expect(await within(tripSummary).findByText(/USD\s*1,200\.00 limit/)).toBeInTheDocument()

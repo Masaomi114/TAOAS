@@ -20,6 +20,22 @@
 .panel[hidden] { display: none; }
 .panel, .recommendations { gap: var(--space-4); }
 
+.extension {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.extension summary {
+  min-height: var(--md-sys-touch-target);
+  align-content: center;
+  cursor: pointer;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+.extension summary:focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
 .surface {
   padding: var(--space-4);
   border-radius: var(--md-sys-shape-corner-medium);

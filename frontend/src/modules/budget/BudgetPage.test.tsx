@@ -23,6 +23,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()), apiGet: api.get, apiPost: api.post,
 }))
 vi.mock('../../pages/tripContext', () => ({
+  useTripEditRevision: () => 0,
   useUpdateCurrentTrip: () => contextState.updateTrip,
   useCurrentTrip: () => contextState.trip,
 }))
@@ -130,11 +131,11 @@ describe('BudgetPage', () => {
     })
   })
 
-  it('explains unavailable provider prices and generates a saved snapshot', async () => {
+  it('generates a saved snapshot without searching external providers', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><BudgetPage /></MemoryRouter>)
 
-    expect(await screen.findAllByText('Unavailable')).not.toHaveLength(0)
+    expect(screen.getByText('External fare and stay recommendations').closest('details')).not.toHaveAttribute('open')
 
     await user.click(screen.getByRole('button', { name: 'Generate plan' }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/estimate', expect.objectContaining({
@@ -143,27 +144,17 @@ describe('BudgetPage', () => {
       transport_price: null,
       rooms: 1,
     })))
-    expect(await screen.findByText(/No flight or train fare provider/)).toBeInTheDocument()
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/transport', {
-      trip_id: 7, methods: ['flight', 'train'], sort_by: 'price_asc',
-    }))
-    expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/accommodation', {
-      trip_id: 7, sort_by: 'price_asc',
-    })
+    expect(api.post.mock.calls.filter(([path]) => path.includes('/recommendations/'))).toHaveLength(0)
   })
 
-  it('refreshes both recommendation sections after category budgets are saved', async () => {
+  it('does not search providers after category budgets are saved', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><BudgetPage /></MemoryRouter>)
     await user.click(await screen.findByRole('tab', { name: 'Expense Ledger' }))
     await user.click(await screen.findByRole('button', { name: 'Save budgets' }))
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/transport', {
-      trip_id: 7, methods: ['flight', 'train'], sort_by: 'price_asc',
-    }))
-    expect(api.post).toHaveBeenCalledWith('/api/budget/v1/recommendations/accommodation', {
-      trip_id: 7, sort_by: 'price_asc',
-    })
+    await waitFor(() => expect(api.post).toHaveBeenCalled())
+    expect(api.post.mock.calls.filter(([path]) => path.includes('/recommendations/'))).toHaveLength(0)
   })
 
   it('prefills matching MYR snapshot prices and submits expected_currency', async () => {

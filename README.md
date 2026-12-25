@@ -8,11 +8,11 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current release: TAOAS v1.0.0 (`1.0.0`)**; **latest published GitHub Release
-zip: `TAOAS-v1.0.0-windows-x64.zip`**. All four travel modules (M1 Destination,
+**Current release: TAOAS v1.0.1 (`1.0.1`)**; **latest published GitHub Release
+zip: `TAOAS-v1.0.1-windows-x64.zip`**. All four travel modules (M1 Destination,
 M2 Budget, M3 Itinerary, M4 Journal & Travel Moments) are integrated end-to-end
 around a single `tripId` on the unified Material Design 3 desktop interface
-(full PR-by-PR version history from `0.0.1-ea` through `1.0.0` is tracked in
+(full PR-by-PR version history from `0.0.1-ea` through `1.0.1` is tracked in
 [Versions.md](Versions.md)):
 
 - **Destination (M1)** is complete: AI travel consultant (DeepSeek) with shared
@@ -42,12 +42,12 @@ around a single `tripId` on the unified Material Design 3 desktop interface
   target v1 contracts.
 
 See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
-[changelog](CHANGELOG.md) and the [v1.0.0 release notes](docs/releases/v1.0.0.md).
+[changelog](CHANGELOG.md) and the [v1.0.1 release notes](docs/releases/v1.0.1.md).
 
 ## Download the Windows app
 
 1. Open the project's **Releases** page on GitHub and download
-   `TAOAS-v1.0.0-windows-x64.zip` from the latest release.
+   `TAOAS-v1.0.1-windows-x64.zip` from the latest release.
 2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
    A DeepSeek API setup dialog opens first so you can paste your API key (or
    skip to run without AI), and then your browser opens TAOAS. No Python,
@@ -63,7 +63,7 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Status in v1.0.0 (`main` & `dev`) | Owner |
+| Module | What it does | Status in v0.1.0 EA | Status in v1.0.1 (`main` & `dev`) | Owner |
 | --- | --- | --- | --- | --- |
 | Destination (`/api/destination`) | AI consultation, scores the destination, compares alternatives | Stub | Real: DeepSeek consultation + shared draft, 95-key Malaysia catalog, Open-Meteo weather/climate normals, dated GDELT / U.S. advisories, saved-trip direct goal checks, fixed-date comparisons & confirmed switch | M1 teammate + integration lead |
 | Budget (`/api/budget/v1`) | Estimates transport & stay costs, category budgets & actual ledger | Stub prices, real totals | Real: persisted `BudgetEstimateSnapshot` (`0008`–`0009`), category budget plan, `Expense Ledger`, currency `409` guard & shared M3/M4 read-only cards | M2 teammate |

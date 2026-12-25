@@ -1,6 +1,6 @@
 # TAOAS 版本演进记录（基于历史 Pull Request）
 
-本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #50+）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `1.0.0`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)（`v0.1.0-ea`、`v0.2.0-beta`、`v0.8.4-beta` 与 `v1.0.0`）。
+本文件以仓库真实合并到主干的全部历史 **Pull Request（PR #1 – #58+）** 为唯一依据，按语义化版本（SemVer）逐个 PR 建立完整的版本号台账（`0.0.1-ea` → `1.0.1`），汇总各版本的提交哈希、负责成员、核心变更、模块完成度与数据库迁移演进。英文变更详情见 [CHANGELOG.md](CHANGELOG.md)，已发布的 GitHub Release 说明见 [docs/releases/](docs/releases/)（`v0.1.0-ea`、`v0.2.0-beta`、`v0.8.4-beta`、`v1.0.0` 与 `v1.0.1`）。
 
 ## 1. 版本编号与同步机制
 
@@ -11,17 +11,18 @@
   - **`0.7.5-beta`（PR #30，GitHub Release 标签 `v0.2.0-beta`）起转入 `-beta` 阶段**；PR #33 起落地 Material Design 3 桌面壳与新架构（`0.8.x-beta`，含 Release `v0.8.4-beta`）；PR #40–#50 完成四大模块持久化闭环、跨模块联调与全站桌面 MD3 统一，正式晋升至稳定里程碑 **`1.0.0`**（GitHub Release 标签 `v1.0.0`）。
   - *(注：GitHub 上的 PR `#7`、`#23`、`#39`、`#41` 为已替代或未合并关闭分支，由后续正式 PR 承接。)*
 - **代码中的版本单一事实来源（CI 强校验）**：
-  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "1.0.0"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
-  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "1.0.0"`（驱动右上角账户菜单 `"TAOAS v1.0.0"` 与打包脚本 `packaging/build_windows.ps1`）；
+  - 后端：[`backend/app/__init__.py`](backend/app/__init__.py) 的 `__version__ = "1.0.1"`（驱动 `/health`、`/docs`、桌面启动横幅与 `openapi.json`）；
+  - 前端：[`frontend/package.json`](frontend/package.json)（及 `package-lock.json`）的 `"version": "1.0.1"`（驱动右上角账户菜单 `"TAOAS v1.0.1"` 与打包脚本 `packaging/build_windows.ps1`）；
   - 测试：[`backend/tests/core/test_version.py`](backend/tests/core/test_version.py) 强制校验前后端与运行期 OpenAPI 的版本号完全一致。
 - **每次版本递增的同步命令**：更新 `__version__` 与 `npm version <ver> --no-git-tag-version` 后，在 `backend/` 运行 `python scripts/export_openapi.py` 和 `python scripts/export_target_openapi.py`，在 `frontend/` 运行 `npm run gen:api` 和 `npm run gen:api:target`，并登记到本文件与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
-## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `1.0.0`）
+## 2. 全量 PR 版本演进总表（`0.0.1-ea` → `1.0.1`）
 
 | 版本号 | 展示名 | 合并日期 | 对应 PR | 分支名 | 合并提交 | 主要贡献者 | Alembic Head（表数） | 核心变更摘要 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`1.0.1`** | **v1.0.1** *(Release `v1.0.1`)* | 2026-12-25 | [#54](https://github.com/Masaomi114/TAOAS/pull/54)–[#58](https://github.com/Masaomi114/TAOAS/pull/58)+ | `fix/v1.0.1-supervisor-review` | tag `v1.0.1` | Masaomi114 / Canderla-Lin | `0012`（22 业务表） | **Supervisor 审阅同步补丁发行版**：合入共享行程原地编辑与预算草稿保留（`#57`）、M1 目标不匹配评分/组合方案确认保存/DeepSeek 60s 超时与等待提示（`#54`–`#56`）、M2 `Cost snapshot` 精简交互（`#58`），修复 M3 顶栏独立显示 `Recorded expenses`（`TC-09`）、M4 手动编辑单步合并撤销（`TC-14`）及目录外目的地边界提示与一键修复入口（`TC-03`），升级版本号与发行包至 `1.0.1`（`TAOAS-v1.0.1-windows-x64.zip`） |
 | **`1.0.0`** | **v1.0.0** *(Release `v1.0.0`)* | 2026-12-22 | [#50](https://github.com/Masaomi114/TAOAS/pull/50)+ | `feature/release-1.0.0` | `85d94d2`+ *(tag `v1.0.0`)* | Masaomi114 / 全组 | `0012`（22 业务表） | **正式里程碑发行版**：通过 Oracle 11g Thick 双库（`TAOAS_TEST` + `TAOAS_DEV`）`AC-01`–`AC-25` 全流程终验，合入 `main` 并升级版本号与发行文档至 `1.0.0`（`TAOAS-v1.0.0-windows-x64.zip`） |
 | `0.9.8-rc` | v0.9.8 RC | 2026-12-22 | [#49](https://github.com/Masaomi114/TAOAS/pull/49) | `feature/apply-destination-choice` | `43b046b` | Canderla-Lin | `0012`（22 业务表） | M1 已保存行程确认更换高分候选目的地 MD3 `<dialog>`，自动衔接预算重算与行程重排提示 |
 | `0.9.7-rc` | v0.9.7 RC | 2026-12-22 | [#48](https://github.com/Masaomi114/TAOAS/pull/48) | `feature/destination-comparison` | `fd82a0a` | Canderla-Lin | `0012`（22 业务表） | M1 完成目标评估后按需发起固定日期多目的地横向评分对比（`POST /api/destination/consult/compare`） |
@@ -69,7 +70,7 @@
 | `0.0.2-ea` | v0.0.2 EA | 2026-10-29 | [#2](https://github.com/Masaomi114/TAOAS/pull/2) | `feature/fake-auth` | `d7335d4` | Masaomi114 | `0001`（1 张） | 临时假认证（`FAKE_AUTH`）、`0001_user_account` 建表、`GET /api/users/me` 与 PostgreSQL CI 测试 |
 | `0.0.1-ea` | v0.0.1 EA | 2026-10-29 | [#1](https://github.com/Masaomi114/TAOAS/pull/1) | `dev`（含初始提交 `2398517`） | `b0d4f5a` | JI TIANJIAO | 无表 | FastAPI 后端初始骨架（`/health`、各模块 `/ping`）与 `AGENTS.md` Git 分支协作规范 |
 
-> **发行包说明**：GitHub Releases 历史与当前预编译 Windows 安装包包括：`v0.1.0-ea`（PR #12）、`v0.2.0-beta`（PR #30）、`v0.8.4-beta`（PR #37）与最新正式稳定版 **`v1.0.0`**（`TAOAS-v1.0.0-windows-x64.zip`，对应 PR #50+）；当前 `main` 与 `dev` 代码版本号统一为 **`1.0.0`**。
+> **发行包说明**：GitHub Releases 历史与当前预编译 Windows 安装包包括：`v0.1.0-ea`（PR #12）、`v0.2.0-beta`（PR #30）、`v0.8.4-beta`（PR #37）、`v1.0.0`（PR #52）与最新正式稳定版 **`v1.0.1`**（`TAOAS-v1.0.1-windows-x64.zip`）；当前代码版本号统一为 **`1.0.1`**。
 
 ---
 

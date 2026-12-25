@@ -78,7 +78,7 @@ export function ItineraryPage() {
   const trip = useCurrentTrip()
   const updateTrip = useUpdateCurrentTrip()
   const hasBudgetFields = typeof trip.budget === 'number' && Boolean(trip.currency)
-  const savedBudget = useSavedTripBudget(trip)
+  const savedBudget = useSavedTripBudget(trip, { includeLedgerSummary: true })
   const current = useApi(`itinerary-${trip.id}`, () => loadItinerary(trip.id, null))
   // null: show the current version; a number: show that saved version read-only.
   const [viewedVersion, setViewedVersion] = useState<number | null>(null)
@@ -120,7 +120,7 @@ export function ItineraryPage() {
   function reloadFromServer() {
     current.reload()
     if (hasBudgetFields) {
-      savedBudget.reloadEstimate()
+      savedBudget.reloadAll()
     }
     if (updateTrip) {
       void apiGet<TripRead>(`/api/trips/${trip.id}`)
@@ -413,7 +413,7 @@ function ItineraryBudgetStrip({
   trip: TripRead
   savedBudget: UseSavedTripBudgetResult
 }) {
-  const { estimate, tripLimit, tripCurrency } = savedBudget
+  const { estimate, ledger, tripLimit, tripCurrency } = savedBudget
 
   return (
     <div className={styles.budgetStrip} role="region" aria-label="Saved trip budget">
@@ -457,17 +457,51 @@ function ItineraryBudgetStrip({
         {estimate.state === 'error' && (
           <span className={styles.budgetNote}>Could not load saved budget estimate ({estimate.message}).</span>
         )}
+
+        {ledger.state === 'loading' && (
+          <span className={styles.budgetFact}>
+            <span className={styles.budgetLabel}>Recorded expenses:</span>
+            <span className={styles.budgetNote}>Loading…</span>
+          </span>
+        )}
+
+        {ledger.state === 'ready' && (
+          <span className={styles.budgetFact}>
+            <span className={styles.budgetLabel}>Recorded expenses:</span>
+            <span className={styles.budgetValue}>{formatMoney(ledger.totalExpenses, ledger.currency)}</span>
+            {ledger.excludedEntryCount > 0 && (
+              <span className={styles.budgetNote}>
+                ({pluralize(ledger.excludedEntryCount, 'other-currency entry', 'other-currency entries')} excluded)
+              </span>
+            )}
+          </span>
+        )}
+
+        {ledger.state === 'error' && (
+          <span className={styles.budgetFact}>
+            <span className={styles.budgetLabel}>Recorded expenses:</span>
+            <span className={styles.budgetNote}>Could not load recorded expenses ({ledger.message}).</span>
+          </span>
+        )}
       </div>
 
-      {estimate.state === 'error' ? (
-        <Button variant="text" onClick={savedBudget.reloadEstimate}>
-          Retry budget
-        </Button>
-      ) : (
-        <ButtonLink to={`/trips/${trip.id}/budget`} variant="text">
-          {estimate.state === 'none' ? 'Estimate in Budget' : 'Open Budget'}
-        </ButtonLink>
-      )}
+      <div className={styles.budgetActions}>
+        {estimate.state === 'error' && (
+          <Button variant="text" onClick={savedBudget.reloadEstimate}>
+            Retry budget
+          </Button>
+        )}
+        {ledger.state === 'error' && (
+          <Button variant="text" onClick={savedBudget.reloadLedger}>
+            Retry expenses
+          </Button>
+        )}
+        {estimate.state !== 'error' && (
+          <ButtonLink to={`/trips/${trip.id}/budget`} variant="text">
+            {estimate.state === 'none' ? 'Estimate in Budget' : 'Open Budget'}
+          </ButtonLink>
+        )}
+      </div>
     </div>
   )
 }

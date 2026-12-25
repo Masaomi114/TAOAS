@@ -1,36 +1,18 @@
-import { useId, useRef, useState } from 'react'
+import { useState } from 'react'
 import { apiPost, type Schemas } from '../../api/client'
 import { Button, EstimatedBadge, SourceInfo, UnavailableValue } from '../../components'
 import styles from './DestinationChatPage.module.css'
+import { AnalysisStatus } from './AnalysisStatus'
 
 type Result = Schemas['DestinationComparison']
 type Props = {
   analysis: Schemas['DestinationConsultResponse']
   language: 'en' | 'zh'
-  onApply?: (destination: string) => Promise<void>
+  onChoose?: (destination: string) => void
 }
 
 /** Comparing is read-only. Only a confirmed choice can update a saved trip. */
-export function DestinationComparison({ analysis, language, onApply }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const [choice, setChoice] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  async function confirmChoice() {
-    if (!onApply || !choice || saving) return
-    setSaving(true)
-    setFailed(false)
-    try {
-      await onApply(choice)
-      dialog.current?.close()
-    } catch {
-      setFailed(true)
-    } finally {
-      setSaving(false)
-    }
-  }
+export function DestinationComparison({ analysis, language, onChoose }: Props) {
   const [state, setState] = useState<'idle' | 'kept' | 'loading' | 'failed' | 'results'>('idle')
   const [result, setResult] = useState<Result>()
   const t = (en: string, zh: string) => language === 'zh' ? zh : en
@@ -65,6 +47,11 @@ export function DestinationComparison({ analysis, language, onApply }: Props) {
   }
 
   return <section className={styles.suggestion} aria-label={t('Destination comparison', '目的地比较')}>
+    {state === 'idle' && (analysis.overall_score <= 60 || goals.some((goal) =>
+      goal.status === 'scored' && goal.score != null && goal.score <= 60
+    )) && <strong className="md-title-medium">
+      {t('Keep your goals and compare other destinations?', '保留旅行目标，看看其他目的地吗？')}
+    </strong>}
     <div className={styles.suggestionActions}>
       <Button variant="tonal" disabled={busy || state === 'kept'} onClick={() => setState('kept')}>
         {t('Keep current plan', '保留当前方案')}
@@ -73,7 +60,9 @@ export function DestinationComparison({ analysis, language, onApply }: Props) {
         {state === 'failed' ? t('Retry comparison', '重新比较') : t('Compare destinations', '推荐其他目的地')}
       </Button>}
     </div>
-    {busy && <span role="status">{t('Comparing the same dates and goals…', '正在按原日期和目标比较…')}</span>}
+    {busy && (language === 'en'
+      ? <AnalysisStatus initial="Comparing the same dates and goals…" />
+      : <span role="status">正在按原日期和目标比较…</span>)}
     {state === 'failed' && <span role="alert">{t('Comparison failed. Your original analysis is unchanged.', '比较失败，已保留原分析。')}</span>}
     {state === 'results' && result && <>
       <div className={styles.scoreHeading}>
@@ -102,29 +91,13 @@ export function DestinationComparison({ analysis, language, onApply }: Props) {
                 <EstimatedBadge isEstimate={factor.is_estimate} source={factor.source} />
               </div>
             })}
-            {onApply && <div>
-              <Button variant="outlined" onClick={() => {
-                setChoice(row.destination)
-                setFailed(false)
-                dialog.current?.showModal()
-              }}>{t(`Choose ${row.destination}`, `选择 ${row.destination}`)}</Button>
+            {onChoose && <div>
+              <Button variant="outlined" onClick={() => onChoose(row.destination)}>
+                {t(`Choose ${row.destination}`, `选择 ${row.destination}`)}
+              </Button>
             </div>}
           </li>)}
         </ol>
-        {onApply && <dialog ref={dialog} aria-labelledby={titleId} className={styles.changeDialog}
-          onCancel={(event) => { if (saving) event.preventDefault() }}>
-          <h2 className="md-headline-small" id={titleId}>{t('Change destination?', '确认更换目的地？')}</h2>
-          <p className="md-title-medium">{trip.destination} → {choice}</p>
-          <p>{t('Dates, goals and budget limit stay the same. Recalculate any budget estimate and regenerate any existing itinerary.',
-            '日期、目标和预算上限不变。已有的预算估算需要重新计算，每日行程需要重新生成。')}</p>
-          {failed && <p role="alert">{t('Could not confirm the update. Please try again.', '未能确认更新，请重试。')}</p>}
-          <div className={styles.suggestionActions}>
-            <Button variant="text" disabled={saving} onClick={() => dialog.current?.close()}>{t('Cancel', '取消')}</Button>
-            <Button variant="filled" disabled={saving} loading={saving} onClick={() => void confirmChoice()}>
-              {t('Confirm change', '确认更换')}
-            </Button>
-          </div>
-        </dialog>}
         <div><EstimatedBadge isEstimate={result.is_estimate} source={result.source} />
           <SourceInfo source={result.source} retrievedAt={result.retrieved_at} />
         </div>

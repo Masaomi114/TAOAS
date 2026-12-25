@@ -43,9 +43,11 @@ DEMO DATA
 START OVER (RESET)
   Close TAOAS, open a Command Prompt in the TAOAS folder and run:
     TAOAS.exe --reset-data
-  Type YES to confirm. This deletes the local TAOAS data folder, including
-  its default SQLite trips and settings. It does not delete an external
-  Oracle database configured separately.
+  Type YES to confirm. After confirmation, this deletes the entire local TAOAS
+  data folder (%LOCALAPPDATA%\TAOAS), including its default SQLite database,
+  settings (.env), saved API keys, encryption key and logs. Back up the folder
+  before use. It does not delete an external Oracle database configured
+  separately.
 
 OTHER OPTIONS
   TAOAS.exe --skip-setup    start directly using the saved .env (no setup dialog)
@@ -55,7 +57,7 @@ OTHER OPTIONS
                             automatically if 8000 is busy)
   TAOAS.exe --help          list all options
 
-TAOAS v1.0.0 includes the unified Desktop Material Design 3 interface across all
+TAOAS {DISPLAY_VERSION} includes the unified Desktop Material Design 3 interface across all
 four Malaysia travel planning modules: Destination consultation, Malaysia
 catalogue & multi-destination comparisons (M1); persisted transport &
 accommodation budget snapshots, category budgets & Expense Ledger (M2);

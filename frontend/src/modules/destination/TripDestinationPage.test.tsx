@@ -97,7 +97,7 @@ describe('TripDestinationPage', () => {
     dialog.showModal = () => { dialog.open = true }
     dialog.close = () => { dialog.open = false }
     await userEvent.click(choose)
-    await userEvent.click(screen.getByText('Cancel'))
+    await userEvent.click(screen.getByText('Cancel change'))
     expect(dialog.open).toBe(false)
     await userEvent.click(screen.getByText('Choose Kuching'))
     expect(dialog).toHaveTextContent('Penang → Kuching')
@@ -110,6 +110,79 @@ describe('TripDestinationPage', () => {
     expect(writes).toEqual([{ destination: 'Kuching' }, { destination: 'Kuching' }])
     expect(screen.queryByText('Overall suitability')).toBeNull()
     expect(screen.getByText('Check trip goals')).toBeInTheDocument()
+  })
+
+  it('saves the exact grouped optimization plan, including confirmed dates', async () => {
+    const trip = makeTestTrip()
+    const writes: unknown[] = []
+    const plans = ['Langkawi', 'Kuching'].map((destination, i) => ({
+      destination, focus_goal: ['Beach', 'Food'][i], overall_score: 90 - i,
+      start_date: '2027-01-01', end_date: '2027-01-03', changes: [], goal_score_changes: [],
+      factor_analyses: [], improvements: [], tradeoffs: [],
+    }))
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/consult') return ok({
+        reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 20,
+        goal_analyses: [{ goal: 'Beach', status: 'scored', score: 20, explanation: 'Limited' }],
+        factor_analyses: [], trip_info: trip,
+      })()
+      if (path.endsWith('/alternatives')) return ok({ plans, unresolved_low_score_goals: [] })()
+      if (path === '/api/trips/7' && init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body))
+        writes.push(patch)
+        return ok({ ...trip, ...patch })()
+      }
+      return ok({ translations: [] })()
+    }))
+    renderInTripHost(<TripDestinationPage />, { section: 'destination', trip })
+    await userEvent.click(screen.getByText('Check trip goals'))
+    await userEvent.click(await screen.findByText('Keep and optimize'))
+    await userEvent.click(await screen.findByText('Suggest date changes'))
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+    dialog.showModal = () => { dialog.open = true }
+    dialog.close = () => { dialog.open = false }
+    await userEvent.click((await screen.findAllByText('Use this plan'))[1])
+    expect(dialog).toHaveTextContent('Penang → Kuching')
+    expect(dialog).toHaveTextContent('2027')
+    expect(writes).toEqual([])
+    await userEvent.click(screen.getByText('Confirm change'))
+    expect(await screen.findByText('Trip updated.')).toBeInTheDocument()
+    expect(writes).toEqual([{ destination: 'Kuching', start_date: '2027-01-01', end_date: '2027-01-03' }])
+  })
+
+  it.each([
+    { destination: 'Kuching', start_date: '2027-01-01', end_date: '2027-01-03' },
+    { destination: 'Kuching' },
+    { start_date: '2026-12-19' },
+    { end_date: '2026-12-25' },
+  ])('rejects a conflicting second turn before comparison and allows retry: %o', async (conflict) => {
+    const trip = makeTestTrip({ origin: 'China', request_text: 'Street food' })
+    let turn = 0
+    const unexpected: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/destination/factors') return ok({ factors: [] })()
+      if (path === '/api/destination/translate') return ok({ translations: [] })()
+      if (path !== '/api/destination/consult') {
+        unexpected.push(`${init?.method} ${path}`)
+        throw new Error(path)
+      }
+      turn++
+      if (turn === 1) return ok({ reply: 'Confirm', goal_status: 'ready_for_confirmation',
+        goals: ['Street food'], trip_info: trip })()
+      return ok({ reply: 'Done', goal_status: 'confirmed', analysis_status: 'complete', overall_score: 85,
+        goal_analyses: [{ goal: 'Street food', status: 'scored', score: 85,
+          explanation: turn === 2 ? 'Wrong market' : 'Penang markets' }],
+        factor_analyses: [], trip_info: turn === 2 ? conflict : { ...trip, destination: 'Penang, Malaysia' } })()
+    }))
+    renderInTripHost(<TripDestinationPage />, { section: 'destination', trip })
+    await userEvent.click(screen.getByText('Check trip goals'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm goals' }))
+    expect(await screen.findByText(/does not match your saved destination/)).toBeInTheDocument()
+    expect(screen.queryByText('Overall suitability')).toBeNull()
+    expect(screen.queryByText('Compare destinations')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm goals' }))
+    expect(await screen.findByText('Compare destinations')).toBeInTheDocument()
+    expect(unexpected).toEqual([])
   })
 
   it('checks saved goals with the assistant without creating a second trip', async () => {
