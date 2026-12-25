@@ -11,7 +11,8 @@ What it does, in order:
    the database (taoas.db), the settings file (.env) and the logs/ folder.
 2. On the first run, creates that .env with the default data
    sources and a newly generated SETTINGS_ENCRYPTION_KEY (one key per computer).
-3. Loads the .env into the environment, then runs the Alembic migrations.
+3. Loads the .env into the environment, runs the Alembic migrations, and
+   installs the 20 preset Travel Moments stories when not already present.
 4. Starts the web server on 127.0.0.1 (this computer only), port 8000 or the
    next free one, and opens the default browser.
 
@@ -226,11 +227,47 @@ def run_migrations(bundle_dir: Path) -> None:
     command.upgrade(config, "head")
 
 
+def ensure_preset_moments() -> int:
+    """Install the preset Travel Moments stories when none are present yet.
+
+    Startup continues with a warning if sample installation fails so optional
+    preset stories never block launching TAOAS.
+    """
+    try:
+        from scripts import seed_moments
+
+        added, present = seed_moments.run_with_status()
+    except Exception as error:
+        print(
+            f"Warning: could not install preset Travel Moments stories ({error}). "
+            "Continuing startup.",
+            file=sys.stderr,
+        )
+        return 0
+    if added:
+        print(f"Added {added} preset Travel Moments stories ({present} present).")
+    return added
+
+
 def seed_demo_data() -> None:
     """Add the demo trips (see scripts/seed_demo.py) and print what was done."""
-    from scripts import seed_demo
+    from sqlmodel import Session
 
-    print(seed_demo.format_summary(seed_demo.run()))
+    from app.core import db
+    from scripts import seed_demo, seed_moments
+
+    db.create_db_and_tables()
+    with Session(db.engine) as session:
+        summary = seed_demo.seed_demo_trips(session)
+    try:
+        summary.moments_added, summary.moments_present = seed_moments.run_with_status()
+    except Exception as error:
+        print(
+            f"Warning: could not check preset Travel Moments stories ({error}). "
+            "Continuing startup.",
+            file=sys.stderr,
+        )
+    print(seed_demo.format_summary(summary))
 
 
 # ---------- Network ----------
@@ -484,6 +521,7 @@ def start(args: argparse.Namespace, data_dir: Path) -> None:
 
     print("Preparing the database...")
     run_migrations(bundle_dir)
+    ensure_preset_moments()
     if args.seed_demo:
         seed_demo_data()
 

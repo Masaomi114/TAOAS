@@ -97,6 +97,36 @@ def test_migration_failure_does_not_start_servers(monkeypatch: pytest.MonkeyPatc
     assert dev.run_services({}, "node", Path("vite.js")) == 1
 
 
+def test_preset_moments_seeding_failure_warns_and_continues_startup(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Warn and keep starting uvicorn and Vite if preset moments seeding fails."""
+    steps = []
+    children = []
+
+    def run_step(arguments, **kwargs):
+        steps.append(arguments[1:])
+        return SimpleNamespace(returncode=0 if "alembic" in arguments else 2)
+
+    def start(arguments, **kwargs):
+        process = SimpleNamespace(poll=lambda: None)
+        children.append(process)
+        return process
+
+    monkeypatch.setattr(dev.subprocess, "run", run_step)
+    monkeypatch.setattr(dev.subprocess, "Popen", start)
+    monkeypatch.setattr(dev, "wait_for_server", lambda *args: None)
+    monkeypatch.setattr(dev.webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(dev.time, "sleep", lambda seconds: (_ for _ in ()).throw(KeyboardInterrupt()))
+    monkeypatch.setattr(dev, "stop_process", lambda child: None)
+
+    with pytest.raises(KeyboardInterrupt):
+        dev.run_services({"PATH": "node-path"}, "node", Path("vite.js"))
+    assert steps == [["-m", "alembic", "upgrade", "head"], ["-m", "scripts.seed_moments"]]
+    assert len(children) == 2
+    assert "Warning: preset Travel Moments seeding failed; continuing server startup." in capsys.readouterr().err
+
+
 def test_ctrl_c_stops_both_owned_children(monkeypatch: pytest.MonkeyPatch) -> None:
     """Backend reload and Vite children are tracked and stopped on interruption."""
     calls = []

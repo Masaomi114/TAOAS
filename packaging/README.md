@@ -22,7 +22,8 @@ TAOAS-v1.0.1-windows-x64.zip
     └── _internal/          Python, the packages, and these data files:
         ├── frontend_dist/  the built frontend (frontend/dist)
         ├── alembic/        the migrations (0001..0012_journal_album)
-        └── alembic.ini
+        ├── alembic.ini
+        └── scripts/moments_data/  the 20 preset Travel Moments stories & photos
 ```
 
 When `TAOAS.exe` starts, `backend/app/launcher.py` (with `app/launcher_setup.py`):
@@ -36,7 +37,8 @@ When `TAOAS.exe` starts, `backend/app/launcher.py` (with `app/launcher_setup.py`
 3. loads that `.env` without overriding process environment variables; defaults
    `DATABASE_URL` to the data folder's SQLite file and `FRONTEND_DIST_DIR` to
    `_internal\frontend_dist` only when they are not already set;
-4. runs `alembic upgrade head` (through `0012_journal_album`);
+4. runs `alembic upgrade head` (through `0012_journal_album`) and installs the
+   20 preset Travel Moments stories if they are not already present;
 5. starts the server on `127.0.0.1` (port 8000 or the next free one), prints
    the banner and opens the browser.
 

@@ -131,12 +131,19 @@ def stop_process(process: subprocess.Popen) -> None:
 
 
 def run_services(environment: dict[str, str], node: str, vite: Path) -> int:
-    """Migrate once, then run both services in this console until Ctrl+C."""
+    """Migrate and ensure preset moments once, then run both services until Ctrl+C."""
     print("Checking Oracle migrations...", flush=True)
     migration = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
                                cwd=BACKEND, env=environment)
     if migration.returncode != 0:
         return migration.returncode
+    seeding = subprocess.run([sys.executable, "-m", "scripts.seed_moments"],
+                             cwd=BACKEND, env=environment)
+    if seeding.returncode != 0:
+        print(
+            "Warning: preset Travel Moments seeding failed; continuing server startup.",
+            file=sys.stderr,
+        )
     children = []
     process_options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     try:

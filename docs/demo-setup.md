@@ -18,8 +18,9 @@ the repository from source against **Oracle 11g** (`TAOAS_DEV`).
      your DeepSeek API key, model and reasoning effort, then click **Save &
      Start TAOAS** — or click **Skip (Start without AI)** to run manual planning
      without AI.
-   - A console window opens with the `TAOAS v1.0.1` banner, and the browser
-     opens the app at `http://127.0.0.1:8000` (or the next free port).
+   - A console window opens with the `TAOAS v1.0.1` banner (installing the 20
+     preset Malaysia Travel Moments stories on the first start), and the
+     browser opens the app at `http://127.0.0.1:8000` (or the next free port).
    - Closing the console window stops TAOAS.
 4. **Optional, demo trips:** close TAOAS, then in File Explorer click the
    address bar of the `TAOAS` folder, type `cmd` and press Enter. In the
@@ -75,7 +76,8 @@ From the repository root, run:
 .\start-dev.cmd
 ```
 
-It prompts for the development password, migrates Oracle, starts both services
+It prompts for the development password, migrates Oracle, installs the 20
+preset Travel Moments stories if not already present, starts both services
 and opens <http://localhost:5173>. Ctrl+C stops both services.
 
 Sign in on `/login` as `test@taoas.local` (password `123456`, or one of the

@@ -250,3 +250,87 @@ def test_reset_data_keeps_the_folder_without_confirmation(
 
     assert launcher.main(["--reset-data"]) == 0
     assert (data_dir / ".env").is_file()
+
+
+def test_ensure_preset_moments_is_idempotent(
+    test_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Launcher startup installs the 20 preset Moments stories once and skips repeat runs."""
+    assert launcher.ensure_preset_moments() == 20
+    assert "Added 20 preset Travel Moments stories (20 present)." in capsys.readouterr().out
+    assert launcher.ensure_preset_moments() == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_ensure_preset_moments_failure_warns_and_continues_startup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A preset Moments seeding error warns on stderr and never prevents TAOAS from starting."""
+    from scripts import seed_moments
+
+    def broken_seeding() -> tuple[int, int]:
+        raise RuntimeError("corrupt sample archive")
+
+    monkeypatch.setattr(seed_moments, "run_with_status", broken_seeding)
+    assert launcher.ensure_preset_moments() == 0
+    captured = capsys.readouterr()
+    assert "Warning: could not install preset Travel Moments stories (corrupt sample archive)." in captured.err
+
+    data_dir = tmp_path / "data"
+    bundle_dir = tmp_path / "bundle"
+    (bundle_dir / "frontend_dist").mkdir(parents=True)
+    (bundle_dir / "frontend_dist" / "index.html").write_text("<html></html>", encoding="utf-8")
+
+    reached_server = False
+
+    def stop_at_port(*args: Any) -> int:
+        nonlocal reached_server
+        reached_server = True
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr(launcher, "get_bundle_dir", lambda: bundle_dir)
+    monkeypatch.setattr(launcher, "prepare_environment", lambda *args, **kwargs: None)
+    monkeypatch.setattr(launcher, "run_migrations", lambda *args: None)
+    monkeypatch.setattr(launcher, "find_free_port", stop_at_port)
+
+    with pytest.raises(KeyboardInterrupt):
+        launcher.start(launcher.parse_args(["--no-browser"]), data_dir)
+    assert reached_server is True
+
+
+def test_seed_demo_data_continues_when_preset_moments_fail(
+    test_engine: Engine, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--seed-demo still creates the demo trips even if preset Moments seeding fails."""
+    from scripts import seed_moments
+
+    def broken_seeding() -> tuple[int, int]:
+        raise RuntimeError("missing photo asset")
+
+    monkeypatch.setattr(seed_moments, "run_with_status", broken_seeding)
+    launcher.seed_demo_data()
+    captured = capsys.readouterr()
+    assert "Created 3 trip(s)" in captured.out
+    assert "Warning: could not check preset Travel Moments stories (missing photo asset)." in captured.err
+
+
+def test_start_installs_preset_moments_after_migrations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Starting the launcher runs migrations and installs preset Moments even without --seed-demo."""
+    data_dir = tmp_path / "data"
+    bundle_dir = tmp_path / "bundle"
+    (bundle_dir / "frontend_dist").mkdir(parents=True)
+    (bundle_dir / "frontend_dist" / "index.html").write_text("<html></html>", encoding="utf-8")
+
+    steps: list[str] = []
+    monkeypatch.setattr(launcher, "get_bundle_dir", lambda: bundle_dir)
+    monkeypatch.setattr(launcher, "prepare_environment", lambda *args, **kwargs: steps.append("env"))
+    monkeypatch.setattr(launcher, "run_migrations", lambda *args: steps.append("migrate"))
+    monkeypatch.setattr(launcher, "ensure_preset_moments", lambda: steps.append("moments") or 20)
+    monkeypatch.setattr(launcher, "find_free_port", lambda *args: (_ for _ in ()).throw(KeyboardInterrupt()))
+
+    args = launcher.parse_args(["--no-browser"])
+    with pytest.raises(KeyboardInterrupt):
+        launcher.start(args, data_dir)
+    assert steps == ["env", "migrate", "moments"]

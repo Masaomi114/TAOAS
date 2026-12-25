@@ -22,12 +22,14 @@ from app.core.config import settings
 from app.datasources.models import DataSourceSetting
 from app.datasources.service import decrypt_api_key, encrypt_api_key
 from app.itinerary.service import resolve_item_reference
+from app.journal.models import JournalEntry, JournalPublicMoment
 from app.main import app
 from app.trips.models import Trip
 from app.trips.service import get_trip_for_user
 from app.users.builtin_accounts import INITIAL_PASSWORD, TEST_ACCOUNT
 from app.users.models import User
 from app.users.schemas import UserRead
+from scripts import seed_moments
 
 
 # Capture before the global per-test SQLite fixture temporarily replaces settings.
@@ -256,6 +258,44 @@ def exercise_itinerary(client: TestClient, engine: Engine) -> None:
         assert left == 0
 
 
+def exercise_preset_moments_startup(engine: Engine) -> None:
+    """Verify Oracle 11g first and repeat startup seeding, email-collision isolation, and exact counts."""
+    with TestClient(app) as guest_client:
+        registered = guest_client.post(
+            "/api/users/register",
+            json={"email": "mia@samples.invalid", "password": "oracle-real-user"},
+        )
+        assert registered.status_code == 201, registered.text
+
+        assert seed_moments.run_with_status() == (20, 20)
+        engine.dispose()
+        assert seed_moments.run_with_status() == (0, 20)
+
+        # Real user who registered mia@samples.invalid keeps an isolated empty trip list.
+        assert guest_client.get("/api/trips").json() == []
+
+        guest_client.cookies.clear()
+        feed = guest_client.get("/api/journal/moments").json()["items"]
+        samples = [item for item in feed if item["sample_topic"]]
+        assert len(samples) == 20
+        photo_resp = guest_client.get(samples[0]["photo_paths"][0])
+        assert photo_resp.status_code == 200
+        assert photo_resp.headers["content-type"] == "image/webp"
+
+    with Session(engine) as session:
+        one_sample_id = session.exec(
+            select(JournalPublicMoment.entry_id).where(JournalPublicMoment.sample_topic.is_not(None))
+        ).first()
+        assert one_sample_id is not None
+        sample_entry = session.get(JournalEntry, one_sample_id)
+        assert sample_entry is not None
+        session.delete(sample_entry)
+        session.commit()
+
+    engine.dispose()
+    assert seed_moments.run_with_status() == (0, 19)
+
+
 def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     """Check existing HTTP contracts and database constraints against Oracle."""
     monkeypatch.setattr(settings, "settings_encryption_key", Fernet.generate_key().decode())
@@ -399,6 +439,7 @@ def exercise_api_and_storage(engine: Engine, monkeypatch: pytest.MonkeyPatch) ->
         assert client.delete(f"/api/trips/{trip_id}").status_code == 204
         assert client.get(f"/api/trips/{trip_id}").status_code == 404
         exercise_itinerary(client, engine)
+        exercise_preset_moments_startup(engine)
     with Session(engine) as session:
         # Check actual FK enforcement using a complete, otherwise valid row.
         bad = Trip(user_id=999999, **{**payload, "start_date": moment.date(), "end_date": moment.date()})
