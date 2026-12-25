@@ -228,20 +228,46 @@ def run_migrations(bundle_dir: Path) -> None:
 
 
 def ensure_preset_moments() -> int:
-    """Install the 20 preset Travel Moments stories when not already present."""
-    from scripts import seed_moments
+    """Install the preset Travel Moments stories when none are present yet.
 
-    added = seed_moments.run()
+    Startup continues with a warning if sample installation fails so optional
+    preset stories never block launching TAOAS.
+    """
+    try:
+        from scripts import seed_moments
+
+        added, present = seed_moments.run_with_status()
+    except Exception as error:
+        print(
+            f"Warning: could not install preset Travel Moments stories ({error}). "
+            "Continuing startup.",
+            file=sys.stderr,
+        )
+        return 0
     if added:
-        print(f"Added {added} preset Travel Moments stories.")
+        print(f"Added {added} preset Travel Moments stories ({present} present).")
     return added
 
 
 def seed_demo_data() -> None:
     """Add the demo trips (see scripts/seed_demo.py) and print what was done."""
-    from scripts import seed_demo
+    from sqlmodel import Session
 
-    print(seed_demo.format_summary(seed_demo.run()))
+    from app.core import db
+    from scripts import seed_demo, seed_moments
+
+    db.create_db_and_tables()
+    with Session(db.engine) as session:
+        summary = seed_demo.seed_demo_trips(session)
+    try:
+        summary.moments_added, summary.moments_present = seed_moments.run_with_status()
+    except Exception as error:
+        print(
+            f"Warning: could not check preset Travel Moments stories ({error}). "
+            "Continuing startup.",
+            file=sys.stderr,
+        )
+    print(seed_demo.format_summary(summary))
 
 
 # ---------- Network ----------

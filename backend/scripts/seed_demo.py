@@ -111,6 +111,7 @@ class SeedSummary:
     created: list[TripRead] = field(default_factory=list)
     updated: list[TripRead] = field(default_factory=list)
     moments_added: int = 0
+    moments_present: int = 0
 
     @property
     def trips(self) -> list[TripRead]:
@@ -176,9 +177,14 @@ def format_summary(summary: SeedSummary) -> str:
             f"{trip.travellers} traveller(s), {trip.currency} {trip.budget:,.0f}"
         )
     if summary.moments_added:
-        lines.append(f"  Added {summary.moments_added} preset Travel Moments post(s).")
+        lines.append(
+            f"  Added {summary.moments_added} preset Travel Moments post(s) "
+            f"({summary.moments_present} present)."
+        )
     else:
-        lines.append("  Preset Travel Moments posts: 20 already present.")
+        lines.append(
+            f"  Preset Travel Moments posts: {summary.moments_present} already present."
+        )
     lines.append("Open the app and sign in as test@taoas.local to see them.")
     return "\n".join(lines)
 
@@ -189,7 +195,7 @@ def run(reset: bool = False) -> SeedSummary:
     db.create_db_and_tables()
     with Session(db.engine) as session:
         summary = seed_demo_trips(session, reset=reset)
-    summary.moments_added = seed_moments.run()
+    summary.moments_added, summary.moments_present = seed_moments.run_with_status()
     return summary
 
 

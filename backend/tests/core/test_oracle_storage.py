@@ -198,3 +198,19 @@ def test_oracle_lob_and_indexed_key_binding(batch_size: int) -> None:
         assert sizes[binds[4]] is int
     finally:
         engine.dispose()
+
+
+def test_oracle_sample_moments_count_query_avoids_lob_equality() -> None:
+    """Counting sample stories on Oracle 11g uses IS NOT NULL without comparing NCLOB values."""
+    from sqlalchemy import func
+    from app.journal.models import JournalPublicMoment
+
+    stmt = (
+        select(func.count())
+        .select_from(JournalPublicMoment)
+        .where(JournalPublicMoment.sample_topic.is_not(None))
+    )
+    sql = str(stmt.compile(dialect=oracle.dialect()))
+    assert "IS NOT NULL" in sql
+    assert "=" not in sql
+    assert "ORDER BY" not in sql

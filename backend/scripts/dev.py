@@ -140,7 +140,10 @@ def run_services(environment: dict[str, str], node: str, vite: Path) -> int:
     seeding = subprocess.run([sys.executable, "-m", "scripts.seed_moments"],
                              cwd=BACKEND, env=environment)
     if seeding.returncode != 0:
-        return seeding.returncode
+        print(
+            "Warning: preset Travel Moments seeding failed; continuing server startup.",
+            file=sys.stderr,
+        )
     children = []
     process_options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     try:
