@@ -406,3 +406,98 @@ def test_unchanged_patch_keeps_timestamp_and_itinerary_fresh(
     repeated_clear = client.patch(f"/api/trips/{trip_id}", json={"request_text": None})
     assert repeated_clear.status_code == 200
     assert repeated_clear.json()["updated_at"] == cleared_updated_at
+
+
+def test_out_of_catalog_destination_api_boundary_and_repair(
+    client: TestClient,
+) -> None:
+    """TC-03 boundary: free-text destination allows plan/ledger, rejects analyze/snapshot/itinerary (422), and repairs cleanly via PATCH."""
+    created = client.post("/api/trips", json=make_trip_payload(destination="Penang")).json()
+    trip_id = created["id"]
+
+    patched = client.patch(f"/api/trips/{trip_id}", json={"destination": "Russia"})
+    assert patched.status_code == 200
+    assert patched.json()["destination"] == "Russia"
+
+    # Catalog-dependent operations return HTTP 422 on unsupported destinations
+    analyze_res = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": trip_id,
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.5},
+                {"name": "natural_attractions", "weight": 0.5},
+            ],
+        },
+    )
+    assert analyze_res.status_code == 422
+
+    itinerary_res = client.post(
+        "/api/itinerary/generate",
+        json={"trip_id": trip_id, "attractions": [], "expected_version": 0},
+    )
+    assert itinerary_res.status_code == 422
+
+    snapshot_res = client.post(
+        "/api/budget/v1/estimate",
+        json={
+            "trip_id": trip_id,
+            "transport_mode": "flight",
+            "transport_price": 200,
+            "accommodation_price_per_night": 200,
+            "rooms": 1,
+        },
+    )
+    assert snapshot_res.status_code == 422
+
+    # Category budget plan and Expense Ledger remain usable on the same trip ID
+    plan_res = client.post(
+        f"/api/budget/v1/{trip_id}/plan",
+        json={
+            "adults": 2,
+            "minors": 0,
+            "travel": {"total_budget": 500},
+            "accommodation": {"total_budget": 600},
+            "other": {"total_budget": 400},
+            "expected_currency": "MYR",
+        },
+    )
+    assert plan_res.status_code == 200
+
+    expense_res = client.post(
+        f"/api/budget/v1/{trip_id}/expenses",
+        json={
+            "kind": "expense",
+            "category": "other",
+            "amount": 125,
+            "expense_date": "2026-12-01",
+            "description": "Local meal",
+            "traveller_name": None,
+            "expected_currency": "MYR",
+        },
+    )
+    assert expense_res.status_code == 201
+
+    summary_res = client.get(f"/api/budget/v1/{trip_id}/summary")
+    assert summary_res.status_code == 200
+    assert summary_res.json()["total_expenses"] == 125
+
+    # Repairing destination in-place via PATCH restores catalog-dependent operations while preserving ledger
+    repaired = client.patch(f"/api/trips/{trip_id}", json={"destination": "Penang"})
+    assert repaired.status_code == 200
+    assert repaired.json()["id"] == trip_id
+    assert repaired.json()["destination"] == "Penang"
+
+    analyze_after = client.post(
+        "/api/destination/analyze",
+        json={
+            "trip_id": trip_id,
+            "factors": [
+                {"name": "cultural_sites", "weight": 0.5},
+                {"name": "natural_attractions", "weight": 0.5},
+            ],
+        },
+    )
+    assert analyze_after.status_code == 200
+    assert client.get(f"/api/budget/v1/{trip_id}/summary").json()["total_expenses"] == 125
+

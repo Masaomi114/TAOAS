@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronDown,
+  CircleAlert,
   Compass,
   Route,
   Users,
@@ -17,6 +18,7 @@ import { Button, ButtonLink, ErrorState, LargeTitleHeader, LoadingState, useWide
 import { TripForm } from './TripCreatePage'
 import { useCurrentUser } from '../components/RequireAuth/currentUser'
 import { countTripDays, formatDateRange, formatMoney, pluralize } from '../lib/format'
+import { resolveDestination } from '../lib/malaysiaDestinations'
 import { useTripBudgetState, type TripOutletContext } from './tripContext'
 import styles from './TripDetailPage.module.css'
 
@@ -116,6 +118,7 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
   const budget = useTripBudgetState(ownerId, trip)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [focusDestinationOnEdit, setFocusDestinationOnEdit] = useState(false)
   const [lastEdit, setLastEdit] = useState<TripRead>()
   const detailsId = useId()
   const location = useLocation()
@@ -123,6 +126,7 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
   const [editRevision, setEditRevision] = useState(0)
   const outletContext: TripOutletContext = { trip, budget, updateTrip, editRevision }
   const dayCount = countTripDays(trip.start_date, trip.end_date)
+  const supportedDestination = resolveDestination(trip.destination) !== null
 
   // The browser tab names the trip, e.g. "Penang · TAOAS".
   useEffect(() => {
@@ -166,16 +170,55 @@ function TripFrame({ ownerId, trip: initialTrip }: { ownerId: number; trip: Trip
           />
           Trip details
         </button>
-        <Button variant="tonal" onClick={() => setEditing(true)}>Edit trip</Button>
+        <Button
+          variant="tonal"
+          onClick={() => {
+            setFocusDestinationOnEdit(false)
+            setEditing(true)
+          }}
+        >
+          Edit trip
+        </Button>
       </header>
 
-      {editing && <TripForm mode="edit" trip={trip} onCancel={() => setEditing(false)}
-        onSaved={(updated) => {
-          updateTrip(updated)
-          setLastEdit(updated)
-          setEditRevision((revision) => revision + 1)
-          setEditing(false)
-        }} />}
+      {!supportedDestination && (
+        <div className={styles.unsupportedBanner} role="region" aria-label="Unsupported destination notice">
+          <CircleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
+          <p className={styles.unsupportedText}>
+            “{trip.destination}” is outside the Malaysian destination catalog. Destination analysis, cost snapshots,
+            and itinerary generation require a listed Malaysian destination; category budget plans, expense ledger
+            entries, and journal posts remain available.
+          </p>
+          <Button
+            variant="tonal"
+            onClick={() => {
+              setFocusDestinationOnEdit(true)
+              setEditing(true)
+            }}
+          >
+            Choose Malaysian destination
+          </Button>
+        </div>
+      )}
+
+      {editing && (
+        <TripForm
+          mode="edit"
+          trip={trip}
+          focusDestination={focusDestinationOnEdit}
+          onCancel={() => {
+            setFocusDestinationOnEdit(false)
+            setEditing(false)
+          }}
+          onSaved={(updated) => {
+            updateTrip(updated)
+            setLastEdit(updated)
+            setEditRevision((revision) => revision + 1)
+            setFocusDestinationOnEdit(false)
+            setEditing(false)
+          }}
+        />
+      )}
       {lastEdit === trip && !editing && <span role="status" className="md-body-medium">Trip updated.</span>}
 
       {detailsOpen && (

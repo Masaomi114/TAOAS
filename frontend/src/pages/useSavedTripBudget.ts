@@ -1,10 +1,11 @@
+import { useEffect } from 'react'
 import { apiGet, type BudgetEstimateSnapshot, type BudgetSummary, type TripRead } from '../api/client'
 import { useApi } from '../api/useApi'
 import { useCurrentUser } from '../components/RequireAuth/currentUser'
 import { evaluateSavedTripBudget, type SavedTripBudgetEvaluation } from '../lib/savedBudget'
 
 export interface UseSavedTripBudgetOptions {
-  /** Also read `/api/budget/v1/{trip_id}/summary` for actual recorded expenses (used on M4 overview). */
+  /** Also read `/api/budget/v1/{trip_id}/summary` for actual recorded expenses (used on M3 Itinerary and M4 Overview & Journal). */
   includeLedgerSummary?: boolean
 }
 
@@ -39,6 +40,13 @@ export function useSavedTripBudget(
       ? apiGet<BudgetSummary>(`/api/budget/v1/${trip.id}/summary`)
       : Promise.resolve(undefined),
   )
+  const reloadLedger = summaryQuery.reload
+
+  useEffect(() => {
+    if (!includeLedger) return
+    window.addEventListener('budget-ledger-updated', reloadLedger)
+    return () => window.removeEventListener('budget-ledger-updated', reloadLedger)
+  }, [includeLedger, reloadLedger])
 
   const evaluated = evaluateSavedTripBudget({
     trip,

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { BudgetEstimateSnapshot, Itinerary, TripRead } from '../../api/client'
+import type { BudgetEstimateSnapshot, BudgetSummary, Itinerary, TripRead } from '../../api/client'
 import { ItineraryPage } from './ItineraryPage'
 import { makeAttraction, makeItem, makeItinerary, makeUnscheduled } from './testData'
 
@@ -113,12 +113,26 @@ const versionPage = {
   has_more: false,
 }
 
+const zeroSummary: BudgetSummary = {
+  trip_id: 7,
+  currency: 'MYR',
+  total_income: 0,
+  total_expenses: 0,
+  travel_expenses: 0,
+  accommodation_expenses: 0,
+  other_expenses: 0,
+  travel_remaining: { amount: null, amount_status: 'unavailable' },
+  accommodation_remaining: { amount: null, amount_status: 'unavailable' },
+  other_remaining: { amount: null, amount_status: 'unavailable' },
+  excluded_entry_count: 0,
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status })
 }
 
 /** A fake backend: answers by path; `handlers` can override single paths. */
-function stubBackend(handlers: Record<string, (init?: RequestInit) => Response> = {}) {
+function stubBackend(handlers: Record<string, (init?: RequestInit) => Response | Promise<Response>> = {}) {
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${path.split('?')[0]}`
     if (handlers[key]) return handlers[key](init)
@@ -126,6 +140,7 @@ function stubBackend(handlers: Record<string, (init?: RequestInit) => Response> 
     if (key === 'GET /api/itinerary/7/versions') return json(versionPage)
     if (key === 'GET /api/itinerary/7/versions/1') return json(makeItinerary({ version: 1, items: [] }))
     if (key === 'GET /api/budget/v1/7') return json({ detail: 'Budget estimate not found' }, 404)
+    if (key === 'GET /api/budget/v1/7/summary') return json(zeroSummary)
     if (key === 'GET /api/itinerary/attractions') {
       return json({ items: [makeAttraction('penang-hill', 'Penang Hill', 'natural')], next_cursor: null, has_more: false })
     }
@@ -298,5 +313,93 @@ describe('ItineraryPage', () => {
     expect(screen.queryByRole('button', { name: 'Lock' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Overview & journal' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Plan again' })).toBeInTheDocument()
+  })
+
+  it('displays Recorded expenses independently of estimate difference (TC-09: 1500 limit, 600 estimate, 125 expense -> 900 remaining, never 725) and refreshes on ledger update', async () => {
+    let totalExpenses = 125
+    stubBackend({
+      'GET /api/budget/v1/7': () => json(savedEstimate),
+      'GET /api/budget/v1/7/summary': () =>
+        json({ ...zeroSummary, total_expenses: totalExpenses, other_expenses: totalExpenses }),
+    })
+    renderPage()
+    const strip = await screen.findByRole('region', { name: 'Saved trip budget' })
+    await vi.waitFor(() => expect(strip).toHaveTextContent('Recorded expenses:MYR 125.00'))
+    expect(strip).toHaveTextContent('Trip limit:MYR 1,500.00')
+    expect(strip).toHaveTextContent('Transport & stay estimate:MYR 600.00')
+    expect(strip).toHaveTextContent('MYR 900.00 remaining vs limit')
+    expect(strip).not.toHaveTextContent('725')
+
+    // Adding a new expense updates Recorded expenses while keeping estimate remaining at 900.00
+    totalExpenses = 210
+    act(() => {
+      window.dispatchEvent(new Event('budget-ledger-updated'))
+    })
+    await vi.waitFor(() => expect(strip).toHaveTextContent('Recorded expenses:MYR 210.00'))
+    expect(strip).toHaveTextContent('MYR 900.00 remaining vs limit')
+    expect(strip).not.toHaveTextContent('690')
+  })
+
+  it('separates loading, zero, error+retry, excluded-currency, and trip/currency switch states for Recorded expenses (TC-09)', async () => {
+    let resolveSummary: ((response: Response) => void) | undefined
+    let callCount = 0
+    stubBackend({
+      'GET /api/budget/v1/7': () => json(savedEstimate),
+      'GET /api/budget/v1/7/summary': () => {
+        callCount += 1
+        if (callCount === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveSummary = resolve
+          })
+        }
+        if (callCount === 2) {
+          return json({ ...zeroSummary, total_expenses: 0, excluded_entry_count: 2 })
+        }
+        return json({ ...zeroSummary, currency: 'USD', total_expenses: 85 })
+      },
+      'GET /api/itinerary/8': () => json({ ...itinerary, trip_id: 8 }),
+      'GET /api/itinerary/8/versions': () => json({ ...versionPage, items: [] }),
+      'GET /api/budget/v1/8': () => json({ detail: 'Budget estimate not found' }, 404),
+      'GET /api/budget/v1/8/summary': () => json({ ...zeroSummary, trip_id: 8, currency: 'USD', total_expenses: 45 }),
+    })
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Outlet context={{ trip }} />}>
+            <Route index element={<ItineraryPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const strip = await screen.findByRole('region', { name: 'Saved trip budget' })
+    expect(strip).toHaveTextContent('Recorded expenses:Loading…')
+
+    // First response fails -> shows independent ledger error & Retry expenses button
+    act(() => {
+      resolveSummary?.(json({ detail: 'Ledger service unavailable' }, 503))
+    })
+    await vi.waitFor(() => expect(strip).toHaveTextContent('Could not load recorded expenses'))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry expenses' }))
+
+    // Retry succeeds with explicit zero and excluded foreign-currency count
+    await vi.waitFor(() => expect(strip).toHaveTextContent('Recorded expenses:MYR 0.00'))
+    expect(strip).toHaveTextContent('2 other-currency entries excluded')
+
+    // Switching trip and currency fetches the new trip's USD ledger independently
+    const usdTrip: TripRead = { ...trip, id: 8, destination: 'Langkawi', currency: 'USD', budget: 800 }
+    rerender(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Outlet context={{ trip: usdTrip }} />}>
+            <Route index element={<ItineraryPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+    const nextStrip = await screen.findByRole('region', { name: 'Saved trip budget' })
+    await vi.waitFor(() => expect(nextStrip).toHaveTextContent('Recorded expenses:USD 45.00'))
+    expect(nextStrip).toHaveTextContent('Trip limit:USD 800.00')
   })
 })

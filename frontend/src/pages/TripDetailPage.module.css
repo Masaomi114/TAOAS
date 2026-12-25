@@ -123,6 +123,31 @@
   overflow-wrap: anywhere;
 }
 
+.unsupportedBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 0 calc(var(--md-sys-layout-trip-rail-width) + var(--space-8) - var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+}
+
+.unsupportedBanner svg {
+  flex: none;
+  color: var(--md-sys-color-error);
+}
+
+.unsupportedText {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
+
 /* ---------- Section rail and content ---------- */
 
 .body {
@@ -243,7 +268,8 @@
 /* Below 600 px (MD3 compact): the summary spans the width and the rail becomes a row. */
 @media (max-width: 599px) {
   .summary,
-  .details {
+  .details,
+  .unsupportedBanner {
     margin-left: 0;
   }
 
