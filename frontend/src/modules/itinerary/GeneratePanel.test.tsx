@@ -249,6 +249,32 @@ describe('GeneratePanel', () => {
     expect(screen.getByRole('button', { name: 'Let TAOAS choose and generate' })).toBeDisabled()
   })
 
+  it('includes trip custom places in the selectable checklist and keeps same-city locked custom places compatible', async () => {
+    const customPlace = {
+      id: 4,
+      trip_id: 7,
+      created_at: '2026-12-20T00:00:00Z',
+      updated_at: '2026-12-20T00:00:00Z',
+      attraction: makeAttraction('custom-4', 'Uncle Lim Kopitiam', 'market', {
+        is_custom: true,
+        custom_place_id: 4,
+      }),
+    }
+    const fetchMock = stubFetch(new Response(JSON.stringify(makeItinerary()), { status: 200 }))
+    render(<GeneratePanel tripId={7} current={undefined} customPlaces={[customPlace]} onGenerated={vi.fn()} />)
+
+    const checkbox = await screen.findByRole('checkbox', { name: /Uncle Lim Kopitiam/ })
+    expect(screen.getByText('Custom')).toBeInTheDocument()
+    fireEvent.click(checkbox)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate with 1 chosen' }))
+
+    await vi.waitFor(() =>
+      expect(postedCall(fetchMock).body).toMatchObject({
+        attractions: [{ attraction_id: 'custom-4' }],
+      }),
+    )
+  })
+
   it('closes without generating when cancelled', async () => {
     const fetchMock = stubFetch(new Response('{}', { status: 200 }))
     const onCancel = vi.fn()

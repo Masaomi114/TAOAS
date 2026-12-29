@@ -826,6 +826,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/{trip_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atomically save a reordered or batch-adjusted schedule as a single version */
+        put: operations["put_api_itinerary_trip_id_schedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List custom places belonging to an owned trip */
+        get: operations["get_api_itinerary_trip_id_custom_places"];
+        put?: never;
+        /** Create a reusable custom place for an owned trip */
+        post: operations["post_api_itinerary_trip_id_custom_places"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Malaysia coordinates for a custom place name */
+        post: operations["post_api_itinerary_trip_id_custom_places_geocode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a custom place from a trip */
+        delete: operations["delete_api_itinerary_trip_id_custom_places_place_id"];
+        options?: never;
+        head?: never;
+        /** Update a custom place definition and sync active scheduled occurrences */
+        patch: operations["patch_api_itinerary_trip_id_custom_places_place_id"];
+        trace?: never;
+    };
     "/api/journal": {
         parameters: {
             query?: never;
@@ -1408,7 +1478,7 @@ export interface components {
         };
         /**
          * AttractionSnapshot
-         * @description Catalog information frozen at generation, including its provenance.
+         * @description Catalog or custom-place information frozen at generation, with provenance.
          */
         AttractionSnapshot: {
             /** Attraction Id */
@@ -1420,10 +1490,37 @@ export interface components {
              * @enum {string}
              */
             type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
-            /** Lat */
-            lat: number;
-            /** Lng */
-            lng: number;
+            /**
+             * Lat
+             * @default null
+             */
+            lat: number | null;
+            /**
+             * Lng
+             * @default null
+             */
+            lng: number | null;
+            /**
+             * Coordinates Status
+             * @default available
+             * @enum {string}
+             */
+            coordinates_status: "available" | "unavailable";
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
+            /**
+             * Custom Place Id
+             * @default null
+             */
+            custom_place_id: number | null;
+            /**
+             * Notes
+             * @default null
+             */
+            notes: string | null;
             opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
             /**
              * Opening Hours Status
@@ -1926,6 +2023,185 @@ export interface components {
             type: string;
         };
         /**
+         * CustomPlaceCreate
+         * @description Create a reusable custom place for one trip; only name is required.
+         */
+        CustomPlaceCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default other
+             * @enum {string}
+             */
+            type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
+            /**
+             * Visit Duration Min
+             * @default 60
+             */
+            visit_duration_min: number;
+            /** @default null */
+            opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
+            /**
+             * Lat
+             * @default null
+             */
+            lat: number | null;
+            /**
+             * Lng
+             * @default null
+             */
+            lng: number | null;
+            /**
+             * Coord Source
+             * @default null
+             */
+            coord_source: string | null;
+            /**
+             * Notes
+             * @default null
+             */
+            notes: string | null;
+        };
+        /**
+         * CustomPlaceGeocodeRequest
+         * @description Look up coordinates for a custom place name within the trip's destination.
+         */
+        CustomPlaceGeocodeRequest: {
+            /** Query */
+            query: string;
+        };
+        /**
+         * CustomPlaceGeocodeResponse
+         * @description Honest geocoding lookup result; unavailable when no match or provider fails.
+         */
+        CustomPlaceGeocodeResponse: {
+            /**
+             * Coordinates Status
+             * @enum {string}
+             */
+            coordinates_status: "available" | "unavailable";
+            /**
+             * Matched Name
+             * @default null
+             */
+            matched_name: string | null;
+            /**
+             * Lat
+             * @default null
+             */
+            lat: number | null;
+            /**
+             * Lng
+             * @default null
+             */
+            lng: number | null;
+            /**
+             * Source
+             * @default null
+             */
+            source: string | null;
+            /**
+             * Retrieved At
+             * @default null
+             */
+            retrieved_at: string | null;
+        };
+        /**
+         * CustomPlaceMutationResponse
+         * @description Updated custom place plus the refreshed itinerary when active stops were synced.
+         */
+        CustomPlaceMutationResponse: {
+            custom_place: components["schemas"]["CustomPlaceRead"];
+            /** @default null */
+            itinerary: components["schemas"]["ItinerarySnapshot"] | null;
+        };
+        /**
+         * CustomPlaceRead
+         * @description A saved custom place belonging to one trip.
+         */
+        CustomPlaceRead: {
+            /** Id */
+            id: number;
+            /** Trip Id */
+            trip_id: number;
+            attraction: components["schemas"]["AttractionSnapshot"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CustomPlaceUpdate
+         * @description Partial update to a trip's custom place; syncs active occurrences when present.
+         */
+        CustomPlaceUpdate: {
+            /**
+             * Name
+             * @default null
+             */
+            name: string | null;
+            /**
+             * Type
+             * @default null
+             */
+            type: ("cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other") | null;
+            /**
+             * Visit Duration Min
+             * @default null
+             */
+            visit_duration_min: number | null;
+            /** @default null */
+            opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
+            /**
+             * Clear Opening Hours
+             * @default false
+             */
+            clear_opening_hours: boolean;
+            /**
+             * Lat
+             * @default null
+             */
+            lat: number | null;
+            /**
+             * Lng
+             * @default null
+             */
+            lng: number | null;
+            /**
+             * Clear Coordinates
+             * @default false
+             */
+            clear_coordinates: boolean;
+            /**
+             * Coord Source
+             * @default null
+             */
+            coord_source: string | null;
+            /**
+             * Notes
+             * @default null
+             */
+            notes: string | null;
+            /**
+             * Clear Notes
+             * @default false
+             */
+            clear_notes: boolean;
+            /**
+             * Expected Version
+             * @description Optional current itinerary version when syncing scheduled occurrences.
+             * @default null
+             */
+            expected_version: number | null;
+        };
+        /**
          * DataSourceRead
          * @description One service as shown on the Data Sources page.
          */
@@ -2400,16 +2676,17 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.1
+             * @default 1.1.0
              */
             version: string;
         };
         /**
          * ItemSnapshotCreate
-         * @description Add one catalog attraction to the current snapshot as a locked visit.
+         * @description Add one catalog or custom place to the snapshot as a locked visit.
          *
          *     Without day the service picks the best free slot on any trip day; with
          *     day only, the best slot on that day. start_time needs a day.
+         *     expected_version=0 bootstraps Version 1 on a trip with no itinerary yet.
          */
         ItemSnapshotCreate: {
             /** Expected Version */
@@ -2431,6 +2708,12 @@ export interface components {
              * @default null
              */
             user_priority: number | null;
+            /**
+             * Visit Duration Min
+             * @description Optional. Override typical stay length in minutes for this visit.
+             * @default null
+             */
+            visit_duration_min: number | null;
         };
         /**
          * ItemSnapshotUpdate
@@ -2454,6 +2737,18 @@ export interface components {
              * @default null
              */
             locked: boolean | null;
+            /**
+             * Visit Duration Min
+             * @description Optional. Adjust how many minutes this visit lasts (15..720).
+             * @default null
+             */
+            visit_duration_min: number | null;
+            /**
+             * Priority
+             * @description Optional. Update the priority of this scheduled visit.
+             * @default null
+             */
+            priority: ("high" | "medium" | "low") | null;
         };
         /**
          * ItineraryDaySnapshot
@@ -2595,7 +2890,7 @@ export interface components {
              * @default generated
              * @enum {string}
              */
-            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed" | "schedule_updated";
         };
         /**
          * ItineraryVersionPage
@@ -2631,7 +2926,7 @@ export interface components {
              * @default generated
              * @enum {string}
              */
-            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed" | "schedule_updated";
         };
         /**
          * JournalSharePage
@@ -2910,6 +3205,83 @@ export interface components {
              * @description Exact set of incompatible locked item_ids the user agreed to release.
              */
             release_item_ids: number[];
+        };
+        /**
+         * ScheduleDayInput
+         * @description Target ordered sequence of visits for one trip date.
+         */
+        ScheduleDayInput: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Items */
+            items: components["schemas"]["ScheduleItemInput"][];
+        };
+        /**
+         * ScheduleItemInput
+         * @description One scheduled visit inside an atomic full-schedule save/reorder request.
+         */
+        ScheduleItemInput: {
+            /**
+             * Item Id
+             * @description Existing logical item_id to keep; null allocates a new item_id.
+             * @default null
+             */
+            item_id: number | null;
+            /**
+             * Attraction Id
+             * @description Catalog attraction_id or 'custom-{id}' belonging to this trip.
+             */
+            attraction_id: string;
+            /**
+             * Start Time
+             * @description Explicit local start time; may be omitted on auto_reflow_days.
+             * @default null
+             */
+            start_time: string | null;
+            /**
+             * Visit Duration Min
+             * @description Optional stay duration in minutes (15..720).
+             * @default null
+             */
+            visit_duration_min: number | null;
+            /**
+             * Priority
+             * @description Visit priority; defaults from trip preferences when omitted on new items.
+             * @default null
+             */
+            priority: ("high" | "medium" | "low") | null;
+            /**
+             * Locked
+             * @description Whether future automatic generations keep this visit fixed.
+             * @default false
+             */
+            locked: boolean;
+        };
+        /**
+         * ScheduleSaveRequest
+         * @description Atomically save a reordered or batch-edited schedule as a single new version.
+         */
+        ScheduleSaveRequest: {
+            /**
+             * Expected Version
+             * @description Current saved version (or 0 to bootstrap Version 1 on an empty trip).
+             */
+            expected_version: number;
+            /** Days */
+            days: components["schemas"]["ScheduleDayInput"][];
+            /**
+             * Auto Reflow Days
+             * @description Dates whose visits should be chronologically auto-reflowed in list order.
+             */
+            auto_reflow_days?: string[];
+            /**
+             * Moved Item Ids
+             * @description Existing item_ids actively dragged/moved by the user so locked ones move too.
+             */
+            moved_item_ids?: number[];
         };
         /**
          * ShareSnapshotRead
@@ -6007,6 +6379,334 @@ export interface operations {
             };
             /** @description See the module contract for HTTP 404 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    put_api_itinerary_trip_id_schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    get_api_itinerary_trip_id_custom_places: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceRead"][];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_itinerary_trip_id_custom_places: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceCreate"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceRead"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    post_api_itinerary_trip_id_custom_places_geocode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceGeocodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceGeocodeResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_itinerary_trip_id_custom_places_place_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                place_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Target successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 422 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractValidationError"];
+                };
+            };
+        };
+    };
+    patch_api_itinerary_trip_id_custom_places_place_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: number;
+                place_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Target successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceMutationResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 401 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractErrorResponse"];
+                };
+            };
+            /** @description See the module contract for HTTP 409 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -54,12 +54,19 @@ from app.destination.schemas import (  # noqa: E402
 )
 from app.itinerary.schemas import (  # noqa: E402
     AttractionPage,
+    CustomPlaceCreate,
+    CustomPlaceGeocodeRequest,
+    CustomPlaceGeocodeResponse,
+    CustomPlaceMutationResponse,
+    CustomPlaceRead,
+    CustomPlaceUpdate,
     GenerateSnapshotRequest,
     ItemSnapshotCreate,
     ItemSnapshotUpdate,
     ItinerarySnapshot,
     ItineraryVersionPage,
     ReplanSnapshotRequest,
+    ScheduleSaveRequest,
 )
 from app.journal.schemas import (  # noqa: E402
     EntrySnapshot,
@@ -362,6 +369,15 @@ def build_target_openapi() -> dict[str, Any]:
     add_operation(document, "DELETE", "/api/itinerary/{trip_id}/items/{item_id}", "Remove one visit and save a new version", ItinerarySnapshot, parameters=[query_parameter("expected_version", {"type": "integer", "minimum": 1}, required=True)], errors=(404, 409, 422), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}/versions", "List itinerary versions", ItineraryVersionPage, parameters=pagination_parameters(), implementation_status="implemented")
     add_operation(document, "GET", "/api/itinerary/{trip_id}/versions/{version}", "Read a historical itinerary version", ItinerarySnapshot, implementation_status="implemented")
+    add_operation(document, "PUT", "/api/itinerary/{trip_id}/schedule", "Atomically save a reordered or batch-adjusted schedule as a single version", ItinerarySnapshot, request_model=ScheduleSaveRequest, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "GET", "/api/itinerary/{trip_id}/custom-places", "List custom places belonging to an owned trip", errors=(404, 422), implementation_status="implemented")
+    document["paths"]["/api/itinerary/{trip_id}/custom-places"]["get"]["responses"]["200"]["content"] = {
+        "application/json": {"schema": {"type": "array", "items": model_reference(CustomPlaceRead, document["components"]["schemas"])}}
+    }
+    add_operation(document, "POST", "/api/itinerary/{trip_id}/custom-places", "Create a reusable custom place for an owned trip", CustomPlaceRead, request_model=CustomPlaceCreate, status_code=201, errors=(404, 422), implementation_status="implemented")
+    add_operation(document, "POST", "/api/itinerary/{trip_id}/custom-places/geocode", "Match Malaysia coordinates for a custom place name", CustomPlaceGeocodeResponse, request_model=CustomPlaceGeocodeRequest, errors=(404, 422), implementation_status="implemented")
+    add_operation(document, "PATCH", "/api/itinerary/{trip_id}/custom-places/{place_id}", "Update a custom place definition and sync active scheduled occurrences", CustomPlaceMutationResponse, request_model=CustomPlaceUpdate, errors=(404, 409, 422), implementation_status="implemented")
+    add_operation(document, "DELETE", "/api/itinerary/{trip_id}/custom-places/{place_id}", "Delete a custom place from a trip", status_code=204, errors=(404, 422), implementation_status="implemented")
 
     add_operation(document, "POST", "/api/journal", "Create the single journal for a trip", JournalSnapshot, request_model=JournalSnapshotCreate, status_code=201, errors=(404, 409, 422))
     add_operation(document, "GET", "/api/journal/trip/{trip_id}", "Read the owned journal", JournalSnapshot)

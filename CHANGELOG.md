@@ -12,7 +12,46 @@ versions carry a tag after a dash, for example `0.7.6-beta`, shown to people as
 the minor version (`0.X.0-*`), while follow-up enhancements, fixes and
 documentation PRs bump the patch version (`0.X.Y-*`). Published GitHub Releases carry tags `v0.1.0-ea` (PR #12),
 `v0.2.0-beta` (PR #30, corresponding to PR-ledger version `0.7.5-beta`),
-`v0.8.4-beta` (PR #37), `v1.0.0` (PR #52), and **`v1.0.1`** (this release).
+`v0.8.4-beta` (PR #37), `v1.0.0` (PR #52), `v1.0.1` (PR #61), and **`v1.1.0`** (this release).
+
+## [1.1.0] - 2026-12-29 – M3 Custom Places, 3-Day Kanban drag-and-drop & keyboard shortcuts, and bundled Travel Moments stories
+
+### Added
+
+- **M3 · Trip-scoped Custom Places & optional Malaysia geocoding** (migration
+  `0013_itinerary_custom_places`, table `itin_custom_place` + Oracle sequence
+  `itin_custom_place_seq`): create, list, edit, delete, and geocode reusable
+  traveller-defined places (`GET/POST /api/itinerary/{trip_id}/custom-places`,
+  `POST /api/itinerary/{trip_id}/custom-places/geocode`,
+  `PATCH/DELETE /api/itinerary/{trip_id}/custom-places/{place_id}`). Name-only
+  places default to 60 minutes with `coordinates_status="unavailable"` and
+  honest `travel_time_status="unavailable"` route gaps (never `0 min`); places
+  may be scheduled multiple times, recognize Malaysian destination synonyms,
+  sync metadata/coordinate updates into fresh schedules, and participate in
+  `/replan` lock checks.
+- **M3 · Atomic schedule reflow endpoint & 3-Day Parallel Kanban Board**:
+  `PUT /api/itinerary/{trip_id}/schedule` (`change_kind="schedule_updated"`)
+  atomically saves drag-and-drop reordering, cross-day moves, `±15m` start/stay
+  micro-adjustments, empty-trip manual board bootstrapping (`expected_version=0`),
+  and multi-step `Ctrl+Z` / `Ctrl+Y` session Undo & Redo while preserving
+  logical `item_id`s for M4 journal stop links. Includes **Smart Auto-Reflow**
+  around unmoved locked visits (`15 min` fallback buffer), searchable inline
+  **QuickAddBar** (`A` / `/` / `Ctrl+K` with one-Enter custom place creation),
+  top day-pill cross-page drop targets for `>3`-day trips, **3-day board /
+  Timeline** view switch, and full keyboard shortcuts (`?` modal).
+- **M4 · Bundled preset Malaysia Travel Moments stories**
+  (PR [#59](https://github.com/Masaomi114/TAOAS/pull/59)): `scripts/seed_moments.py`
+  and `app.launcher` automatically install 20 curated Malaysian **Travel
+  Moments** stories with bundled WebP photos on first startup when no sample
+  moments exist, isolating sample authors under `.invalid` addresses without
+  affecting real user registrations or deleted stories.
+- Release notes [`docs/releases/v1.1.0.md`](docs/releases/v1.1.0.md).
+
+### Changed
+
+- Bumped application version to `1.1.0` across `backend/app/__init__.py`,
+  `frontend/package.json`, `frontend/package-lock.json`, and generated OpenAPI /
+  TypeScript contracts (`82` HTTP operations across `23` application tables).
 
 ## [1.0.1] - 2026-12-25 – In-place trip editing, independent M3 ledger expenses, M4 manual-edit Undo grouping & out-of-catalog destination guidance
 

@@ -314,6 +314,9 @@ export function TripOverviewPanel({
                               <span className={styles.stopTime}>
                                 {formatTime(item.start_time)}–{formatTime(item.end_time)}
                               </span>
+                              {item.attraction.is_custom && (
+                                <Badge tone="accent">Custom</Badge>
+                              )}
                               {item.locked && (
                                 <Badge icon={Lock} tone="neutral">
                                   Locked

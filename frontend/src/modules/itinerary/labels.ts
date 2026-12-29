@@ -26,7 +26,11 @@ export const CHANGE_KIND_LABELS: Record<Itinerary['change_kind'], string> = {
   item_updated: 'Edited',
   item_added: 'Visit added',
   item_removed: 'Visit removed',
+  schedule_updated: 'Schedule edited',
 }
+
+/** Common 1-click stay duration presets (in minutes) shown on stop cards and custom places. */
+export const DURATION_PRESETS_MIN = [30, 60, 90, 120] as const
 
 /** "auto" lets the backend decide from the trip's interests; "1" is high, "3" is low. */
 export type PriorityChoice = 'auto' | '1' | '2' | '3'
@@ -64,6 +68,12 @@ export function saveErrorMessage(error: unknown): string {
     }
     if ('attraction_id' in error.fieldErrors) {
       return 'This place is not in the attraction list of this destination.'
+    }
+    if (
+      'destination' in error.fieldErrors ||
+      ('trip_id' in error.fieldErrors && error.message.toLowerCase().includes('unsupported destination'))
+    ) {
+      return 'This destination is outside the Malaysia itinerary catalog. Choose a Malaysian destination in Edit trip first.'
     }
   }
   return error.message

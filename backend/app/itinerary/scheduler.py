@@ -40,6 +40,8 @@ MAX_ITEMS_PER_DAY = 4
 DAY_LOAD_PENALTY_MIN = 30
 # The last second of a day: activities never cross midnight.
 LAST_SECOND_OF_DAY = 24 * 3600 - 1
+# Default gap (minutes) inserted during manual board reflow when route time is unavailable.
+REFLOW_FALLBACK_GAP_MIN = 15
 
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
@@ -239,3 +241,73 @@ def apply_travel_times(
     if move_unlocked:
         # Moving items may change who follows whom; refresh once more without moving.
         apply_travel_times(items, get_travel, move_unlocked=False)
+
+
+def _gap_seconds_between(
+    previous: PlannedItem,
+    current: PlannedItem,
+    get_travel: Callable[[AttractionSnapshot, AttractionSnapshot], TravelEstimate],
+) -> int:
+    """Gap in seconds used by board Smart Auto-Reflow between two adjacent stops."""
+    estimate = get_travel(previous.attraction, current.attraction)
+    if estimate.status == "available" and estimate.minutes is not None:
+        return estimate.minutes * 60
+    return REFLOW_FALLBACK_GAP_MIN * 60
+
+
+def reflow_day_sequence(
+    ordered_items: list[PlannedItem],
+    day_start_seconds: int,
+    get_travel: Callable[[AttractionSnapshot, AttractionSnapshot], TravelEstimate],
+    pinned_item_ids: set[int] | None = None,
+) -> None:
+    """Smart Auto-Reflow: assign chronological start times in the user's dragged order.
+
+    - Items whose item_id is in pinned_item_ids (unmoved locked visits) keep their
+      existing start time.
+    - If unpinned items are placed before the first pinned visit and would overrun
+      it starting from day_start_seconds, the leading block shifts earlier (down to
+      00:00) so dragging a stop above a morning lock actually places it earlier.
+    - Every unpinned visit starts after the preceding visit plus travel (or a 15-min
+      buffer when route time is unavailable), clamped so it finishes before midnight.
+    """
+    if not ordered_items:
+        return
+    pinned = pinned_item_ids or set()
+
+    def is_pinned(item: PlannedItem) -> bool:
+        return item.item_id is not None and item.item_id in pinned
+
+    # Check whether a leading unpinned prefix sits before the first pinned anchor.
+    first_pinned_idx = next(
+        (idx for idx, item in enumerate(ordered_items) if is_pinned(item)),
+        None,
+    )
+    cursor = day_start_seconds
+    if first_pinned_idx is not None and first_pinned_idx > 0:
+        anchor = ordered_items[first_pinned_idx]
+        prefix = ordered_items[:first_pinned_idx]
+        span = sum(item.attraction.visit_duration_min * 60 for item in prefix)
+        for prev_item, next_item in zip(prefix, prefix[1:] + [anchor]):
+            span += _gap_seconds_between(prev_item, next_item, get_travel)
+        if cursor + span > anchor.start:
+            cursor = max(0, anchor.start - span)
+
+    previous: PlannedItem | None = None
+    for item in ordered_items:
+        duration = item.attraction.visit_duration_min * 60
+        latest_start = max(0, LAST_SECOND_OF_DAY - duration)
+        if is_pinned(item):
+            item.start = max(0, min(item.start, latest_start))
+            cursor = max(cursor, item.end)
+            previous = item
+            continue
+
+        if previous is not None:
+            needed = previous.end + _gap_seconds_between(previous, item, get_travel)
+            start = max(cursor, needed)
+        else:
+            start = cursor
+        item.start = max(0, min(start, latest_start))
+        cursor = item.end
+        previous = item

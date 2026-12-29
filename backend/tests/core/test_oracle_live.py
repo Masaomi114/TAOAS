@@ -251,6 +251,47 @@ def exercise_itinerary(client: TestClient, engine: Engine) -> None:
     )
     assert client.delete(f"/api/trips/{one_day['id']}").status_code == 204
 
+    # Custom places & atomic board schedule reflow on Oracle (BINARY_DOUBLE, NCLOB notes, CASCADE).
+    custom_trip = client.post("/api/trips", json={
+        "origin": "Kuala Lumpur", "destination": "Penang", "start_date": "2026-11-05",
+        "end_date": "2026-11-06", "budget": 600, "interests": ["food"],
+    }).json()
+    ct_id = custom_trip["id"]
+    created_cp = client.post(f"/api/itinerary/{ct_id}/custom-places", json={
+        "name": "汕头街夜市😀",
+        "type": "market",
+        "visit_duration_min": 75,
+        "notes": "仅收现金 · Cash only 😀",
+    })
+    assert created_cp.status_code == 201, created_cp.text
+    cp_attr_id = created_cp.json()["attraction"]["attraction_id"]
+    scheduled = client.put(f"/api/itinerary/{ct_id}/schedule", json={
+        "expected_version": 0,
+        "auto_reflow_days": ["2026-11-05", "2026-11-06"],
+        "days": [
+            {"date": "2026-11-05", "items": [
+                {"attraction_id": "khoo-kongsi", "locked": False},
+                {"attraction_id": cp_attr_id, "locked": True},
+            ]},
+            {"date": "2026-11-06", "items": [
+                {"attraction_id": cp_attr_id, "visit_duration_min": 90, "locked": True},
+            ]},
+        ],
+    })
+    assert scheduled.status_code == 200, scheduled.text
+    engine.dispose()
+    reloaded_ct = client.get(f"/api/itinerary/{ct_id}").json()
+    assert reloaded_ct == scheduled.json()
+    assert reloaded_ct["days"][0]["items"][1]["travel_time_status"] == "unavailable"
+    assert reloaded_ct["days"][1]["items"][0]["attraction"]["notes"] == "仅收现金 · Cash only 😀"
+    assert client.delete(f"/api/trips/{ct_id}").status_code == 204
+    with engine.connect() as connection:
+        cp_left = connection.scalar(
+            text("SELECT COUNT(*) FROM itin_custom_place WHERE trip_id = :trip"),
+            {"trip": ct_id},
+        )
+        assert cp_left == 0
+
     assert client.delete(f"/api/trips/{trip_id}").status_code == 204
     with engine.connect() as connection:
         left = connection.scalar(text("SELECT COUNT(*) FROM itin_itinerary WHERE trip_id = :trip"),

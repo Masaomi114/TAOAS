@@ -26,6 +26,8 @@ function makeStopItem(itemId: number, attractionId: string, name: string, startT
       type: 'historical' as const,
       lat: 5.41,
       lng: 100.33,
+      coordinates_status: 'available' as const,
+      is_custom: false,
       opening_hours: null,
       opening_hours_status: 'unavailable' as const,
       visit_duration_min: 90,

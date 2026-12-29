@@ -1,6 +1,6 @@
 """HTTP endpoints for the itinerary module (contracts/v1/itinerary.md)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlmodel import Session
 
 from app.core.auth import get_current_user
@@ -8,6 +8,12 @@ from app.core.db import get_session
 from app.itinerary import service
 from app.itinerary.schemas import (
     AttractionPage,
+    CustomPlaceCreate,
+    CustomPlaceGeocodeRequest,
+    CustomPlaceGeocodeResponse,
+    CustomPlaceMutationResponse,
+    CustomPlaceRead,
+    CustomPlaceUpdate,
     GenerateSnapshotRequest,
     ItemSnapshotCreate,
     ItemSnapshotUpdate,
@@ -15,6 +21,7 @@ from app.itinerary.schemas import (
     ItineraryVersionPage,
     PingResponse,
     ReplanSnapshotRequest,
+    ScheduleSaveRequest,
 )
 from app.trips.schemas import TripRead
 from app.trips.service import (
@@ -240,3 +247,128 @@ def remove_item(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except (service.VersionConflictError, service.TripChangedError) as error:
         raise conflict(str(error))
+
+
+@router.put("/{trip_id}/schedule", response_model=ItinerarySnapshot)
+def save_schedule(
+    trip_id: int = Path(ge=1, description="ID of the trip whose schedule to save."),
+    *,
+    data: ScheduleSaveRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> ItinerarySnapshot:
+    """Atomically save a reordered or batch-adjusted schedule as a single version."""
+    try:
+        trip = get_trip_snapshot_for_user(session, trip_id, current_user.id)
+    except UnsupportedDestinationError as error:
+        raise validation_error(["path", "trip_id"], str(error))
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    try:
+        return service.save_schedule(session, trip, data)
+    except service.ItineraryNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except (
+        service.VersionConflictError,
+        service.TripChangedError,
+        service.AttractionAlreadyPlannedError,
+    ) as error:
+        raise conflict(str(error))
+    except service.InvalidItemChangeError as error:
+        raise validation_error(["body", error.field_name], str(error))
+
+
+@router.get("/{trip_id}/custom-places", response_model=list[CustomPlaceRead])
+def list_custom_places(
+    trip_id: int = Path(ge=1, description="ID of the trip."),
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> list[CustomPlaceRead]:
+    """List traveller-defined custom places belonging to this trip."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    return service.list_custom_places(session, trip)
+
+
+@router.post(
+    "/{trip_id}/custom-places",
+    response_model=CustomPlaceRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_custom_place(
+    trip_id: int = Path(ge=1, description="ID of the trip."),
+    *,
+    data: CustomPlaceCreate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> CustomPlaceRead:
+    """Create a reusable traveller-defined custom place for this trip."""
+    try:
+        trip = get_trip_snapshot_for_user(session, trip_id, current_user.id)
+    except UnsupportedDestinationError as error:
+        raise validation_error(["path", "trip_id"], str(error))
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    return service.create_custom_place(session, trip, data)
+
+
+@router.post(
+    "/{trip_id}/custom-places/geocode",
+    response_model=CustomPlaceGeocodeResponse,
+)
+def geocode_custom_place(
+    trip_id: int = Path(ge=1, description="ID of the trip."),
+    *,
+    data: CustomPlaceGeocodeRequest,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> CustomPlaceGeocodeResponse:
+    """Match Malaysia coordinates for a custom place name via app.integrations."""
+    try:
+        trip = get_trip_snapshot_for_user(session, trip_id, current_user.id)
+    except UnsupportedDestinationError as error:
+        raise validation_error(["path", "trip_id"], str(error))
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TRIP_NOT_FOUND)
+    return service.geocode_custom_place(session, trip, data)
+
+
+@router.patch(
+    "/{trip_id}/custom-places/{place_id}",
+    response_model=CustomPlaceMutationResponse,
+)
+def update_custom_place(
+    trip_id: int = Path(ge=1, description="ID of the trip."),
+    place_id: int = Path(ge=1, description="ID of the custom place."),
+    *,
+    data: CustomPlaceUpdate,
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> CustomPlaceMutationResponse:
+    """Update a custom place definition and sync active scheduled occurrences."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        return service.update_custom_place(session, trip, place_id, data)
+    except service.CustomPlaceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except service.VersionConflictError as error:
+        raise conflict(str(error))
+
+
+@router.delete(
+    "/{trip_id}/custom-places/{place_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+def delete_custom_place(
+    trip_id: int = Path(ge=1, description="ID of the trip."),
+    place_id: int = Path(ge=1, description="ID of the custom place."),
+    session: Session = Depends(get_session),
+    current_user: UserRead = Depends(get_current_user),
+) -> Response:
+    """Delete a custom place from the trip's reusable custom place list."""
+    trip = get_trip_or_404(session, trip_id, current_user)
+    try:
+        service.delete_custom_place(session, trip, place_id)
+    except service.CustomPlaceNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -56,6 +56,12 @@ M3 负责景点目录、日程生成、手动调整、版本历史、路线时�
 | `PATCH /{trip_id}/items/{item_id}` | `ItemSnapshotUpdate` | 200 `ItinerarySnapshot`，编辑后的当前版 | 401、404 trip/行程/当前活动、409 版本冲突、422 日期或时间非法 |
 | `POST /{trip_id}/items`（新增） | `ItemSnapshotCreate` | 200 `ItinerarySnapshot`，新增活动后的当前版 | 401、404 trip/行程、409 版本冲突/trip 已变更/景点已在行程中、422 景点不在目录/日期或时间非法 |
 | `DELETE /{trip_id}/items/{item_id}`（新增） | query `expected_version >= 1`（必填） | 200 `ItinerarySnapshot`，删除活动后的当前版 | 401、404 trip/行程/当前活动、409 版本冲突/trip 已变更、422 缺少 expected_version |
+| `PUT /{trip_id}/schedule`（新增） | `ScheduleSaveRequest` | 200 `ItinerarySnapshot`，拖拽重排或批量微调后的当前版（`change_kind="schedule_updated"`） | 401、404 trip/行程、409 版本冲突/trip 已变更/官方目录景点重复、422 日期或时间非法 |
+| `GET /{trip_id}/custom-places`（新增） | 路径 `trip_id` | 200 `list[CustomPlaceRead]` | 401、404 trip |
+| `POST /{trip_id}/custom-places`（新增） | `CustomPlaceCreate` | 201 `CustomPlaceRead` | 401、404 trip、422 字段校验 |
+| `POST /{trip_id}/custom-places/geocode`（新增） | `CustomPlaceGeocodeRequest` | 200 `CustomPlaceGeocodeResponse`（未匹配或异常时诚实返回 `coordinates_status="unavailable"`） | 401、404 trip、422 字段校验 |
+| `PATCH /{trip_id}/custom-places/{place_id}`（新增） | `CustomPlaceUpdate` | 200 `CustomPlaceMutationResponse`（含同步后的当前日程快照） | 401、404 trip/自定义地点、409 版本冲突、422 字段校验 |
+| `DELETE /{trip_id}/custom-places/{place_id}`（新增） | 路径 `trip_id/place_id` | 204 | 401、404 trip/自定义地点 |
 | `GET /{trip_id}/versions`（新增） | 可选 `limit/cursor` | 200 `ItineraryVersionPage` | 401、404 trip、422 query/cursor；尚未生成时返回空页 |
 | `GET /{trip_id}/versions/{version}`（新增） | `version >= 1` | 200 `ItinerarySnapshot`，指定历史快照 | 401、404 trip/版本、422 路径参数 |
 
