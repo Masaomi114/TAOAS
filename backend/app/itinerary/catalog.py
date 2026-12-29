@@ -37,6 +37,15 @@ def find_area(destination: str) -> DestinationArea | None:
     return catalog_data.DESTINATION_AREAS.get(normalize_destination(destination))
 
 
+def same_destination(first: str, second: str) -> bool:
+    """True when two destination names point to the same catalog area (e.g. 'Pulau Pinang' and 'Penang')."""
+    area_a = find_area(first)
+    area_b = find_area(second)
+    if area_a is not None and area_b is not None:
+        return area_a == area_b
+    return normalize_destination(first) == normalize_destination(second)
+
+
 def resolve_timezone(destination: str) -> str | None:
     """Return the IANA timezone of a supported Malaysian destination, or None."""
     area = find_area(destination)

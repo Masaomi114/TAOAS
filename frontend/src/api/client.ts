@@ -54,7 +54,7 @@ export class ApiError extends Error {
   }
 }
 
-type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 /**
  * Turn FastAPI's 422 body into messages per field.
@@ -166,6 +166,11 @@ export function apiPost<TResponse, TBody = unknown>(path: ApiPath, body: TBody):
   return request<TResponse>('POST', path, body)
 }
 
+/** PUT (replace or atomically save) a resource. */
+export function apiPut<TResponse, TBody = unknown>(path: ApiPath, body: TBody): Promise<TResponse> {
+  return request<TResponse>('PUT', path, body)
+}
+
 /** PATCH (change some fields of) a resource. */
 export function apiPatch<TResponse, TBody = unknown>(path: ApiPath, body: TBody): Promise<TResponse> {
   return request<TResponse>('PATCH', path, body)
@@ -209,6 +214,15 @@ export type Attraction = Schemas['AttractionSnapshot']
 export type ItineraryVersionPage = Schemas['ItineraryVersionPage']
 export type ItineraryVersionSummary = Schemas['ItineraryVersionSummary']
 export type Conflict = Schemas['Conflict']
+export type CustomPlaceRead = Schemas['CustomPlaceRead']
+export type CustomPlaceCreate = Schemas['CustomPlaceCreate']
+export type CustomPlaceUpdate = Schemas['CustomPlaceUpdate']
+export type CustomPlaceMutationResponse = Schemas['CustomPlaceMutationResponse']
+export type CustomPlaceGeocodeRequest = Schemas['CustomPlaceGeocodeRequest']
+export type CustomPlaceGeocodeResponse = Schemas['CustomPlaceGeocodeResponse']
+export type ScheduleSaveRequest = Schemas['ScheduleSaveRequest']
+export type ScheduleDayInput = Schemas['ScheduleDayInput']
+export type ScheduleItemInput = Schemas['ScheduleItemInput']
 
 export type JournalRead = Schemas['JournalRead']
 export type EntryRead = Schemas['EntryRead']

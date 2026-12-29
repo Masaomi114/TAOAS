@@ -26,10 +26,11 @@ packaging; MySQL adaptation is cancelled.
 | budget | `budget_estimate_snapshot`, `budget_plan`, `budget_expense` | `0008_budget_saved_estimates`, `0009_budget_currency` |
 | journal | `journal_moment`, `journal_like` | `0010_journal_moments` |
 | journal | `journal_public_moment`, `journal_comment` | `0011_journal_community` |
-| journal | `journal_album`, `journal_album_post`, `journal_album_photo` | `0012_journal_album` (current head) |
+| journal | `journal_album`, `journal_album_post`, `journal_album_photo` | `0012_journal_album` |
+| itinerary | `itin_custom_place` | `0013_itinerary_custom_places` (current head) |
 
-These definitions live in their modules' `models.py` (22 application tables plus
-`alembic_version`, with 13 Oracle sequences). Destination (`dest_`) operates as a
+These definitions live in their modules' `models.py` (23 application tables plus
+`alembic_version`, with 14 Oracle sequences). Destination (`dest_`) operates as a
 stateless consultation, comparison and live/catalog evaluation service without
 dedicated database tables. `trip_plan` has no physical `timezone` column;
 `app.trips.service.get_trip_snapshot_for_user()` resolves the destination's IANA
@@ -177,8 +178,8 @@ Follow the [backend migration guide](../README.md#database-migrations).
 
 1. Fetch `origin` and start a feature/fix branch from `origin/dev`.
 2. Inspect the current Alembic head and choose the next unused module-prefixed
-   revision. At `v1.0.0`, `0001` through `0012` are occupied (`0012_journal_album`
-   is the current head); `0013` is the next candidate.
+   revision. At `v1.1.0`, `0001` through `0013` are occupied
+   (`0013_itinerary_custom_places` is the current head); `0014` is the next candidate.
 3. Add one migration for the database change; review Oracle sequence/type/DDL
    behavior. Target DTO-only changes do not require table migrations.
 4. Run regression tests and Oracle upgrade/downgrade/persistence acceptance on

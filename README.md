@@ -8,11 +8,11 @@ estimate the budget, build a day-by-day itinerary and keep a travel journal.
 It is a university group project (CAT304W Group 3) with a FastAPI backend and
 a React + TypeScript frontend.
 
-**Current release: TAOAS v1.0.1 (`1.0.1`)**; **latest published GitHub Release
-zip: `TAOAS-v1.0.1-windows-x64.zip`**. All four travel modules (M1 Destination,
+**Current release: TAOAS v1.1.0 (`1.1.0`)**; **latest published GitHub Release
+zip: `TAOAS-v1.1.0-windows-x64.zip`**. All four travel modules (M1 Destination,
 M2 Budget, M3 Itinerary, M4 Journal & Travel Moments) are integrated end-to-end
 around a single `tripId` on the unified Material Design 3 desktop interface
-(full PR-by-PR version history from `0.0.1-ea` through `1.0.1` is tracked in
+(full PR-by-PR version history from `0.0.1-ea` through `1.1.0` is tracked in
 [Versions.md](Versions.md)):
 
 - **Destination (M1)** is complete: AI travel consultant (DeepSeek) with shared
@@ -26,15 +26,20 @@ around a single `tripId` on the unified Material Design 3 desktop interface
   independent **Expense Ledger** (`POST /api/budget/v1/{trip_id}/expenses`),
   currency-change `409` concurrency guard, and read-only cross-module summary
   cards in M3 and M4 separating Trip Limit, Estimate, and Recorded Expenses.
-- **Itinerary (M3)** is complete: 2-column desktop workspace, day-by-day plans
-  from a Malaysia-wide catalog of 435 attractions across 95 destination names,
-  priorities, SDG 12 responsible travel reminders, saved versions, per-stop
-  locking/edits, cross-destination conflict `replan`, and road travel times from
-  openrouteservice (or honest estimates when unconfigured).
+- **Itinerary (M3)** is complete: 3-day parallel Kanban board + Timeline toggle,
+  day-by-day plans from a Malaysia-wide catalog of 435 attractions across 95
+  destination names plus reusable trip-scoped **Custom Places** (`0013`) with
+  optional Malaysia geocoding, drag-and-drop **Smart Auto-Reflow**, inline
+  Quick-Add (`A` / `/` / `Ctrl+K`), `±15m` micro-controls & keyboard shortcuts,
+  session `Ctrl+Z` / `Ctrl+Y` Undo & Redo, SDG 12 responsible travel reminders,
+  saved versions, cross-destination conflict `replan`, and road travel times
+  from openrouteservice (or honest `Unavailable` status when coordinates/routes
+  are missing).
 - **Journal & Community (M4)** is complete: 3-day parallel `TripOverviewPanel`
   with `>3`-day group paging, verified stop-linked posts, WebP photos, 5-version
-  AI caption `History` with continuous multi-step `Undo`, public **Travel
-  Moments** feed (`/moments`, guest read-only + member likes & comments),
+  AI caption `History` with grouped manual-edit `Undo`, public **Travel
+  Moments** feed (`/moments`, pre-seeded with 20 Malaysia sample stories on
+  first launch; guest read-only + member likes & comments),
   single-post share snapshots, and MYT-grouped **Share Entire Trip** albums with
   independent revocation.
 - Real sign-in and sign-up with per-user data (built-in demo/admin account
@@ -42,12 +47,12 @@ around a single `tripId` on the unified Material Design 3 desktop interface
   target v1 contracts.
 
 See [Versions.md](Versions.md) (Chinese PR-by-PR milestone ledger), the
-[changelog](CHANGELOG.md) and the [v1.0.1 release notes](docs/releases/v1.0.1.md).
+[changelog](CHANGELOG.md) and the [v1.1.0 release notes](docs/releases/v1.1.0.md).
 
 ## Download the Windows app
 
 1. Open the project's **Releases** page on GitHub and download
-   `TAOAS-v1.0.1-windows-x64.zip` from the latest release.
+   `TAOAS-v1.1.0-windows-x64.zip` from the latest release.
 2. Extract the zip, open the `TAOAS` folder and double-click `TAOAS.exe`.
    A DeepSeek API setup dialog opens first so you can paste your API key (or
    skip to run without AI), and then your browser opens TAOAS. No Python,
@@ -63,11 +68,11 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 
 ## Modules and owners
 
-| Module | What it does | Status in v0.1.0 EA | Status in v1.0.1 (`main` & `dev`) | Owner |
+| Module | What it does | Status in v0.1.0 EA | Status in v1.1.0 (`main` & `dev`) | Owner |
 | --- | --- | --- | --- | --- |
 | Destination (`/api/destination`) | AI consultation, scores the destination, compares alternatives | Stub | Real: DeepSeek consultation + shared draft, 95-key Malaysia catalog, Open-Meteo weather/climate normals, dated GDELT / U.S. advisories, saved-trip direct goal checks, fixed-date comparisons & confirmed switch | M1 teammate + integration lead |
 | Budget (`/api/budget/v1`) | Estimates transport & stay costs, category budgets & actual ledger | Stub prices, real totals | Real: persisted `BudgetEstimateSnapshot` (`0008`–`0009`), category budget plan, `Expense Ledger`, currency `409` guard & shared M3/M4 read-only cards | M2 teammate |
-| Itinerary (`/api/itinerary`) | Plans each day with travel times, SDG 12 reminders & conflicts | Stub | Real: 435 attractions for 95 destinations, priorities, SDG 12 reminders, versions, manual edits/locks, cross-destination `/replan` & 2-column MD3 UI | integration lead (M3) |
+| Itinerary (`/api/itinerary`) | Plans each day with travel times, custom places, Kanban reflow, SDG 12 reminders & conflicts | Stub | Real: 435 attractions for 95 destinations + trip Custom Places (`0013`), 3-day Kanban drag-and-drop Smart Auto-Reflow, Quick-Add, keyboard shortcuts, Undo/Redo, versions & `/replan` | integration lead (M3) |
 | Journal (`/api/journal`) | 3-day trip overview, journal posts, Travel Moments & trip albums | Stub | Real: 3-day `TripOverviewPanel`, stop-linked posts, WebP photos, 5-version AI caption history + multi-step Undo, `/moments` community & MYT trip albums (`0010`–`0012`) | M4 teammate + integration lead |
 | Trips (`/api/trips`) | The shared trip data used by every module | Real | Real; publishes the shared 95-name destination list and unchanged-`PATCH` microsecond `updated_at` guard | integration lead |
 | Users and login (`/api/users`) | Sign in, sign up, current user | Fake login | Real: password sign-in, sign-up, per-user data | integration lead |
@@ -84,7 +89,7 @@ trips and `TAOAS.exe --reset-data` to start over. For a demo computer, follow
 - [API contract index](backend/contracts/README.md): current running interfaces
   and the separate [target v1 design](backend/contracts/v1/README.md).
 - [Database design guide](backend/docs/database-design.md): implemented schema
-  across `0001_user_account`–`0012_journal_album` (22 application tables, 13
+  across `0001_user_account`–`0013_itinerary_custom_places` (23 application tables, 14
   Oracle sequences) and alignment notes for the target v1 contracts.
 - [Documentation audit](docs/documentation-audit.md): historical 2026-11-14 audit (`1150c6c` baseline) and merged-branch cleanup record.
 - [Demo setup](docs/demo-setup.md): prepare a Windows computer for a demo.

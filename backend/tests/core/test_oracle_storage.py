@@ -74,8 +74,10 @@ def test_oracle_offline_full_migration_chain(monkeypatch: pytest.MonkeyPatch) ->
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=io.StringIO())
     command.upgrade(config, "head", sql=True)
     sql = config.output_buffer.getvalue()
-    # Twelve earlier sequences plus the journal comment ID.
-    assert sql.count("CREATE SEQUENCE") == 13
+    # Thirteen earlier sequences plus itin_custom_place_seq.
+    assert sql.count("CREATE SEQUENCE") == 14
+    assert "CREATE SEQUENCE itin_custom_place_seq" in sql
+    assert "CREATE TABLE itin_custom_place" in sql
     assert "CREATE SEQUENCE journal_comment_seq" in sql
     assert "CREATE TABLE journal_public_moment" in sql
     assert "CREATE SEQUENCE journal_book_seq" in sql
@@ -105,6 +107,7 @@ def test_oracle_offline_downgrade(monkeypatch: pytest.MonkeyPatch) -> None:
     command.downgrade(config, "head:base", sql=True)
     sql = config.output_buffer.getvalue()
     tables = (
+        "itin_custom_place",
         "budget_expense", "budget_plan", "budget_estimate",
         "itin_version_item", "itin_version", "itin_activity", "itin_itinerary",
         "journal_comment", "journal_entry", "journal_book", "datasource_setting", "trip_plan", "user_account",

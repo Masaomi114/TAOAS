@@ -1,14 +1,14 @@
 # Demo setup on a fresh Windows computer
 
 How to prepare a Windows computer (for example the classroom presentation laptop)
-to demo TAOAS. Path A runs the published **TAOAS v1.0.1** standalone release zip
+to demo TAOAS. Path A runs the published **TAOAS v1.1.0** standalone release zip
 and needs nothing installed (recommended for quick standalone demos). Path B runs
 the repository from source against **Oracle 11g** (`TAOAS_DEV`).
 
 ## A. Windows app from the release (standalone)
 
-1. Open the GitHub release **TAOAS v1.0.1** and download
-   **`TAOAS-v1.0.1-windows-x64.zip`** from its Assets.
+1. Open the GitHub release **TAOAS v1.1.0** and download
+   **`TAOAS-v1.1.0-windows-x64.zip`** from its Assets.
 2. Right-click the zip, choose **Extract All...**, and extract it somewhere
    permanent, for example `C:\TAOAS`. Do not run it from inside the zip.
 3. Open the extracted `TAOAS` folder and double-click **`TAOAS.exe`**.
@@ -18,7 +18,7 @@ the repository from source against **Oracle 11g** (`TAOAS_DEV`).
      your DeepSeek API key, model and reasoning effort, then click **Save &
      Start TAOAS** — or click **Skip (Start without AI)** to run manual planning
      without AI.
-   - A console window opens with the `TAOAS v1.0.1` banner (installing the 20
+   - A console window opens with the `TAOAS v1.1.0` banner (installing the 20
      preset Malaysia Travel Moments stories on the first start), and the
      browser opens the app at `http://127.0.0.1:8000` (or the next free port).
    - Closing the console window stops TAOAS.
@@ -115,8 +115,8 @@ Some campus or venue networks block Open-Meteo or news endpoints. Signs:
 ## Pre-demo checklist (one day before)
 
 - [ ] The demo computer has the latest release zip extracted (check the
-      version in the account menu: `"TAOAS v1.0.1"`), or `start-dev.cmd`
-      connected to Oracle 11g `TAOAS_DEV` at head `0012_journal_album`.
+      version in the account menu: `"TAOAS v1.1.0"`), or `start-dev.cmd`
+      connected to Oracle 11g `TAOAS_DEV` at head `0013_itinerary_custom_places`.
 - [ ] `TAOAS.exe` starts with a double-click; SmartScreen was already
       accepted once ("More info", "Run anyway"), and the DeepSeek API key is
       saved (or skipped cleanly for offline manual demo).
@@ -127,7 +127,7 @@ Some campus or venue networks block Open-Meteo or news endpoints. Signs:
       succeeds on the demo network (or switched back to Mock data).
 - [ ] A normal user account can create or open a Malaysian trip and walk
       through **Destination**, **Budget** (estimate + Expense Ledger),
-      **Itinerary** (2-column timeline + locks), **Journal** (3-day overview +
+      **Itinerary** (3-day Kanban board + custom places + locks), **Journal** (3-day overview +
       posts), and **Travel Moments** (`/moments`).
 - [ ] Light and dark mode both look crisp (account menu → Appearance; prefer
       Light mode if the classroom projector washes out dark surfaces).
