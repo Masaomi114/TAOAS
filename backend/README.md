@@ -226,16 +226,16 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
 
 ## Oracle 11g 存储决策和迁移影响
 
-当前数据库（`0001_user_account` 至 `0012_journal_album`）共包含 **22 张业务表**（外加 `alembic_version` 共 23 张表）与 **13 个 Oracle sequence**：
+当前数据库（`0001_user_account` 至 `0013_itinerary_custom_places`）共包含 **23 张业务表**（外加 `alembic_version` 共 24 张表）与 **14 个 Oracle sequence**：
 - 基础表（`0001`–`0003`）：`user_account`、`trip_plan`、`datasource_setting`；
 - 日志与社区/相册模块（`0004`–`0006`、`0010`–`0012`，共 12 张表）：`journal_book`、`journal_entry`、`journal_photo`、`journal_post_share`、`journal_shared_photo`、`journal_moment`、`journal_like`、`journal_public_moment`、`journal_comment`、`journal_album`、`journal_album_post`、`journal_album_photo`；
-- 行程模块（`0007`，4 张表）：`itin_itinerary`、`itin_activity`、`itin_version`、`itin_version_item`；
+- 行程模块（`0007`、`0013`，5 张表）：`itin_itinerary`、`itin_activity`、`itin_version`、`itin_version_item`、`itin_custom_place`；
 - 预算模块（`0008`–`0009`，3 张表）：`budget_estimate_snapshot`、`budget_plan`、`budget_expense`；
 - 目的地模块（`dest_`）保持无状态咨询与目录/实时源评估服务，无独立数据表。所有模块均严格遵守不跨模块直接导入模型或查询他模块数据表的边界。
 
-- 整数主键使用各自的 Oracle sequence（共 13 个）：`user_account_seq`（从 2 开始，为演示用户 ID=1 留位）、
+- 整数主键使用各自的 Oracle sequence（共 14 个）：`user_account_seq`（从 2 开始，为演示用户 ID=1 留位）、
   `trip_plan_seq`、`datasource_setting_seq`、`journal_book_seq`、`journal_entry_seq`、
-  `itin_itinerary_seq`、`itin_activity_seq`、`itin_version_seq`、`itin_version_item_seq`、
+  `itin_itinerary_seq`、`itin_activity_seq`、`itin_version_seq`、`itin_version_item_seq`、`itin_custom_place_seq`、
   `budget_est_snap_seq`、`budget_plan_seq`、`budget_expense_seq`、`journal_comment_seq`
   （`journal_photo`、单帖快照与整趟相册表使用定长字符串随机标识或复合主键）。SQLAlchemy INSERT 使用 NEXTVAL 和
   RETURNING，可 refresh。sequence 不保证连续，也不跟随任意人工指定的 ID；
@@ -259,8 +259,8 @@ $env:ORACLE_CLIENT_LIB_DIR = Join-Path $oracleHome 'bin'
   SQLite PRAGMA 和 check_same_thread 只应用于 SQLite。
 
 Oracle 适配时必要修改了最初三条基础建表迁移（`0001`–`0003`）的 **Oracle 条件分支**，否则第一轮建表就会在无原生 JSON、
-无自增的 11g 上失败，追加迁移无法补救；后续新增的业务表迁移（`0004`–`0012`）同样内置了 Oracle sequence、30 字符以内显式标识符与兼容类型。全链保持单一
-head（当前为 `0012_journal_album`）；SQLite/PostgreSQL 分支保持原建表定义。
+无自增的 11g 上失败，追加迁移无法补救；后续新增的业务表迁移（`0004`–`0013`）同样内置了 Oracle sequence、30 字符以内显式标识符与兼容类型。全链保持单一
+head（当前为 `0013_itinerary_custom_places`）；SQLite/PostgreSQL 分支保持原建表定义。
 Oracle 降级只删除相应迁移创建的表（PURGE 防止本测试回收站残留）和 sequence，
 不清空整个 schema 或全局回收站。已有 SQLite/PostgreSQL 部署不会重放已执行迁移，
 因此无需修改数据。**已有手工 Oracle schema 不在此方案范围内**，不得 stamp 接管；
@@ -378,7 +378,7 @@ The available endpoints are:
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /health` | `{"status":"ok","version":"1.0.1"}` |
+| `GET /health` | `{"status":"ok","version":"1.1.0"}` |
 | `GET /api/trips/ping` | `{"module":"trips","status":"ok"}` |
 | `POST/GET /api/trips`, `GET/PATCH/DELETE /api/trips/{trip_id}` | Current user's trips (unchanged `PATCH` preserves microsecond `updated_at`); see [trips contract](contracts/trips.md) |
 | `GET /api/destination/ping` | `{"module":"destination","status":"ok"}` |
@@ -443,8 +443,8 @@ The Oracle helper deliberately does not expose that reset option.
 
 ## Version and production mode (the Windows app)
 
-The release version is `__version__` in `app/__init__.py` (`1.0.1`, shown to
-people as `"v1.0.1"`). It must equal `version` in `frontend/package.json`;
+The release version is `__version__` in `app/__init__.py` (`1.1.0`, shown to
+people as `"v1.1.0"`). It must equal `version` in `frontend/package.json`;
 `tests/core/test_version.py` checks this. `/health` and `/docs` show it. See
 [Versions.md](../Versions.md) and [CHANGELOG.md](../CHANGELOG.md) for the
 PR-by-PR milestone history.
@@ -495,10 +495,10 @@ contracts), `models.py` (owned tables), and `service.py` (business logic).
 Users owns `user_account`, trips owns `trip_plan`, datasources owns
 `datasource_setting`, budget owns `budget_estimate_snapshot`, `budget_plan` and
 `budget_expense`, itinerary owns `itin_itinerary`, `itin_activity`,
-`itin_version` and `itin_version_item`, and journal owns `journal_book`,
+`itin_version`, `itin_version_item` and `itin_custom_place`, and journal owns `journal_book`,
 `journal_entry`, `journal_photo`, `journal_post_share`, `journal_shared_photo`,
 `journal_moment`, `journal_like`, `journal_public_moment`, `journal_comment`,
-`journal_album`, `journal_album_post` and `journal_album_photo` (22 application
+`journal_album`, `journal_album_post` and `journal_album_photo` (23 application
 tables total; destination operates statelessly without dedicated tables).
 Read [the repository contributor rules](../AGENTS.md) before adding features.
 Each module's contract in `contracts/` (for example the
@@ -521,7 +521,8 @@ The existing chain is:
 0001_user_account -> 0002_trip_plan -> 0003_datasources_setting
   -> 0004_journal_posts -> 0005_journal_photos -> 0006_journal_share_snapshots
   -> 0007_itinerary_snapshot -> 0008_budget_estimates -> 0009_budget_currency
-  -> 0010_journal_moments -> 0011_journal_community -> 0012_journal_album (head)
+  -> 0010_journal_moments -> 0011_journal_community -> 0012_journal_album
+  -> 0013_itinerary_custom_places (head)
 ```
 
 Never use `create_all` or `alembic stamp` to hide a missing Oracle migration.
@@ -539,7 +540,7 @@ python -m alembic heads
 Get-ChildItem alembic\versions
 ```
 
-There must be one head. At `v1.0.0` it is `0012_journal_album`;
+There must be one head. At `v1.1.0` it is `0013_itinerary_custom_places`;
 always re-check before choosing the next number.
 
 ### 2. Create one migration per database change

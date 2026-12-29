@@ -752,6 +752,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itinerary/{trip_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Schedule
+         * @description Atomically save a reordered or batch-adjusted schedule as a single version.
+         */
+        put: operations["save_schedule_api_itinerary__trip_id__schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Custom Places
+         * @description List traveller-defined custom places belonging to this trip.
+         */
+        get: operations["list_custom_places_api_itinerary__trip_id__custom_places_get"];
+        put?: never;
+        /**
+         * Create Custom Place
+         * @description Create a reusable traveller-defined custom place for this trip.
+         */
+        post: operations["create_custom_place_api_itinerary__trip_id__custom_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Geocode Custom Place
+         * @description Match Malaysia coordinates for a custom place name via app.integrations.
+         */
+        post: operations["geocode_custom_place_api_itinerary__trip_id__custom_places_geocode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itinerary/{trip_id}/custom-places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Custom Place
+         * @description Delete a custom place from the trip's reusable custom place list.
+         */
+        delete: operations["delete_custom_place_api_itinerary__trip_id__custom_places__place_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Custom Place
+         * @description Update a custom place definition and sync active scheduled occurrences.
+         */
+        patch: operations["update_custom_place_api_itinerary__trip_id__custom_places__place_id__patch"];
+        trace?: never;
+    };
     "/api/journal/photos/{photo_id}": {
         parameters: {
             query?: never;
@@ -1699,7 +1787,7 @@ export interface components {
         };
         /**
          * AttractionSnapshot
-         * @description Catalog information frozen at generation, including its provenance.
+         * @description Catalog or custom-place information frozen at generation, with provenance.
          */
         AttractionSnapshot: {
             /** Attraction Id */
@@ -1712,9 +1800,24 @@ export interface components {
              */
             type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
             /** Lat */
-            lat: number;
+            lat?: number | null;
             /** Lng */
-            lng: number;
+            lng?: number | null;
+            /**
+             * Coordinates Status
+             * @default available
+             * @enum {string}
+             */
+            coordinates_status: "available" | "unavailable";
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
+            /** Custom Place Id */
+            custom_place_id?: number | null;
+            /** Notes */
+            notes?: string | null;
             opening_hours: components["schemas"]["OpeningHoursSnapshot"] | null;
             /**
              * Opening Hours Status
@@ -2225,6 +2328,133 @@ export interface components {
         ContractErrorResponse: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * CustomPlaceCreate
+         * @description Create a reusable custom place for one trip; only name is required.
+         */
+        CustomPlaceCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default other
+             * @enum {string}
+             */
+            type: "cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other";
+            /**
+             * Visit Duration Min
+             * @default 60
+             */
+            visit_duration_min: number;
+            opening_hours?: components["schemas"]["OpeningHoursSnapshot"] | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** Coord Source */
+            coord_source?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * CustomPlaceGeocodeRequest
+         * @description Look up coordinates for a custom place name within the trip's destination.
+         */
+        CustomPlaceGeocodeRequest: {
+            /** Query */
+            query: string;
+        };
+        /**
+         * CustomPlaceGeocodeResponse
+         * @description Honest geocoding lookup result; unavailable when no match or provider fails.
+         */
+        CustomPlaceGeocodeResponse: {
+            /**
+             * Coordinates Status
+             * @enum {string}
+             */
+            coordinates_status: "available" | "unavailable";
+            /** Matched Name */
+            matched_name?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** Source */
+            source?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+        };
+        /**
+         * CustomPlaceMutationResponse
+         * @description Updated custom place plus the refreshed itinerary when active stops were synced.
+         */
+        CustomPlaceMutationResponse: {
+            custom_place: components["schemas"]["CustomPlaceRead"];
+            itinerary?: components["schemas"]["ItinerarySnapshot"] | null;
+        };
+        /**
+         * CustomPlaceRead
+         * @description A saved custom place belonging to one trip.
+         */
+        CustomPlaceRead: {
+            /** Id */
+            id: number;
+            /** Trip Id */
+            trip_id: number;
+            attraction: components["schemas"]["AttractionSnapshot"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CustomPlaceUpdate
+         * @description Partial update to a trip's custom place; syncs active occurrences when present.
+         */
+        CustomPlaceUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Type */
+            type?: ("cultural" | "historical" | "natural" | "protected_area" | "wildlife" | "market" | "other") | null;
+            /** Visit Duration Min */
+            visit_duration_min?: number | null;
+            opening_hours?: components["schemas"]["OpeningHoursSnapshot"] | null;
+            /**
+             * Clear Opening Hours
+             * @default false
+             */
+            clear_opening_hours: boolean;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /**
+             * Clear Coordinates
+             * @default false
+             */
+            clear_coordinates: boolean;
+            /** Coord Source */
+            coord_source?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Clear Notes
+             * @default false
+             */
+            clear_notes: boolean;
+            /**
+             * Expected Version
+             * @description Optional current itinerary version when syncing scheduled occurrences.
+             */
+            expected_version?: number | null;
         };
         /**
          * DataSourceRead
@@ -3122,16 +3352,17 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 1.0.1
+             * @default 1.1.0
              */
             version: string;
         };
         /**
          * ItemSnapshotCreate
-         * @description Add one catalog attraction to the current snapshot as a locked visit.
+         * @description Add one catalog or custom place to the snapshot as a locked visit.
          *
          *     Without day the service picks the best free slot on any trip day; with
          *     day only, the best slot on that day. start_time needs a day.
+         *     expected_version=0 bootstraps Version 1 on a trip with no itinerary yet.
          */
         ItemSnapshotCreate: {
             /** Expected Version */
@@ -3144,6 +3375,11 @@ export interface components {
             start_time?: string | null;
             /** User Priority */
             user_priority?: number | null;
+            /**
+             * Visit Duration Min
+             * @description Optional. Override typical stay length in minutes for this visit.
+             */
+            visit_duration_min?: number | null;
         };
         /**
          * ItemSnapshotUpdate
@@ -3158,6 +3394,16 @@ export interface components {
             start_time?: string | null;
             /** Locked */
             locked?: boolean | null;
+            /**
+             * Visit Duration Min
+             * @description Optional. Adjust how many minutes this visit lasts (15..720).
+             */
+            visit_duration_min?: number | null;
+            /**
+             * Priority
+             * @description Optional. Update the priority of this scheduled visit.
+             */
+            priority?: ("high" | "medium" | "low") | null;
         };
         /**
          * ItineraryDaySnapshot
@@ -3299,7 +3545,7 @@ export interface components {
              * @default generated
              * @enum {string}
              */
-            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed" | "schedule_updated";
         };
         /**
          * ItineraryVersionPage
@@ -3335,7 +3581,7 @@ export interface components {
              * @default generated
              * @enum {string}
              */
-            change_kind: "generated" | "item_updated" | "item_added" | "item_removed";
+            change_kind: "generated" | "item_updated" | "item_added" | "item_removed" | "schedule_updated";
         };
         /**
          * JournalCreate
@@ -3685,6 +3931,79 @@ export interface components {
              * @description Exact set of incompatible locked item_ids the user agreed to release.
              */
             release_item_ids: number[];
+        };
+        /**
+         * ScheduleDayInput
+         * @description Target ordered sequence of visits for one trip date.
+         */
+        ScheduleDayInput: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Items */
+            items: components["schemas"]["ScheduleItemInput"][];
+        };
+        /**
+         * ScheduleItemInput
+         * @description One scheduled visit inside an atomic full-schedule save/reorder request.
+         */
+        ScheduleItemInput: {
+            /**
+             * Item Id
+             * @description Existing logical item_id to keep; null allocates a new item_id.
+             */
+            item_id?: number | null;
+            /**
+             * Attraction Id
+             * @description Catalog attraction_id or 'custom-{id}' belonging to this trip.
+             */
+            attraction_id: string;
+            /**
+             * Start Time
+             * @description Explicit local start time; may be omitted on auto_reflow_days.
+             */
+            start_time?: string | null;
+            /**
+             * Visit Duration Min
+             * @description Optional stay duration in minutes (15..720).
+             */
+            visit_duration_min?: number | null;
+            /**
+             * Priority
+             * @description Visit priority; defaults from trip preferences when omitted on new items.
+             */
+            priority?: ("high" | "medium" | "low") | null;
+            /**
+             * Locked
+             * @description Whether future automatic generations keep this visit fixed.
+             * @default false
+             */
+            locked: boolean;
+        };
+        /**
+         * ScheduleSaveRequest
+         * @description Atomically save a reordered or batch-edited schedule as a single new version.
+         */
+        ScheduleSaveRequest: {
+            /**
+             * Expected Version
+             * @description Current saved version (or 0 to bootstrap Version 1 on an empty trip).
+             */
+            expected_version: number;
+            /** Days */
+            days: components["schemas"]["ScheduleDayInput"][];
+            /**
+             * Auto Reflow Days
+             * @description Dates whose visits should be chronologically auto-reflowed in list order.
+             */
+            auto_reflow_days?: string[];
+            /**
+             * Moved Item Ids
+             * @description Existing item_ids actively dragged/moved by the user so locked ones move too.
+             */
+            moved_item_ids?: number[];
         };
         /**
          * ShareRead
@@ -5786,6 +6105,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_schedule_api_itinerary__trip_id__schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip whose schedule to save. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItinerarySnapshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_custom_places_api_itinerary__trip_id__custom_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_custom_place_api_itinerary__trip_id__custom_places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geocode_custom_place_api_itinerary__trip_id__custom_places_geocode_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip. */
+                trip_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceGeocodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceGeocodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_custom_place_api_itinerary__trip_id__custom_places__place_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip. */
+                trip_id: number;
+                /** @description ID of the custom place. */
+                place_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_custom_place_api_itinerary__trip_id__custom_places__place_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the trip. */
+                trip_id: number;
+                /** @description ID of the custom place. */
+                place_id: number;
+            };
+            cookie?: {
+                taoas_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlaceMutationResponse"];
                 };
             };
             /** @description Validation Error */

@@ -115,6 +115,18 @@ class ItemUpdate(BaseModel):
         description="True stops the generator from moving this item.",
         examples=[True],
     )
+    visit_duration_min: int | None = Field(
+        default=None,
+        ge=15,
+        le=720,
+        description="Updated stay duration in minutes for this visit.",
+        examples=[90],
+    )
+    priority: Priority | None = Field(
+        default=None,
+        description="Updated priority for this visit.",
+        examples=["high"],
+    )
 
 
 # ---------- Itinerary ----------
@@ -135,8 +147,29 @@ class Attraction(BaseModel):
     )
     name: str = Field(description="Attraction name.", examples=["Penang Hill"])
     type: AttractionType = Field(description="Kind of attraction.", examples=["natural"])
-    lat: float = Field(ge=-90, le=90, description="Latitude.", examples=[5.4247])
-    lng: float = Field(ge=-180, le=180, description="Longitude.", examples=[100.2690])
+    lat: float | None = Field(default=None, ge=-90, le=90, description="Latitude.", examples=[5.4247])
+    lng: float | None = Field(default=None, ge=-180, le=180, description="Longitude.", examples=[100.2690])
+    coordinates_status: Literal["available", "unavailable"] = Field(
+        default="available",
+        description='"unavailable" when a custom place has no known coordinates.',
+        examples=["available", "unavailable"],
+    )
+    is_custom: bool = Field(
+        default=False,
+        description="True when created by the traveller as a custom place.",
+        examples=[False],
+    )
+    custom_place_id: int | None = Field(
+        default=None,
+        ge=1,
+        description="Database ID of the trip custom place when is_custom is true.",
+        examples=[None],
+    )
+    notes: str | None = Field(
+        default=None,
+        description="Optional traveller note for a custom place.",
+        examples=[None],
+    )
     opening_hours: OpeningHours | None = Field(
         description="Opening hours; null when unknown (see opening_hours_status).",
         examples=[{"open_time": "09:00:00", "close_time": "17:00:00"}, None],
@@ -271,9 +304,11 @@ TravelMode = Literal["driving", "walking", "cycling", "transit"]
 # "keep" places them anyway and reports conflicts (the default);
 # "unschedule" leaves the lowest-priority ones out and lists them.
 OverflowMode = Literal["keep", "unschedule"]
-# How a version was made: by the generator, or by one manual edit of the
-# version before it (moving/locking, adding or removing one visit).
-ChangeKind = Literal["generated", "item_updated", "item_added", "item_removed"]
+# How a version was made: by the generator, by a single-item edit, or by an
+# atomic board/schedule edit (drag-and-drop reorder, batch reflow, undo/redo).
+ChangeKind = Literal[
+    "generated", "item_updated", "item_added", "item_removed", "schedule_updated"
+]
 
 
 class ItineraryGenerationInput(_SnapshotSchema):
@@ -359,6 +394,16 @@ class ItemSnapshotUpdate(_SnapshotSchema):
     day: datetime.date | None = None
     start_time: datetime.time | None = None
     locked: bool | None = None
+    visit_duration_min: int | None = Field(
+        default=None,
+        ge=15,
+        le=720,
+        description="Optional. Adjust how many minutes this visit lasts (15..720).",
+    )
+    priority: Priority | None = Field(
+        default=None,
+        description="Optional. Update the priority of this scheduled visit.",
+    )
 
     @field_validator("start_time")
     @classmethod
@@ -368,17 +413,24 @@ class ItemSnapshotUpdate(_SnapshotSchema):
 
 
 class ItemSnapshotCreate(_SnapshotSchema):
-    """Add one catalog attraction to the current snapshot as a locked visit.
+    """Add one catalog or custom place to the snapshot as a locked visit.
 
     Without day the service picks the best free slot on any trip day; with
     day only, the best slot on that day. start_time needs a day.
+    expected_version=0 bootstraps Version 1 on a trip with no itinerary yet.
     """
 
-    expected_version: int = Field(ge=1)
+    expected_version: int = Field(ge=0)
     attraction_id: SnapshotText
     day: datetime.date | None = None
     start_time: datetime.time | None = None
     user_priority: int | None = Field(default=None, ge=1, le=3)
+    visit_duration_min: int | None = Field(
+        default=None,
+        ge=15,
+        le=720,
+        description="Optional. Override typical stay length in minutes for this visit.",
+    )
 
     @field_validator("start_time")
     @classmethod
@@ -391,6 +443,83 @@ class ItemSnapshotCreate(_SnapshotSchema):
         """A start time alone does not say which day it is on."""
         if self.start_time is not None and self.day is None:
             raise ValueError("start_time needs a day")
+        return self
+
+
+class ScheduleItemInput(_SnapshotSchema):
+    """One scheduled visit inside an atomic full-schedule save/reorder request."""
+
+    item_id: PositiveId | None = Field(
+        default=None,
+        description="Existing logical item_id to keep; null allocates a new item_id.",
+    )
+    attraction_id: SnapshotText = Field(
+        description="Catalog attraction_id or 'custom-{id}' belonging to this trip."
+    )
+    start_time: datetime.time | None = Field(
+        default=None,
+        description="Explicit local start time; may be omitted on auto_reflow_days.",
+    )
+    visit_duration_min: int | None = Field(
+        default=None,
+        ge=15,
+        le=720,
+        description="Optional stay duration in minutes (15..720).",
+    )
+    priority: Priority | None = Field(
+        default=None,
+        description="Visit priority; defaults from trip preferences when omitted on new items.",
+    )
+    locked: bool = Field(
+        default=False,
+        description="Whether future automatic generations keep this visit fixed.",
+    )
+
+    @field_validator("start_time")
+    @classmethod
+    def check_start_time(cls, value: datetime.time | None) -> datetime.time | None:
+        """Scheduled visits carry local wall-clock time without UTC offsets."""
+        return _require_local_time(value) if value is not None else None
+
+
+class ScheduleDayInput(_SnapshotSchema):
+    """Target ordered sequence of visits for one trip date."""
+
+    date: datetime.date
+    items: list[ScheduleItemInput]
+
+
+class ScheduleSaveRequest(_SnapshotSchema):
+    """Atomically save a reordered or batch-edited schedule as a single new version."""
+
+    expected_version: int = Field(
+        ge=0,
+        description="Current saved version (or 0 to bootstrap Version 1 on an empty trip).",
+    )
+    days: list[ScheduleDayInput]
+    auto_reflow_days: list[datetime.date] = Field(
+        default_factory=list,
+        description="Dates whose visits should be chronologically auto-reflowed in list order.",
+    )
+    moved_item_ids: list[PositiveId] = Field(
+        default_factory=list,
+        description="Existing item_ids actively dragged/moved by the user so locked ones move too.",
+    )
+
+    @model_validator(mode="after")
+    def check_unique_item_ids_and_dates(self) -> Self:
+        """An existing logical item_id can appear at most once across all days."""
+        seen_dates = [day.date for day in self.days]
+        if len(seen_dates) != len(set(seen_dates)):
+            raise ValueError("days must not contain duplicate dates")
+        existing_ids = [
+            item.item_id
+            for day in self.days
+            for item in day.items
+            if item.item_id is not None
+        ]
+        if len(existing_ids) != len(set(existing_ids)):
+            raise ValueError("item_id values must be unique across the schedule")
         return self
 
 
@@ -424,13 +553,17 @@ class DurationEstimate(_SnapshotSchema):
 
 
 class AttractionSnapshot(_SnapshotSchema):
-    """Catalog information frozen at generation, including its provenance."""
+    """Catalog or custom-place information frozen at generation, with provenance."""
 
     attraction_id: SnapshotText
     name: SnapshotText
     type: AttractionType
-    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    coordinates_status: Literal["available", "unavailable"] = "available"
+    is_custom: bool = False
+    custom_place_id: PositiveId | None = None
+    notes: str | None = None
     opening_hours: OpeningHoursSnapshot | None
     opening_hours_status: Literal["available", "unavailable"]
     visit_duration_min: int = Field(gt=0)
@@ -440,13 +573,21 @@ class AttractionSnapshot(_SnapshotSchema):
 
     @model_validator(mode="after")
     def check_availability_and_duration(self) -> Self:
-        """Missing hours stay null and a duration has only one numeric value."""
+        """Missing hours/coords stay null and a duration has only one numeric value."""
         if (self.opening_hours is not None) != (
             self.opening_hours_status == "available"
         ):
             raise ValueError("opening_hours and opening_hours_status must agree")
         if self.visit_duration_estimate.minutes != self.visit_duration_min:
             raise ValueError("visit duration and its estimate must agree")
+        has_both_coords = self.lat is not None and self.lng is not None
+        has_no_coords = self.lat is None and self.lng is None
+        if not (has_both_coords or has_no_coords):
+            raise ValueError("lat and lng must both be provided or both be null")
+        if has_both_coords != (self.coordinates_status == "available"):
+            raise ValueError("coordinates and coordinates_status must agree")
+        if not self.is_custom and self.coordinates_status != "available":
+            raise ValueError("catalog attractions require available coordinates")
         return self
 
 
@@ -687,4 +828,109 @@ class ItemReference(_SnapshotSchema):
                 raise ValueError("missing reference keeps only the item ID")
         elif any(value is None for value in (self.item_id, self.version, self.day)):
             raise ValueError("resolved reference requires item ID, version, and day")
+        return self
+
+
+# ---------- Custom places (trip-scoped traveller places) ----------
+
+
+class CustomPlaceCreate(_SnapshotSchema):
+    """Create a reusable custom place for one trip; only name is required."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    type: AttractionType = "other"
+    visit_duration_min: int = Field(default=60, ge=15, le=720)
+    opening_hours: OpeningHoursSnapshot | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    coord_source: SnapshotText | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+    @model_validator(mode="after")
+    def check_coordinate_pair(self) -> Self:
+        """Coordinates must be a complete (lat, lng) pair or completely omitted."""
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must both be provided or both be null")
+        return self
+
+
+class CustomPlaceUpdate(_SnapshotSchema):
+    """Partial update to a trip's custom place; syncs active occurrences when present."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] | None = None
+    type: AttractionType | None = None
+    visit_duration_min: int | None = Field(default=None, ge=15, le=720)
+    opening_hours: OpeningHoursSnapshot | None = None
+    clear_opening_hours: bool = False
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    clear_coordinates: bool = False
+    coord_source: SnapshotText | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    clear_notes: bool = False
+    expected_version: int | None = Field(
+        default=None,
+        ge=1,
+        description="Optional current itinerary version when syncing scheduled occurrences.",
+    )
+
+    @model_validator(mode="after")
+    def check_coordinate_pair(self) -> Self:
+        """Coordinates must be updated as a pair."""
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must both be provided or both be null")
+        if self.clear_coordinates and self.lat is not None:
+            raise ValueError("cannot set coordinates and clear_coordinates together")
+        if self.clear_opening_hours and self.opening_hours is not None:
+            raise ValueError("cannot set opening_hours and clear_opening_hours together")
+        return self
+
+
+class CustomPlaceRead(_SnapshotSchema):
+    """A saved custom place belonging to one trip."""
+
+    id: PositiveId
+    trip_id: PositiveId
+    attraction: AttractionSnapshot
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class CustomPlaceMutationResponse(_SnapshotSchema):
+    """Updated custom place plus the refreshed itinerary when active stops were synced."""
+
+    custom_place: CustomPlaceRead
+    itinerary: ItinerarySnapshot | None = None
+
+
+class CustomPlaceGeocodeRequest(_SnapshotSchema):
+    """Look up coordinates for a custom place name within the trip's destination."""
+
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class CustomPlaceGeocodeResponse(_SnapshotSchema):
+    """Honest geocoding lookup result; unavailable when no match or provider fails."""
+
+    coordinates_status: Literal["available", "unavailable"]
+    matched_name: str | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    source: str | None = None
+    retrieved_at: UtcDatetime | None = None
+
+    @model_validator(mode="after")
+    def check_geocode_consistency(self) -> Self:
+        """Available results carry coordinates and provenance; unavailable carries nulls."""
+        if self.coordinates_status == "available":
+            if any(
+                value is None
+                for value in (self.lat, self.lng, self.source, self.retrieved_at)
+            ):
+                raise ValueError("available geocode result requires lat, lng, source, retrieved_at")
+        elif any(
+            value is not None
+            for value in (self.lat, self.lng, self.source, self.retrieved_at)
+        ):
+            raise ValueError("unavailable geocode result must keep coordinates and provenance null")
         return self

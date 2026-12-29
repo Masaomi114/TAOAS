@@ -3319,6 +3319,460 @@
         ]
       }
     },
+    "/api/itinerary/{trip_id}/schedule": {
+      "put": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Atomically save a reordered or batch-adjusted schedule as a single version",
+        "operationId": "put_api_itinerary_trip_id_schedule",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItinerarySnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/itinerary/{trip_id}/custom-places": {
+      "get": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "List custom places belonging to an owned trip",
+        "operationId": "get_api_itinerary_trip_id_custom_places",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomPlaceRead"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Create a reusable custom place for an owned trip",
+        "operationId": "post_api_itinerary_trip_id_custom_places",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "201": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomPlaceRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPlaceCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/itinerary/{trip_id}/custom-places/geocode": {
+      "post": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Match Malaysia coordinates for a custom place name",
+        "operationId": "post_api_itinerary_trip_id_custom_places_geocode",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomPlaceGeocodeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPlaceGeocodeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/itinerary/{trip_id}/custom-places/{place_id}": {
+      "patch": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Update a custom place definition and sync active scheduled occurrences",
+        "operationId": "patch_api_itinerary_trip_id_custom_places_place_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Target successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomPlaceMutationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See the module contract for HTTP 409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPlaceUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "itinerary"
+        ],
+        "summary": "Delete a custom place from a trip",
+        "operationId": "delete_api_itinerary_trip_id_custom_places_place_id",
+        "x-implementation-status": "implemented",
+        "x-authentication": "get_current_user",
+        "responses": {
+          "204": {
+            "description": "Target successful response"
+          },
+          "401": {
+            "description": "See the module contract for HTTP 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See the module contract for HTTP 404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See the module contract for HTTP 422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
     "/api/journal": {
       "post": {
         "tags": [
@@ -5382,7 +5836,7 @@
       },
       "AttractionSnapshot": {
         "additionalProperties": false,
-        "description": "Catalog information frozen at generation, including its provenance.",
+        "description": "Catalog or custom-place information frozen at generation, with provenance.",
         "properties": {
           "attraction_id": {
             "minLength": 1,
@@ -5408,16 +5862,71 @@
             "type": "string"
           },
           "lat": {
-            "maximum": 90,
-            "minimum": -90,
-            "title": "Lat",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 90,
+                "minimum": -90,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lat"
           },
           "lng": {
-            "maximum": 180,
-            "minimum": -180,
-            "title": "Lng",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 180,
+                "minimum": -180,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lng"
+          },
+          "coordinates_status": {
+            "default": "available",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Coordinates Status",
+            "type": "string"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
+          },
+          "custom_place_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Custom Place Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Notes"
           },
           "opening_hours": {
             "anyOf": [
@@ -5460,8 +5969,6 @@
           "attraction_id",
           "name",
           "type",
-          "lat",
-          "lng",
           "opening_hours",
           "opening_hours_status",
           "visit_duration_min",
@@ -6688,6 +7195,424 @@
         "title": "ContractValidationIssue",
         "type": "object"
       },
+      "CustomPlaceCreate": {
+        "additionalProperties": false,
+        "description": "Create a reusable custom place for one trip; only name is required.",
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "default": "other",
+            "enum": [
+              "cultural",
+              "historical",
+              "natural",
+              "protected_area",
+              "wildlife",
+              "market",
+              "other"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "visit_duration_min": {
+            "default": 60,
+            "maximum": 720,
+            "minimum": 15,
+            "title": "Visit Duration Min",
+            "type": "integer"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpeningHoursSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90,
+                "minimum": -90,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180,
+                "minimum": -180,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lng"
+          },
+          "coord_source": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Coord Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CustomPlaceCreate",
+        "type": "object"
+      },
+      "CustomPlaceGeocodeRequest": {
+        "additionalProperties": false,
+        "description": "Look up coordinates for a custom place name within the trip's destination.",
+        "properties": {
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CustomPlaceGeocodeRequest",
+        "type": "object"
+      },
+      "CustomPlaceGeocodeResponse": {
+        "additionalProperties": false,
+        "description": "Honest geocoding lookup result; unavailable when no match or provider fails.",
+        "properties": {
+          "coordinates_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Coordinates Status",
+            "type": "string"
+          },
+          "matched_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Matched Name"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90,
+                "minimum": -90,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180,
+                "minimum": -180,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lng"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Retrieved At"
+          }
+        },
+        "required": [
+          "coordinates_status"
+        ],
+        "title": "CustomPlaceGeocodeResponse",
+        "type": "object"
+      },
+      "CustomPlaceMutationResponse": {
+        "additionalProperties": false,
+        "description": "Updated custom place plus the refreshed itinerary when active stops were synced.",
+        "properties": {
+          "custom_place": {
+            "$ref": "#/components/schemas/CustomPlaceRead"
+          },
+          "itinerary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItinerarySnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "custom_place"
+        ],
+        "title": "CustomPlaceMutationResponse",
+        "type": "object"
+      },
+      "CustomPlaceRead": {
+        "additionalProperties": false,
+        "description": "A saved custom place belonging to one trip.",
+        "properties": {
+          "id": {
+            "exclusiveMinimum": 0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "trip_id": {
+            "exclusiveMinimum": 0,
+            "title": "Trip Id",
+            "type": "integer"
+          },
+          "attraction": {
+            "$ref": "#/components/schemas/AttractionSnapshot"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trip_id",
+          "attraction",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CustomPlaceRead",
+        "type": "object"
+      },
+      "CustomPlaceUpdate": {
+        "additionalProperties": false,
+        "description": "Partial update to a trip's custom place; syncs active occurrences when present.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cultural",
+                  "historical",
+                  "natural",
+                  "protected_area",
+                  "wildlife",
+                  "market",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Type"
+          },
+          "visit_duration_min": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 15,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Visit Duration Min"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpeningHoursSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "clear_opening_hours": {
+            "default": false,
+            "title": "Clear Opening Hours",
+            "type": "boolean"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90,
+                "minimum": -90,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180,
+                "minimum": -180,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lng"
+          },
+          "clear_coordinates": {
+            "default": false,
+            "title": "Clear Coordinates",
+            "type": "boolean"
+          },
+          "coord_source": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Coord Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Notes"
+          },
+          "clear_notes": {
+            "default": false,
+            "title": "Clear Notes",
+            "type": "boolean"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional current itinerary version when syncing scheduled occurrences.",
+            "title": "Expected Version"
+          }
+        },
+        "title": "CustomPlaceUpdate",
+        "type": "object"
+      },
       "DataSourceRead": {
         "description": "One service as shown on the Data Sources page.",
         "properties": {
@@ -7772,7 +8697,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "1.0.1"
+            "default": "1.1.0"
           }
         },
         "type": "object",
@@ -7781,10 +8706,10 @@
       },
       "ItemSnapshotCreate": {
         "additionalProperties": false,
-        "description": "Add one catalog attraction to the current snapshot as a locked visit.\n\nWithout day the service picks the best free slot on any trip day; with\nday only, the best slot on that day. start_time needs a day.",
+        "description": "Add one catalog or custom place to the snapshot as a locked visit.\n\nWithout day the service picks the best free slot on any trip day; with\nday only, the best slot on that day. start_time needs a day.\nexpected_version=0 bootstraps Version 1 on a trip with no itinerary yet.",
         "properties": {
           "expected_version": {
-            "minimum": 1,
+            "minimum": 0,
             "title": "Expected Version",
             "type": "integer"
           },
@@ -7832,6 +8757,21 @@
             ],
             "default": null,
             "title": "User Priority"
+          },
+          "visit_duration_min": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 15,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional. Override typical stay length in minutes for this visit.",
+            "title": "Visit Duration Min"
           }
         },
         "required": [
@@ -7887,6 +8827,39 @@
             ],
             "default": null,
             "title": "Locked"
+          },
+          "visit_duration_min": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 15,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional. Adjust how many minutes this visit lasts (15..720).",
+            "title": "Visit Duration Min"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional. Update the priority of this scheduled visit.",
+            "title": "Priority"
           }
         },
         "required": [
@@ -8167,7 +9140,8 @@
               "generated",
               "item_updated",
               "item_added",
-              "item_removed"
+              "item_removed",
+              "schedule_updated"
             ],
             "title": "Change Kind",
             "type": "string"
@@ -8254,7 +9228,8 @@
               "generated",
               "item_updated",
               "item_added",
-              "item_removed"
+              "item_removed",
+              "schedule_updated"
             ],
             "title": "Change Kind",
             "type": "string"
@@ -8832,6 +9807,157 @@
           "release_item_ids"
         ],
         "title": "ReplanSnapshotRequest",
+        "type": "object"
+      },
+      "ScheduleDayInput": {
+        "additionalProperties": false,
+        "description": "Target ordered sequence of visits for one trip date.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleItemInput"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "items"
+        ],
+        "title": "ScheduleDayInput",
+        "type": "object"
+      },
+      "ScheduleItemInput": {
+        "additionalProperties": false,
+        "description": "One scheduled visit inside an atomic full-schedule save/reorder request.",
+        "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Existing logical item_id to keep; null allocates a new item_id.",
+            "title": "Item Id"
+          },
+          "attraction_id": {
+            "description": "Catalog attraction_id or 'custom-{id}' belonging to this trip.",
+            "minLength": 1,
+            "title": "Attraction Id",
+            "type": "string"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Explicit local start time; may be omitted on auto_reflow_days.",
+            "title": "Start Time"
+          },
+          "visit_duration_min": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 15,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional stay duration in minutes (15..720).",
+            "title": "Visit Duration Min"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Visit priority; defaults from trip preferences when omitted on new items.",
+            "title": "Priority"
+          },
+          "locked": {
+            "default": false,
+            "description": "Whether future automatic generations keep this visit fixed.",
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "attraction_id"
+        ],
+        "title": "ScheduleItemInput",
+        "type": "object"
+      },
+      "ScheduleSaveRequest": {
+        "additionalProperties": false,
+        "description": "Atomically save a reordered or batch-edited schedule as a single new version.",
+        "properties": {
+          "expected_version": {
+            "description": "Current saved version (or 0 to bootstrap Version 1 on an empty trip).",
+            "minimum": 0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDayInput"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "auto_reflow_days": {
+            "description": "Dates whose visits should be chronologically auto-reflowed in list order.",
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Auto Reflow Days",
+            "type": "array"
+          },
+          "moved_item_ids": {
+            "description": "Existing item_ids actively dragged/moved by the user so locked ones move too.",
+            "items": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            "title": "Moved Item Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_version",
+          "days"
+        ],
+        "title": "ScheduleSaveRequest",
         "type": "object"
       },
       "ShareSnapshotRead": {

@@ -2,13 +2,22 @@
 
 import type { Attraction, Itinerary, ItineraryItem } from '../../api/client'
 
-export function makeAttraction(id: string, name: string, type: Attraction['type']): Attraction {
+export function makeAttraction(
+  id: string,
+  name: string,
+  type: Attraction['type'],
+  overrides: Partial<Attraction> = {},
+): Attraction {
   return {
     attraction_id: id,
     name,
     type,
     lat: 5.41,
     lng: 100.33,
+    coordinates_status: 'available',
+    is_custom: false,
+    custom_place_id: null,
+    notes: null,
     opening_hours: null,
     opening_hours_status: 'unavailable',
     visit_duration_min: 90,
@@ -20,6 +29,7 @@ export function makeAttraction(id: string, name: string, type: Attraction['type'
       source: 'M3 curated visit-duration estimate',
       retrieved_at: '2026-12-05T00:00:00Z',
     },
+    ...overrides,
   }
 }
 

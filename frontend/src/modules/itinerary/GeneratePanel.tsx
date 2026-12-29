@@ -1,17 +1,18 @@
 // Owner: itinerary teammate.
 
 import { useState } from 'react'
-import { CalendarPlus, LockOpen, TriangleAlert } from 'lucide-react'
+import { CalendarPlus, LockOpen, Sparkles, TriangleAlert } from 'lucide-react'
 import type {
   Attraction,
+  CustomPlaceRead,
   GenerateItineraryRequest,
   Itinerary,
   ItineraryItem,
   ReplanItineraryRequest,
   TripRead,
 } from '../../api/client'
+import { Badge, Button, Card, ErrorState, LoadingState, SegmentedControl, type SegmentedOption } from '../../components'
 import { useApi } from '../../api/useApi'
-import { Button, Card, ErrorState, LoadingState, SegmentedControl, type SegmentedOption } from '../../components'
 import { formatDateRange, formatTime, formatWeekdayDate, pluralize } from '../../lib/format'
 import {
   DEFAULT_DAY_END,
@@ -67,12 +68,16 @@ function partitionLockedVisits(
   current: Itinerary | undefined,
   attractions: Attraction[],
   trip?: TripRead,
+  customPlaces: CustomPlaceRead[] = [],
 ): LockedVisitPartition {
   if (!current) {
     return { incompatible: [], kept: [] }
   }
 
-  const catalogIds = new Set(attractions.map((attraction) => attraction.attraction_id))
+  const catalogIds = new Set([
+    ...attractions.map((attraction) => attraction.attraction_id),
+    ...customPlaces.map((cp) => cp.attraction.attraction_id),
+  ])
   const hasDateBounds = Boolean(trip?.start_date && trip?.end_date)
   const incompatible: LockedVisitConflict[] = []
   const candidates: { item: ItineraryItem; day: string }[] = []
@@ -138,6 +143,8 @@ interface GeneratePanelProps {
   trip?: TripRead
   /** The itinerary shown now; undefined when none was generated yet. */
   current: Itinerary | undefined
+  /** Trip-scoped custom places belonging to the current destination, if any. */
+  customPlaces?: CustomPlaceRead[]
   /** Called with the newly saved version. */
   onGenerated: (itinerary: Itinerary) => void
   /** Called when saving failed, e.g. so the page can reload after a version conflict. */
@@ -163,7 +170,15 @@ function initialSelection(current: Itinerary | undefined): Record<string, Priori
 }
 
 /** Choose attractions, priorities, the daily time window and travel mode, then generate or explicitly replan. */
-export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, onCancel }: GeneratePanelProps) {
+export function GeneratePanel({
+  tripId,
+  trip,
+  current,
+  customPlaces = [],
+  onGenerated,
+  onFailed,
+  onCancel,
+}: GeneratePanelProps) {
   const catalogScope = trip?.destination ? `${tripId}:${trip.destination}` : `${tripId}`
   const { data: attractions, error, isLoading, reload } = useApi(`itinerary-attractions-${catalogScope}`, () =>
     loadAllAttractions(tripId),
@@ -185,8 +200,10 @@ export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, on
     return <ErrorState title="Could not load attractions" message={error?.message ?? ''} onRetry={reload} />
   }
 
-  const catalogIds = new Set(attractions.map((attraction) => attraction.attraction_id))
-  const { incompatible, kept } = partitionLockedVisits(current, attractions, trip)
+  const customAttractions = customPlaces.map((cp) => cp.attraction)
+  const allAttractions: Attraction[] = [...customAttractions, ...attractions]
+  const catalogIds = new Set(allAttractions.map((attraction) => attraction.attraction_id))
+  const { incompatible, kept } = partitionLockedVisits(current, attractions, trip, customPlaces)
   const keptLockedIds = new Set(kept.map((entry) => entry.item.attraction.attraction_id))
   const releasedCatalogIds = new Set(
     incompatible
@@ -202,8 +219,8 @@ export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, on
   const chosenCount = effectiveEntries.length
   const windowIsValid = dayEnd > dayStart
   const requiresLockRelease = Boolean(current && incompatible.length > 0)
-  // Nothing to plan: no catalog attractions and no compatible locked visits to keep.
-  const hasNothingToPlan = attractions.length === 0 && keptLockedIds.size === 0
+  // Nothing to plan: no catalog/custom attractions and no compatible locked visits to keep.
+  const hasNothingToPlan = allAttractions.length === 0 && keptLockedIds.size === 0
 
   function toggle(attractionId: string) {
     setSelection((previous) => {
@@ -295,16 +312,16 @@ export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, on
           </div>
         )}
 
-        {attractions.length === 0 ? (
+        {allAttractions.length === 0 ? (
           <p className={styles.hint}>No attractions are listed for this destination yet.</p>
         ) : (
           <>
             <p className={styles.hint}>
-              Choose the places you want to visit. Choose none to let TAOAS pick places that match the trip's
-              interests. Compatible locked visits are always kept.
+              Choose the places you want to visit (including any custom places created for this trip). Choose none to
+              let TAOAS pick places that match the trip&apos;s interests. Compatible locked visits are always kept.
             </p>
             <ul className={styles.attractionList} aria-label="Attractions">
-              {attractions.map((attraction) => {
+              {allAttractions.map((attraction) => {
                 const isLocked = keptLockedIds.has(attraction.attraction_id)
                 const wasReleasedFromOldDates = releasedCatalogIds.has(attraction.attraction_id)
                 const isChosen = attraction.attraction_id in effectiveSelection
@@ -318,7 +335,12 @@ export function GeneratePanel({ tripId, trip, current, onGenerated, onFailed, on
                         onChange={() => toggle(attraction.attraction_id)}
                       />
                       <span>
-                        {attraction.name}
+                        {attraction.name}{' '}
+                        {attraction.is_custom && (
+                          <Badge tone="accent" icon={Sparkles}>
+                            Custom
+                          </Badge>
+                        )}
                         <span className={styles.attractionMeta}>
                           {ATTRACTION_TYPE_LABELS[attraction.type]} · about {attraction.visit_duration_min} min
                           {isLocked ? ' · locked' : ''}

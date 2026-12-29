@@ -5,14 +5,22 @@ import {
   apiGet,
   apiPatch,
   apiPost,
+  apiPut,
   type Attraction,
   type AttractionPage,
+  type CustomPlaceCreate,
+  type CustomPlaceGeocodeRequest,
+  type CustomPlaceGeocodeResponse,
+  type CustomPlaceMutationResponse,
+  type CustomPlaceRead,
+  type CustomPlaceUpdate,
   type GenerateItineraryRequest,
   type ItemCreate,
   type ItemUpdate,
   type Itinerary,
   type ItineraryVersionPage,
   type ReplanItineraryRequest,
+  type ScheduleSaveRequest,
 } from '../../api/client'
 
 /** Travel modes the generator accepts. */
@@ -77,4 +85,47 @@ export function listVersions(tripId: number, cursor: string | null): Promise<Iti
 export function loadItinerary(tripId: number, version: number | null): Promise<Itinerary> {
   const path = version === null ? `/api/itinerary/${tripId}` : `/api/itinerary/${tripId}/versions/${version}`
   return apiGet<Itinerary>(path as `/api/${string}`)
+}
+
+/** Atomically save a reordered or batch-adjusted schedule as a single version. */
+export function saveSchedule(tripId: number, request: ScheduleSaveRequest): Promise<Itinerary> {
+  return apiPut<Itinerary, ScheduleSaveRequest>(`/api/itinerary/${tripId}/schedule`, request)
+}
+
+/** List traveller-defined custom places belonging to this trip. */
+export function listCustomPlaces(tripId: number): Promise<CustomPlaceRead[]> {
+  return apiGet<CustomPlaceRead[]>(`/api/itinerary/${tripId}/custom-places`)
+}
+
+/** Create a reusable custom place for this trip. */
+export function createCustomPlace(tripId: number, data: CustomPlaceCreate): Promise<CustomPlaceRead> {
+  return apiPost<CustomPlaceRead, CustomPlaceCreate>(`/api/itinerary/${tripId}/custom-places`, data)
+}
+
+/** Match Malaysia coordinates for a custom place name via the backend geocoding integration. */
+export function geocodeCustomPlace(
+  tripId: number,
+  data: CustomPlaceGeocodeRequest,
+): Promise<CustomPlaceGeocodeResponse> {
+  return apiPost<CustomPlaceGeocodeResponse, CustomPlaceGeocodeRequest>(
+    `/api/itinerary/${tripId}/custom-places/geocode`,
+    data,
+  )
+}
+
+/** Update a custom place definition and sync active scheduled occurrences. */
+export function updateCustomPlace(
+  tripId: number,
+  placeId: number,
+  data: CustomPlaceUpdate,
+): Promise<CustomPlaceMutationResponse> {
+  return apiPatch<CustomPlaceMutationResponse, CustomPlaceUpdate>(
+    `/api/itinerary/${tripId}/custom-places/${placeId}`,
+    data,
+  )
+}
+
+/** Remove a custom place from the trip's reusable library. */
+export function deleteCustomPlace(tripId: number, placeId: number): Promise<void> {
+  return apiDelete(`/api/itinerary/${tripId}/custom-places/${placeId}`)
 }

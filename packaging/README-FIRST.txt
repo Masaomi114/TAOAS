@@ -63,8 +63,8 @@ TAOAS {DISPLAY_VERSION} includes the unified Desktop Material Design 3 interface
 four Malaysia travel planning modules: Destination consultation, Malaysia
 catalogue & multi-destination comparisons (M1); persisted transport &
 accommodation budget snapshots, category budgets & Expense Ledger (M2);
-435-attraction day-by-day itinerary scheduling, SDG 12 reminders & conflict
-replanning (M3); and 3-day trip overview, stop-linked journaling, 5-version AI
+435-attraction day-by-day Kanban itinerary scheduling, custom places, SDG 12
+reminders & conflict replanning (M3); and 3-day trip overview, stop-linked journaling, 5-version AI
 caption history with multi-step Undo, public Travel Moments community &
 revocable trip albums (M4). AI features use the DeepSeek API key entered in the
 startup dialog (stored locally in %LOCALAPPDATA%\TAOAS\.env); road travel times

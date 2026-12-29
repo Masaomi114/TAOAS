@@ -53,6 +53,8 @@ function makeStop(itemId: number, id: string, name: string, isFirst = true): Iti
       type: 'historical',
       lat: 5.41,
       lng: 100.33,
+      coordinates_status: 'available',
+      is_custom: false,
       opening_hours: null,
       opening_hours_status: 'unavailable',
       visit_duration_min: 90,

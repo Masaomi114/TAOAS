@@ -15,6 +15,8 @@ How the four tables work together:
   input and generation input it was made from.
 - itin_version_item: the activities of one version. id is a private row key;
   activity_id is the public logical item_id.
+- itin_custom_place: traveller-defined places scoped to one trip
+  (attraction_id = "custom-{id}"), reusable across edits and replanning.
 
 Deleting a trip deletes all of these rows (ON DELETE CASCADE).
 """
@@ -29,6 +31,7 @@ from app.core.db_types import (
     PortableBoolean,
     PortableDateTime,
     PortableJSON,
+    budget_type,
     indexed_text,
     primary_key,
 )
@@ -145,3 +148,38 @@ class VersionItemRecord(SQLModel, table=True):
     # AttractionSnapshot as JSON: the catalog facts used by this version.
     attraction: dict = Field(sa_column=Column(PortableJSON(), nullable=False))
     reminders: list = Field(sa_column=Column(PortableJSON(), nullable=False))
+
+
+class CustomPlaceRecord(SQLModel, table=True):
+    """One traveller-defined place scoped to a trip (attraction_id = 'custom-{id}')."""
+
+    __tablename__ = "itin_custom_place"
+    __table_args__ = (Index("ix_itin_cplace_trip_id", "trip_id"),)
+
+    id: int | None = Field(default=None, sa_column=primary_key("itin_custom_place_seq"))
+    trip_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("trip_plan.id", ondelete="CASCADE", name="fk_itin_cplace_trip"),
+            nullable=False,
+        )
+    )
+    destination: str = Field(sa_column=Column(indexed_text(120), nullable=False))
+    name: str = Field(sa_column=Column(indexed_text(200), nullable=False))
+    place_type: str = Field(default="other", sa_column=Column(indexed_text(30), nullable=False))
+    visit_duration_min: int = Field(default=60, sa_column=Column(Integer, nullable=False))
+    open_seconds: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    close_seconds: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    lat: float | None = Field(default=None, sa_column=Column(budget_type(), nullable=True))
+    lng: float | None = Field(default=None, sa_column=Column(budget_type(), nullable=True))
+    coord_source: str | None = Field(default=None, sa_column=Column(OracleText(), nullable=True))
+    coord_retrieved_at: datetime | None = Field(
+        default=None, sa_column=Column(PortableDateTime(), nullable=True)
+    )
+    notes: str | None = Field(default=None, sa_column=Column(OracleText(), nullable=True))
+    created_at: datetime = Field(
+        default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False)
+    )
+    updated_at: datetime = Field(
+        default_factory=utc_now, sa_column=Column(PortableDateTime(), nullable=False)
+    )
